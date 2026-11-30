@@ -27,6 +27,7 @@ import {
 import { getPartyItemDiscount, getPartyItemPrice } from "../../../../lib/party-item-pricing";
 import { INDIAN_STATES, resolvePartyStateCode, getStateDisplayName } from "@/shared-types";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
+import { computeDueDateFromCreditDays, formatDueDaysBadge } from "@/lib/date-utils";
 import {
   DocumentHeaderCard,
   DocumentInfoStrip,
@@ -71,6 +72,8 @@ interface PartyOption {
   address?: string;
   outstandingBalance?: number;
   type?: string;
+  creditDays?: number;
+  creditLimit?: number;
 }
 
 interface ItemOption {
@@ -221,6 +224,7 @@ export default function NewInvoicePage() {
     d.setDate(d.getDate() + 30);
     return d.toISOString().split("T")[0];
   });
+  const [dueDateManuallyEdited, setDueDateManuallyEdited] = useState(false);
 
   const [placeOfSupply, setPlaceOfSupply] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
@@ -592,10 +596,16 @@ export default function NewInvoicePage() {
     setPartyId(id);
     setIsPartyDropdownOpen(false);
     setPartySearchTerm("");
+    setDueDateManuallyEdited(false);
     const selected = parties.find((p) => p.id === id);
     if (selected) {
       const st = resolvePartyStateCode(selected, currentCompany?.stateCode);
       if (st) setPlaceOfSupply(st);
+      if (selected.creditDays && selected.creditDays > 0) {
+        setPaymentTermsDays(selected.creditDays);
+        const computed = computeDueDateFromCreditDays(invoiceDate, selected.creditDays);
+        if (computed) setDueDate(computed);
+      }
     }
 
     // Automatically recalculate item prices & party discounts in existing rows only if not manually overridden
@@ -1333,6 +1343,13 @@ export default function NewInvoicePage() {
       setParties((prev) => [newPartyObj, ...prev]);
       setPartyId(newPartyObj.id);
       setPlaceOfSupply(newPartyObj.stateCode);
+      setDueDateManuallyEdited(false);
+      const createdCreditDays = Number((newPartyObj as any).creditDays ?? partyFormData.creditDays) || 0;
+      if (createdCreditDays > 0) {
+        setPaymentTermsDays(createdCreditDays);
+        const computed = computeDueDateFromCreditDays(invoiceDate, createdCreditDays);
+        if (computed) setDueDate(computed);
+      }
 
       if (andNew) {
         setPartyFormData({
@@ -2141,14 +2158,24 @@ export default function NewInvoicePage() {
                   label: "Invoice Date",
                   type: "date",
                   value: invoiceDate,
-                  onChange: setInvoiceDate,
+                  onChange: (val: string) => {
+                    setInvoiceDate(val);
+                    if (!dueDateManuallyEdited && selectedParty?.creditDays && selectedParty.creditDays > 0) {
+                      const computed = computeDueDateFromCreditDays(val, selectedParty.creditDays);
+                      if (computed) setDueDate(computed);
+                    }
+                  },
                 },
                 {
                   id: "dueDate",
                   label: "Due Date",
                   type: "date",
                   value: dueDate,
-                  onChange: setDueDate,
+                  badge: formatDueDaysBadge(invoiceDate, dueDate),
+                  onChange: (val: string) => {
+                    setDueDate(val);
+                    setDueDateManuallyEdited(true);
+                  },
                 },
                 {
                   id: "placeOfSupply",

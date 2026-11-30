@@ -21,6 +21,7 @@ import {
 import { INDIAN_STATES, resolvePartyStateCode, getStateDisplayName } from "@billing/shared-types";
 import { AlertTriangle, X, Printer, Package, ArrowLeft } from "lucide-react";
 import { CustomCombobox } from "@/components/ui/dropdown-system";
+import { computeDueDateFromCreditDays, formatDueDaysBadge } from "@/lib/date-utils";
 import {
   DocumentHeaderCard,
   DocumentInfoStrip,
@@ -42,6 +43,8 @@ interface PartyOption {
   phone?: string;
   address?: string;
   type?: string;
+  creditDays?: number;
+  creditLimit?: number;
   billingAddress?: {
     line1?: string;
     city?: string;
@@ -108,6 +111,7 @@ export default function CreateProformaInvoicePage() {
   const [dueDate, setDueDate] = useState(
     new Date(Date.now() + 15 * 86400000).toISOString().split("T")[0]
   );
+  const [dueDateManuallyEdited, setDueDateManuallyEdited] = useState(false);
   const [partyId, setPartyId] = useState("");
   const [placeOfSupply, setPlaceOfSupply] = useState("");
   const [selectedWarehouseId, setSelectedWarehouseId] = useState("");
@@ -741,16 +745,22 @@ export default function CreateProformaInvoicePage() {
                       filteredParties={filteredParties}
                       onSelectParty={(id) => {
                         setPartyId(id);
+                        setDueDateManuallyEdited(false);
                         const p = parties.find((party) => party.id === id);
                         if (p) {
                           const st = resolvePartyStateCode(p, currentCompany?.stateCode);
                           if (st) setPlaceOfSupply(st);
+                          if (p.creditDays && p.creditDays > 0) {
+                            const computed = computeDueDateFromCreditDays(invoiceDate, p.creditDays);
+                            if (computed) setDueDate(computed);
+                          }
                         }
                         setIsPartyDropdownOpen(false);
                         setPartySearchQuery("");
                       }}
                       onClearParty={() => {
                         setPartyId("");
+                        setDueDateManuallyEdited(false);
                         setPartySearchQuery("");
                         setPlaceOfSupply("");
                       }}
@@ -775,14 +785,24 @@ export default function CreateProformaInvoicePage() {
                   label: "Proforma Date",
                   type: "date",
                   value: invoiceDate,
-                  onChange: setInvoiceDate,
+                  onChange: (val: string) => {
+                    setInvoiceDate(val);
+                    if (!dueDateManuallyEdited && selectedParty?.creditDays && selectedParty.creditDays > 0) {
+                      const computed = computeDueDateFromCreditDays(val, selectedParty.creditDays);
+                      if (computed) setDueDate(computed);
+                    }
+                  },
                 },
                 {
                   id: "dueDate",
                   label: "Valid Till",
                   type: "date",
                   value: dueDate,
-                  onChange: setDueDate,
+                  badge: formatDueDaysBadge(invoiceDate, dueDate),
+                  onChange: (val: string) => {
+                    setDueDate(val);
+                    setDueDateManuallyEdited(true);
+                  },
                 },
                 {
                   id: "placeOfSupply",

@@ -245,3 +245,62 @@ export function formatDateRange(start: any, end: any, fallback = "-"): string {
   if (!s && e) return `Until ${e}`;
   return `${s} - ${e}`;
 }
+
+/**
+ * Computes a due date (YYYY-MM-DD) by adding `creditDays` calendar days to `baseDateStr`.
+ * Returns "" if `creditDays` is not a positive number or `baseDateStr` is invalid.
+ */
+export function computeDueDateFromCreditDays(
+  baseDateStr: string | undefined | null,
+  creditDays?: number | null,
+): string {
+  const days = Number(creditDays);
+  if (!Number.isFinite(days) || days <= 0) return "";
+
+  const base = parseDateSafe(baseDateStr || getTodayDate());
+  if (!base) return "";
+
+  const result = new Date(
+    base.getFullYear(),
+    base.getMonth(),
+    base.getDate() + Math.floor(days),
+    12,
+    0,
+    0,
+  );
+  return formatDateForInput(result);
+}
+
+/**
+ * Computes the whole-day difference (end - start) between two date strings.
+ * Returns null if either date is empty or invalid.
+ */
+export function computeDaysBetweenDates(
+  startDateStr: string | undefined | null,
+  endDateStr: string | undefined | null,
+): number | null {
+  if (!startDateStr || !endDateStr) return null;
+  const start = parseDateSafe(startDateStr);
+  const end = parseDateSafe(endDateStr);
+  if (!start || !end) return null;
+
+  const startUtc = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+  const endUtc = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+  return Math.round((endUtc - startUtc) / 86400000);
+}
+
+/**
+ * Formats a concise day-count badge label (e.g. "45 Days", "1 Day", "Same Day")
+ * for a due date relative to a document date.
+ */
+export function formatDueDaysBadge(
+  startDateStr: string | undefined | null,
+  endDateStr: string | undefined | null,
+): string | undefined {
+  const days = computeDaysBetweenDates(startDateStr, endDateStr);
+  if (days === null) return undefined;
+  if (days === 0) return "Same Day";
+  if (days === 1) return "1 Day";
+  if (days > 1) return `${days} Days`;
+  return `${days} Days`;
+}

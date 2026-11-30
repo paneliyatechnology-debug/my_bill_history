@@ -47,13 +47,30 @@ export function DocumentInfoStrip({ fields }: DocumentInfoStripProps) {
                 triggerClassName="rounded-xl border-slate-200 bg-white"
               />
             ) : field.type === "date" ? (
-              <CustomDatePicker
-                size="sm"
-                value={String(field.value ?? "")}
-                onChange={(val) => field.onChange?.(val)}
-                placeholder={field.placeholder || "DD/MM/YYYY"}
-                triggerClassName="rounded-xl border-slate-200 bg-white h-8.5"
-              />
+              field.badge ? (
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <div className="flex-1 min-w-0">
+                    <CustomDatePicker
+                      size="sm"
+                      value={String(field.value ?? "")}
+                      onChange={(val) => field.onChange?.(val)}
+                      placeholder={field.placeholder || "DD/MM/YYYY"}
+                      triggerClassName="rounded-xl border-slate-200 bg-white h-8.5"
+                    />
+                  </div>
+                  <span className="shrink-0 px-2 h-8.5 inline-flex items-center rounded-xl bg-blue-50 border border-blue-200/80 text-blue-700 text-[11px] font-semibold tabular-nums whitespace-nowrap">
+                    {field.badge}
+                  </span>
+                </div>
+              ) : (
+                <CustomDatePicker
+                  size="sm"
+                  value={String(field.value ?? "")}
+                  onChange={(val) => field.onChange?.(val)}
+                  placeholder={field.placeholder || "DD/MM/YYYY"}
+                  triggerClassName="rounded-xl border-slate-200 bg-white h-8.5"
+                />
+              )
             ) : field.readOnly ? (
               <div className="relative">
                 <input

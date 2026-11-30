@@ -10,6 +10,7 @@ import { Pencil, Save, AlertTriangle, Check, X } from "lucide-react";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { CleanNumberInput } from "@/components/ui/clean-number-input";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
+import { computeDueDateFromCreditDays, formatDueDaysBadge } from "@/lib/date-utils";
 import { DocumentAdditionalInfoCard } from "@/components/document-studio/document-lower-sections";
 
 interface PartyOption {
@@ -20,6 +21,8 @@ interface PartyOption {
   stateCode: string;
   phone?: string;
   type?: string;
+  creditDays?: number;
+  creditLimit?: number;
 }
 
 interface ItemOption {
@@ -65,6 +68,7 @@ export default function EditInvoicePage() {
   const [partyId, setPartyId] = useState("");
   const [invoiceDate, setInvoiceDate] = useState("");
   const [dueDate, setDueDate] = useState("");
+  const [dueDateManuallyEdited, setDueDateManuallyEdited] = useState(true);
   const [paymentMode, setPaymentMode] = useState("UNPAID_CREDIT");
   const [placeOfSupply, setPlaceOfSupply] = useState(
     currentCompany?.stateCode || "24",
@@ -206,12 +210,17 @@ export default function EditInvoicePage() {
 
   const handlePartyChange = (pId: string) => {
     setPartyId(pId);
+    setDueDateManuallyEdited(false);
     const selected = parties.find((p) => p.id === pId);
     const resolvedState =
       selected?.stateCode ||
       (selected?.gstin && selected.gstin.length >= 2 ? selected.gstin.slice(0, 2) : "");
     if (resolvedState) {
       setPlaceOfSupply(resolvedState);
+    }
+    if (selected?.creditDays && selected.creditDays > 0) {
+      const computed = computeDueDateFromCreditDays(invoiceDate, selected.creditDays);
+      if (computed) setDueDate(computed);
     }
 
     // Automatically recalculate item prices & party discounts in existing rows only if not manually overridden
@@ -566,7 +575,14 @@ export default function EditInvoicePage() {
             </label>
             <CustomDatePicker
               value={invoiceDate}
-              onChange={(val) => setInvoiceDate(val)}
+              onChange={(val) => {
+                setInvoiceDate(val);
+                const selected = parties.find((p) => p.id === partyId);
+                if (!dueDateManuallyEdited && selected?.creditDays && selected.creditDays > 0) {
+                  const computed = computeDueDateFromCreditDays(val, selected.creditDays);
+                  if (computed) setDueDate(computed);
+                }
+              }}
               placeholder="DD/MM/YYYY"
               triggerClassName="rounded-lg border-slate-300 h-10"
             />
@@ -576,12 +592,24 @@ export default function EditInvoicePage() {
             <label className="block text-[12px] font-medium text-slate-700 mb-1">
               {lang === "gu" ? "મુદત તારીખ (Due Date)" : "Due Date"}
             </label>
-            <CustomDatePicker
-              value={dueDate}
-              onChange={(val) => setDueDate(val)}
-              placeholder="DD/MM/YYYY"
-              triggerClassName="rounded-lg border-slate-300 h-10"
-            />
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="flex-1 min-w-0">
+                <CustomDatePicker
+                  value={dueDate}
+                  onChange={(val) => {
+                    setDueDate(val);
+                    setDueDateManuallyEdited(true);
+                  }}
+                  placeholder="DD/MM/YYYY"
+                  triggerClassName="rounded-lg border-slate-300 h-10"
+                />
+              </div>
+              {formatDueDaysBadge(invoiceDate, dueDate) && (
+                <span className="shrink-0 px-2.5 h-10 inline-flex items-center rounded-lg bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-semibold tabular-nums whitespace-nowrap">
+                  {formatDueDaysBadge(invoiceDate, dueDate)}
+                </span>
+              )}
+            </div>
           </div>
 
           <div>

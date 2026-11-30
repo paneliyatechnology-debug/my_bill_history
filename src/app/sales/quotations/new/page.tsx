@@ -19,6 +19,7 @@ import { ShortcutsModal } from "@/components/invoice/shortcuts-modal";
 import { SignatureModal } from "@/components/invoice/signature-modal";
 import { Check, AlertTriangle, X, Printer, Package } from "lucide-react";
 import { CustomCombobox } from "@/components/ui/dropdown-system";
+import { computeDueDateFromCreditDays, formatDueDaysBadge } from "@/lib/date-utils";
 import {
   InvoiceCustomization,
   loadInvoiceCustomization,
@@ -47,6 +48,8 @@ interface PartyOption {
   address?: string;
   outstandingBalance?: number;
   type?: string;
+  creditDays?: number;
+  creditLimit?: number;
 }
 
 interface ItemOption {
@@ -126,6 +129,7 @@ export default function NewQuotationPage() {
     return d.toISOString().split("T")[0];
   }, []);
   const [dueDate, setDueDate] = useState(defaultValidDate);
+  const [dueDateManuallyEdited, setDueDateManuallyEdited] = useState(false);
   const [showDueDate, setShowDueDate] = useState(false);
 
   // Shipping & PO Details
@@ -309,10 +313,15 @@ export default function NewQuotationPage() {
     setPartyId(id);
     setIsPartyDropdownOpen(false);
     setPartySearchTerm("");
+    setDueDateManuallyEdited(false);
     const selected = parties.find((p) => p.id === id);
     if (selected) {
       const st = resolvePartyStateCode(selected, currentCompany?.stateCode);
       if (st) setPlaceOfSupply(st);
+      if (selected.creditDays && selected.creditDays > 0) {
+        const computed = computeDueDateFromCreditDays(quotationDate, selected.creditDays);
+        if (computed) setDueDate(computed);
+      }
     }
 
     // Recalculate prices according to party rates
@@ -983,14 +992,24 @@ export default function NewQuotationPage() {
                   label: "Quotation Date",
                   type: "date",
                   value: quotationDate,
-                  onChange: setQuotationDate,
+                  onChange: (val: string) => {
+                    setQuotationDate(val);
+                    if (!dueDateManuallyEdited && selectedParty?.creditDays && selectedParty.creditDays > 0) {
+                      const computed = computeDueDateFromCreditDays(val, selectedParty.creditDays);
+                      if (computed) setDueDate(computed);
+                    }
+                  },
                 },
                 {
                   id: "dueDate",
                   label: "Valid Till",
                   type: "date",
                   value: dueDate,
-                  onChange: setDueDate,
+                  badge: formatDueDaysBadge(quotationDate, dueDate),
+                  onChange: (val: string) => {
+                    setDueDate(val);
+                    setDueDateManuallyEdited(true);
+                  },
                 },
                 {
                   id: "placeOfSupply",

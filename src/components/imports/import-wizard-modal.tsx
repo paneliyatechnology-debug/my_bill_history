@@ -976,6 +976,11 @@ export function ImportWizardModal({
                               <div>{identifierVal}</div>
                               {r.data.phone && <div className="text-[11px] text-slate-500 tabular-nums">Ph: {r.data.phone}</div>}
                               {r.data.gstin && <div className="text-[11px] text-slate-500 tabular-nums">GST: {r.data.gstin}</div>}
+                              {r.data.creditLimit !== undefined && r.data.creditLimit !== "" && Number(String(r.data.creditLimit).replace(/[₹$,%\s]/g, "")) > 0 && (
+                                <div className="text-[11px] text-slate-500 tabular-nums">
+                                  Credit Limit: ₹{Number(String(r.data.creditLimit).replace(/[₹$,%\s]/g, "")).toLocaleString("en-IN")}
+                                </div>
+                              )}
                               {r.data.retailPrice && <div className="text-[11px] text-slate-500 tabular-nums">Price: ₹{r.data.retailPrice}</div>}
                             </td>
                             <td className="p-2.5 text-slate-600 text-[11px]">

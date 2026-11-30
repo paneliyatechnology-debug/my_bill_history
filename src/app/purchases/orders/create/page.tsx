@@ -19,6 +19,7 @@ import { ShortcutsModal } from "@/components/invoice/shortcuts-modal";
 import { Check, Printer } from "lucide-react";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { INDIAN_STATES, resolvePartyStateCode, getStateDisplayName } from "@billing/shared-types";
+import { computeDueDateFromCreditDays, formatDueDaysBadge } from "@/lib/date-utils";
 import {
   DocumentHeaderCard,
   DocumentInfoStrip,
@@ -44,6 +45,8 @@ interface Party {
   shippingAddress?: any;
   currentBalance?: number;
   type?: string;
+  creditDays?: number;
+  creditLimit?: number;
 }
 
 interface InventoryItem {
@@ -126,6 +129,7 @@ export default function CreatePurchaseOrderPage() {
     d.setDate(d.getDate() + 30);
     return d.toISOString().split("T")[0];
   });
+  const [validTillManuallyEdited, setValidTillManuallyEdited] = useState(false);
 
   // Items State
   const [items, setItems] = useState<OrderItemLine[]>([
@@ -661,14 +665,20 @@ export default function CreatePurchaseOrderPage() {
                           const p = parties.find((party) => party.id === id);
                           if (p) {
                             setSelectedParty(p);
+                            setValidTillManuallyEdited(false);
                             const st = resolvePartyStateCode(p, "");
                             if (st) {
                               setPlaceOfSupply(st);
+                            }
+                            if (p.creditDays && p.creditDays > 0) {
+                              const computed = computeDueDateFromCreditDays(orderDate, p.creditDays);
+                              if (computed) setValidTill(computed);
                             }
                           }
                         }}
                         onClearParty={() => {
                           setSelectedParty(null);
+                          setValidTillManuallyEdited(false);
                           setPartySearchQuery("");
                           setPlaceOfSupply("");
                         }}
@@ -690,14 +700,24 @@ export default function CreatePurchaseOrderPage() {
                     label: "PO Date",
                     type: "date",
                     value: orderDate,
-                    onChange: setOrderDate,
+                    onChange: (val: string) => {
+                      setOrderDate(val);
+                      if (!validTillManuallyEdited && selectedParty?.creditDays && selectedParty.creditDays > 0) {
+                        const computed = computeDueDateFromCreditDays(val, selectedParty.creditDays);
+                        if (computed) setValidTill(computed);
+                      }
+                    },
                   },
                   {
                     id: "validTill",
                     label: "Expected Delivery",
                     type: "date",
                     value: validTill,
-                    onChange: setValidTill,
+                    badge: formatDueDaysBadge(orderDate, validTill),
+                    onChange: (val: string) => {
+                      setValidTill(val);
+                      setValidTillManuallyEdited(true);
+                    },
                   },
                   {
                     id: "placeOfSupply",

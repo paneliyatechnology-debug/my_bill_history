@@ -2800,6 +2800,57 @@ export default function PartiesPage() {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-[12px] font-medium text-slate-700 uppercase">
+                  {lang === "gu" ? "ઉધાર મર્યાદા (Credit Limit ₹)" : "Credit Limit (₹)"}
+                </label>
+                <span className="text-[10px] text-slate-500">
+                  {lang === "gu" ? "0 = કોઈ મર્યાદા નહીં" : "0 = No Limit"}
+                </span>
+              </div>
+              <input
+                type="number"
+                min={0}
+                step="any"
+                value={formData.creditLimit === 0 ? "" : formData.creditLimit}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    creditLimit: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)),
+                  })
+                }
+                placeholder={lang === "gu" ? "₹ ઉધાર મર્યાદા (વૈકલ્પિક)" : "0 (No limit)"}
+                className="w-full text-[13px] p-2 bg-slate-50 border border-slate-300 rounded tabular-nums focus:bg-white focus:ring-1 focus:ring-[#1677E8] h-10"
+              />
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-[12px] font-medium text-slate-700 uppercase">
+                  {lang === "gu" ? "ઉધારના દિવસો (Credit Days)" : "Credit Days"}
+                </label>
+                <span className="text-[10px] text-slate-500">
+                  {lang === "gu" ? "વૈકલ્પિક" : "Optional"}
+                </span>
+              </div>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={formData.creditDays === 0 ? "" : formData.creditDays}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    creditDays: e.target.value === "" ? 0 : Math.max(0, Math.floor(Number(e.target.value))),
+                  })
+                }
+                placeholder={lang === "gu" ? "દા.ત. 30 દિવસ" : "e.g. 30 days"}
+                className="w-full text-[13px] p-2 bg-slate-50 border border-slate-300 rounded tabular-nums focus:bg-white focus:ring-1 focus:ring-[#1677E8] h-10"
+              />
+            </div>
+          </div>
+
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
             <button
               type="button"
@@ -3187,6 +3238,57 @@ export default function PartiesPage() {
                 }
                 placeholder={lang === "gu" ? "પીનકોડ" : "Pincode"}
                 className="w-full text-[13px] p-2 bg-slate-50 border border-slate-300 rounded tabular-nums h-10"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-[12px] font-medium text-slate-700 uppercase">
+                  {lang === "gu" ? "ઉધાર મર્યાદા (Credit Limit ₹)" : "Credit Limit (₹)"}
+                </label>
+                <span className="text-[10px] text-slate-500">
+                  {lang === "gu" ? "0 = કોઈ મર્યાદા નહીં" : "0 = No Limit"}
+                </span>
+              </div>
+              <input
+                type="number"
+                min={0}
+                step="any"
+                value={editFormData.creditLimit === 0 ? "" : editFormData.creditLimit}
+                onChange={(e) =>
+                  setEditFormData({
+                    ...editFormData,
+                    creditLimit: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)),
+                  })
+                }
+                placeholder={lang === "gu" ? "₹ ઉધાર મર્યાદા (વૈકલ્પિક)" : "0 (No limit)"}
+                className="w-full text-[13px] p-2 bg-slate-50 border border-slate-300 rounded tabular-nums focus:bg-white focus:ring-1 focus:ring-[#1677E8] h-10"
+              />
+            </div>
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-[12px] font-medium text-slate-700 uppercase">
+                  {lang === "gu" ? "ઉધારના દિવસો (Credit Days)" : "Credit Days"}
+                </label>
+                <span className="text-[10px] text-slate-500">
+                  {lang === "gu" ? "વૈકલ્પિક" : "Optional"}
+                </span>
+              </div>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                value={editFormData.creditDays === 0 ? "" : editFormData.creditDays}
+                onChange={(e) =>
+                  setEditFormData({
+                    ...editFormData,
+                    creditDays: e.target.value === "" ? 0 : Math.max(0, Math.floor(Number(e.target.value))),
+                  })
+                }
+                placeholder={lang === "gu" ? "દા.ત. 30 દિવસ" : "e.g. 30 days"}
+                className="w-full text-[13px] p-2 bg-slate-50 border border-slate-300 rounded tabular-nums focus:bg-white focus:ring-1 focus:ring-[#1677E8] h-10"
               />
             </div>
           </div>

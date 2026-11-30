@@ -21,6 +21,7 @@ import { DynamicThemedInvoice } from "@/components/invoice/dynamic-themed-invoic
 import { INDIAN_STATES, resolvePartyStateCode, getStateDisplayName } from "@billing/shared-types";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
+import { computeDueDateFromCreditDays, formatDueDaysBadge } from "@/lib/date-utils";
 import {
   ItemStepModal,
   ItemFormData,
@@ -76,6 +77,8 @@ interface SupplierOption {
     pincode?: string;
   };
   currentBalance?: number;
+  creditDays?: number;
+  creditLimit?: number;
 }
 
 interface ItemOption {
@@ -354,6 +357,7 @@ function NewPurchaseInvoiceContent() {
     new Date().toISOString().split("T")[0]
   );
   const [dueDate, setDueDate] = useState("");
+  const [dueDateManuallyEdited, setDueDateManuallyEdited] = useState(false);
   const [warehouseId, setWarehouseId] = useState("");
   const [placeOfSupply, setPlaceOfSupply] = useState("");
   const [itcEligibility, setITC] = useState("INPUT");
@@ -578,10 +582,17 @@ function NewPurchaseInvoiceContent() {
     setPartyId(newPartyId);
     setShowPartyDropdown(false);
     setIsDirty(true);
+    setDueDateManuallyEdited(false);
     const supp = suppliers.find((s) => s.id === newPartyId);
     if (supp) {
       const st = resolvePartyStateCode(supp, companyState);
       if (st) setPlaceOfSupply(st);
+      if (supp.creditDays && supp.creditDays > 0) {
+        const computed = computeDueDateFromCreditDays(invoiceDate, supp.creditDays);
+        if (computed) setDueDate(computed);
+      } else {
+        setDueDate("");
+      }
     }
   };
 
@@ -1491,9 +1502,14 @@ function NewPurchaseInvoiceContent() {
       if (res?.id) {
         setSuppliers((prev) => [res, ...prev]);
         setPartyId(res.id);
+        setDueDateManuallyEdited(false);
         const st = resolvePartyStateCode(res, companyState);
         if (st) {
           setPlaceOfSupply(st);
+        }
+        if (res.creditDays && res.creditDays > 0) {
+          const computed = computeDueDateFromCreditDays(invoiceDate, res.creditDays);
+          if (computed) setDueDate(computed);
         }
         setIsAddSupplierModalOpen(false);
         setNewSupplierName("");
@@ -2604,6 +2620,7 @@ function NewPurchaseInvoiceContent() {
                             type="button"
                             onClick={() => {
                               setPartyId("");
+                              setDueDateManuallyEdited(false);
                               setPartySearchTerm("");
                               setShowPartyDropdown(false);
                               setPlaceOfSupply("");
@@ -2735,6 +2752,10 @@ function NewPurchaseInvoiceContent() {
                         value={invoiceDate}
                         onChange={(val) => {
                           setInvoiceDate(val);
+                          if (!dueDateManuallyEdited && selectedSupplier?.creditDays && selectedSupplier.creditDays > 0) {
+                            const computed = computeDueDateFromCreditDays(val, selectedSupplier.creditDays);
+                            if (computed) setDueDate(computed);
+                          }
                           setIsDirty(true);
                         }}
                         placeholder="DD/MM/YYYY"
@@ -2748,16 +2769,26 @@ function NewPurchaseInvoiceContent() {
                       <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
                         Due Date
                       </label>
-                      <CustomDatePicker
-                        value={dueDate}
-                        onChange={(val) => {
-                          setDueDate(val);
-                          setIsDirty(true);
-                        }}
-                        placeholder="DD/MM/YYYY"
-                        size="md"
-                        triggerClassName="rounded-xl border-slate-200 h-10"
-                      />
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex-1 min-w-0">
+                          <CustomDatePicker
+                            value={dueDate}
+                            onChange={(val) => {
+                              setDueDate(val);
+                              setDueDateManuallyEdited(true);
+                              setIsDirty(true);
+                            }}
+                            placeholder="DD/MM/YYYY"
+                            size="md"
+                            triggerClassName="rounded-xl border-slate-200 h-10"
+                          />
+                        </div>
+                        {formatDueDaysBadge(invoiceDate, dueDate) && (
+                          <span className="shrink-0 px-2.5 h-10 inline-flex items-center rounded-xl bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-semibold tabular-nums whitespace-nowrap">
+                            {formatDueDaysBadge(invoiceDate, dueDate)}
+                          </span>
+                        )}
+                      </div>
                     </div>
 
                     {/* Place of Supply */}
