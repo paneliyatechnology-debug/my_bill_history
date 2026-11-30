@@ -437,7 +437,12 @@ export default function PartiesPage() {
         if (!curr) return null;
         const fresh = list.find((p: Party) => p.id === curr.id);
         if (fresh) {
-          return { ...curr, ...fresh };
+          return {
+            ...curr,
+            ...fresh,
+            creditLimit: fresh.creditLimit !== undefined ? fresh.creditLimit : curr.creditLimit,
+            creditDays: fresh.creditDays !== undefined ? fresh.creditDays : curr.creditDays,
+          };
         }
         return curr;
       });
@@ -453,6 +458,32 @@ export default function PartiesPage() {
       fetchParties();
     }
   }, [tenantContext.companyId, fetchParties]);
+
+  // Hydrate full party details (including creditLimit & creditDays) when a party is selected
+  useEffect(() => {
+    if (!selectedParty?.id) return;
+    let cancelled = false;
+    apiClient
+      .get(`/masters/parties/${selectedParty.id}`)
+      .then((res: any) => {
+        if (cancelled) return;
+        const detail = res?.data || res;
+        if (!detail || !detail.id) return;
+        setSelectedParty((curr) =>
+          curr && curr.id === detail.id
+            ? {
+                ...curr,
+                creditLimit: detail.creditLimit !== undefined ? Number(detail.creditLimit) : curr.creditLimit,
+                creditDays: detail.creditDays !== undefined ? Number(detail.creditDays) : curr.creditDays,
+              }
+            : curr
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedParty?.id]);
 
   // Auto-select party and search term from URL query parameters (e.g. from Global Search navigation)
   useEffect(() => {
@@ -1388,7 +1419,7 @@ export default function PartiesPage() {
                   <div className="bg-white p-2.5 rounded-xl border border-slate-200/80">
                     <div className="typo-label text-slate-500">Credit Period</div>
                     <div className="typo-amount-secondary text-slate-800 mt-0.5">
-                      {selectedParty.creditDays || 30} Days
+                      {Number(selectedParty.creditDays || 0)} Days
                     </div>
                   </div>
 
@@ -1628,7 +1659,7 @@ export default function PartiesPage() {
                           <div className="flex justify-between">
                             <span className="text-slate-500">Credit Period:</span>
                             <span className="tabular-nums font-semibold text-slate-900">
-                              {selectedParty.creditDays || 30} Days
+                              {Number(selectedParty.creditDays || 0)} Days
                             </span>
                           </div>
                           <div className="flex justify-between">
