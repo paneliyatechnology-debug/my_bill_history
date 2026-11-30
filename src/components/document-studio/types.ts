@@ -57,6 +57,7 @@ export interface DocumentItemsCardProps {
   onAddItem?: () => void;
   onAddBlankRow?: () => void;
   addItemLabel?: string;
+  emptyState?: React.ReactNode;
   children: React.ReactNode; // Table or custom items editor
 }
 

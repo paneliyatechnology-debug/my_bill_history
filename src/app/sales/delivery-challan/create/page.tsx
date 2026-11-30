@@ -886,6 +886,24 @@ export default function CreateDeliveryChallanPage() {
                 setRows((prev) => [...prev, newRow]);
               }}
               addItemLabel="+ Add Item"
+              emptyState={
+                rows.length === 0 ? (
+                  <div className="py-12 px-4 text-center text-slate-400">
+                    <div className="max-w-xs mx-auto space-y-2">
+                      <Package className="w-8 h-8 text-slate-300 mx-auto" />
+                      <p className="font-bold text-slate-700">No goods added to challan yet</p>
+                      <p className="text-[11px] text-slate-400">Add an item from catalog or enter details below</p>
+                      <button
+                        type="button"
+                        onClick={() => setIsAddItemsModalOpen(true)}
+                        className="h-9 px-3 bg-[#0F172A] text-white rounded-xl text-[13px] font-medium shadow-2xs cursor-pointer"
+                      >
+                        + Add From Catalog
+                      </button>
+                    </div>
+                  </div>
+                ) : undefined
+              }
             >
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-[#FAFBF7] border-b border-slate-200 text-slate-700 font-bold text-[11px] uppercase tracking-wider">
@@ -902,24 +920,7 @@ export default function CreateDeliveryChallanPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {rows.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} className="py-12 text-center text-slate-400">
-                        <div className="max-w-xs mx-auto space-y-2">
-                          <Package className="w-8 h-8 text-slate-300 mx-auto" />
-                          <p className="font-bold text-slate-700">No goods added to challan yet</p>
-                          <p className="text-[11px] text-slate-400">Add an item from catalog or enter details below</p>
-                          <button
-                            type="button"
-                            onClick={() => setIsAddItemsModalOpen(true)}
-                            className="h-9 px-3 bg-[#0F172A] text-white rounded-xl text-[13px] font-medium shadow-2xs cursor-pointer"
-                          >
-                            + Add From Catalog
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
+                  {rows.length > 0 &&
                     rows.map((row, idx) => {
                       const q = Number(row.quantity) || 0;
                       const rate = Number(row.unitPrice) || 0;
@@ -1023,8 +1024,7 @@ export default function CreateDeliveryChallanPage() {
                           </td>
                         </tr>
                       );
-                    })
-                  )}
+                    })}
                 </tbody>
               </table>
             </DocumentItemsCard>

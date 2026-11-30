@@ -1185,6 +1185,24 @@ export default function CreateCreditNotePage() {
                 setLineItems((curr) => [...curr, newRow]);
               }}
               addItemLabel="+ Add Item"
+              emptyState={
+                itemCalculations.length === 0 ? (
+                  <div className="py-12 px-4 text-center text-slate-400">
+                    <div className="max-w-xs mx-auto space-y-2">
+                      <Package className="w-8 h-8 text-slate-300 mx-auto" />
+                      <p className="font-bold text-slate-700">No return items added yet</p>
+                      <p className="text-[11px] text-slate-400">Add an item or select an original invoice above</p>
+                      <button
+                        type="button"
+                        onClick={() => setIsAddItemsModalOpen(true)}
+                        className="h-9 px-3 bg-[#0F172A] text-white rounded-xl text-[13px] font-medium shadow-2xs cursor-pointer"
+                      >
+                        + Add Item
+                      </button>
+                    </div>
+                  </div>
+                ) : undefined
+              }
             >
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-[#FAFBF7] border-b border-slate-200 text-slate-700 font-bold text-[11px] uppercase tracking-wider">
@@ -1201,24 +1219,7 @@ export default function CreateCreditNotePage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {itemCalculations.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} className="py-12 text-center text-slate-400">
-                        <div className="max-w-xs mx-auto space-y-2">
-                          <Package className="w-8 h-8 text-slate-300 mx-auto" />
-                          <p className="font-bold text-slate-700">No return items added yet</p>
-                          <p className="text-[11px] text-slate-400">Add an item or select an original invoice above</p>
-                          <button
-                            type="button"
-                            onClick={() => setIsAddItemsModalOpen(true)}
-                            className="h-9 px-3 bg-[#0F172A] text-white rounded-xl text-[13px] font-medium shadow-2xs cursor-pointer"
-                          >
-                            + Add Item
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
+                  {itemCalculations.length > 0 &&
                     itemCalculations.map((item, idx) => (
                       <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
                         <td className="py-3 px-3 text-center text-slate-400 tabular-nums text-[11px]">
@@ -1321,8 +1322,7 @@ export default function CreateCreditNotePage() {
                           </button>
                         </td>
                       </tr>
-                    ))
-                  )}
+                    ))}
                 </tbody>
               </table>
             </DocumentItemsCard>

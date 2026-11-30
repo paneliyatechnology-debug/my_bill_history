@@ -13,6 +13,7 @@ export function DocumentItemsCard({
   onAddItem,
   onAddBlankRow,
   addItemLabel = "+ Add Item",
+  emptyState,
   children,
 }: DocumentItemsCardProps) {
   return (
@@ -69,6 +70,7 @@ export function DocumentItemsCard({
       <div className="overflow-x-auto">
         {children}
       </div>
+      {emptyState}
 
       {/* Card Footer */}
       <div className="p-3 sm:px-6 sm:py-3.5 border-t border-slate-200/80 bg-white flex flex-wrap items-center justify-between gap-3 typo-card-desc">
