@@ -106,6 +106,7 @@ export default function PartiesPage() {
 
   // MyBillBook Master-Detail & Dashboard States
   const [selectedParty, setSelectedParty] = useState<Party | null>(null);
+  const [isSinglePartyView, setIsSinglePartyView] = useState(false);
   const [partyDetailTab, setPartyDetailTab] = useState<"transactions" | "profile" | "notes" | "appointments" | "ledger" | "items">("transactions");
   const [partyNotes, setPartyNotes] = useState<any[]>([]);
   const [partyAppointments, setPartyAppointments] = useState<any[]>([]);
@@ -491,6 +492,9 @@ export default function PartiesPage() {
     const urlParams = new URLSearchParams(window.location.search);
     const targetPartyId = urlParams.get("partyId");
     const targetSearch = urlParams.get("search");
+    const singleMode = urlParams.get("single") === "1" || urlParams.get("single") === "true";
+
+    setIsSinglePartyView(Boolean(targetPartyId && singleMode));
 
     if (targetSearch && !searchTerm) {
       setSearchTerm(targetSearch);
@@ -1139,7 +1143,13 @@ export default function PartiesPage() {
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setSelectedParty(null)}
+                onClick={() => {
+                  setSelectedParty(null);
+                  setIsSinglePartyView(false);
+                  if (typeof window !== "undefined" && window.location.search) {
+                    window.history.replaceState({}, "", "/masters/parties");
+                  }
+                }}
                 className="inline-flex items-center gap-1.5 h-9 px-3 text-[13px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
               >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1199,7 +1209,8 @@ export default function PartiesPage() {
 
           {/* Master-Detail 2 Columns */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* Left Pane: Party List */}
+            {/* Left Pane: Party List (hidden in single-party focused view) */}
+            {!isSinglePartyView && (
             <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-subtle overflow-hidden flex flex-col h-[calc(100vh-210px)] min-h-[520px]">
               {/* Search & Filter Header */}
               <div className="p-3 border-b border-slate-100 space-y-2 bg-slate-50/70">
@@ -1294,9 +1305,10 @@ export default function PartiesPage() {
                   })}
               </div>
             </div>
+            )}
 
             {/* Right Pane: Selected Party Master Details & Tabs */}
-            <div className="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-subtle overflow-hidden flex flex-col h-[calc(100vh-210px)] min-h-[520px]">
+            <div className={`${isSinglePartyView ? "lg:col-span-12" : "lg:col-span-8"} bg-white rounded-2xl border border-slate-200 shadow-subtle overflow-hidden flex flex-col h-[calc(100vh-210px)] min-h-[520px]`}>
               {/* Header Card */}
               <div className="p-4 sm:p-5 border-b border-slate-100 bg-slate-50/40">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

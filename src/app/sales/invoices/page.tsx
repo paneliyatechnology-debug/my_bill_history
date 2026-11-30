@@ -1147,9 +1147,20 @@ export default function SalesInvoicesDashboardPage() {
                             {(inv.party?.name || "C")[0].toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <p className="typo-table-td text-[#182230] leading-tight truncate">
-                              {inv.party?.name || "Cash Customer"}
-                            </p>
+                            {(inv.partyId || inv.party?.id) ? (
+                              <Link
+                                href={`/masters/parties?partyId=${inv.partyId || inv.party?.id}&single=1`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="typo-table-td text-[#182230] hover:text-[#1677E8] hover:underline leading-tight truncate block"
+                                title="View party details"
+                              >
+                                {inv.party?.name || "Cash Customer"}
+                              </Link>
+                            ) : (
+                              <p className="typo-table-td text-[#182230] leading-tight truncate">
+                                {inv.party?.name || "Cash Customer"}
+                              </p>
+                            )}
                             <div className="flex items-center gap-1.5 text-[11px] text-[#94A3B8] font-normal mt-0.5">
                               {inv.party?.gstin && (
                                 <span className="text-slate-600 font-medium typo-invoice-no">
