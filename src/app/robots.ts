@@ -1,5 +1,21 @@
 import { MetadataRoute } from "next";
 
+const PUBLIC_SEO_PATHS = [
+  "/",
+  "/features",
+  "/gst-calculator",
+  "/gst-billing-software",
+  "/invoice-generator",
+  "/inventory-management-software",
+  "/pos-billing-software",
+  "/accounting-software",
+  "/retail-billing-software",
+  "/wholesale-billing-software",
+  "/billing-software-for-small-business",
+  "/quotation-software",
+  "/delivery-challan",
+];
+
 const PRIVATE_DISALLOW = [
   "/api/",
   "/login",
@@ -38,37 +54,47 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/features", "/manifest.json"],
+        allow: [...PUBLIC_SEO_PATHS, "/manifest.json"],
         disallow: PRIVATE_DISALLOW,
       },
       {
         userAgent: "Googlebot",
-        allow: ["/", "/features"],
+        allow: PUBLIC_SEO_PATHS,
         disallow: PRIVATE_DISALLOW,
       },
       {
         userAgent: "Bingbot",
-        allow: ["/", "/features"],
+        allow: PUBLIC_SEO_PATHS,
         disallow: PRIVATE_DISALLOW,
       },
       {
-        userAgent: "GPTBot",
-        allow: ["/", "/features", "/llms.txt"],
+        userAgent: "Applebot",
+        allow: PUBLIC_SEO_PATHS,
         disallow: PRIVATE_DISALLOW,
       },
       {
         userAgent: "OAI-SearchBot",
-        allow: ["/", "/features", "/llms.txt"],
+        allow: [...PUBLIC_SEO_PATHS, "/llms.txt"],
+        disallow: PRIVATE_DISALLOW,
+      },
+      {
+        userAgent: "ChatGPT-User",
+        allow: [...PUBLIC_SEO_PATHS, "/llms.txt"],
         disallow: PRIVATE_DISALLOW,
       },
       {
         userAgent: "PerplexityBot",
-        allow: ["/", "/features", "/llms.txt"],
+        allow: [...PUBLIC_SEO_PATHS, "/llms.txt"],
         disallow: PRIVATE_DISALLOW,
       },
       {
         userAgent: "ClaudeBot",
-        allow: ["/", "/features", "/llms.txt"],
+        allow: [...PUBLIC_SEO_PATHS, "/llms.txt"],
+        disallow: PRIVATE_DISALLOW,
+      },
+      {
+        userAgent: "GPTBot",
+        allow: [...PUBLIC_SEO_PATHS, "/llms.txt"],
         disallow: PRIVATE_DISALLOW,
       },
     ],

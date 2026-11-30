@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import { SeoLandingPageTemplate } from "@/components/website/seo-landing-page";
+import { SEO_LANDING_PAGES } from "@/lib/seo-landing-configs";
+
+const config = SEO_LANDING_PAGES["gst-billing-software"];
+
+export const metadata: Metadata = {
+  title: { absolute: "GST Billing Software in India | MyOwnBillBook" },
+  description:
+    "Best GST billing software in India for B2B & B2C invoices, automatic CGST/SGST/IGST calculation, e-Invoicing, e-Way Bills, and GSTR-1 / GSTR-3B reports.",
+  alternates: { canonical: "https://myownbillbook.com/gst-billing-software" },
+  robots: { index: true, follow: true },
+  openGraph: {
+    title: "GST Billing Software in India | MyOwnBillBook",
+    description:
+      "Create compliant B2B & B2C GST invoices with automatic CGST/SGST/IGST splits and GSTR reports.",
+    url: "https://myownbillbook.com/gst-billing-software",
+    siteName: "MyOwn BillBook",
+    locale: "en_IN",
+    type: "website",
+  },
+};
+
+export default function GstBillingSoftwarePage() {
+  return <SeoLandingPageTemplate config={config} />;
+}

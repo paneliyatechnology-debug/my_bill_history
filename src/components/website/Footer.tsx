@@ -214,22 +214,22 @@ export function Footer({ lang = "en", onToggleLang }: FooterProps) {
             </h4>
             <ul className="space-y-2 text-xs text-[#667085]">
               <li>
-                <Link href="/features#sales-invoices" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/gst-billing-software" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "GST બિલિંગ & ઇન્વોઇસિંગ" : "GST Invoicing"}
                 </Link>
               </li>
               <li>
-                <Link href="/features#inventory-items" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/inventory-management-software" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "ગોડાઉન સ્ટોક મેનેજમેન્ટ" : "Godown Inventory"}
                 </Link>
               </li>
               <li>
-                <Link href="/features#accounting-ledgers" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/accounting-software" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "ડબલ-એન્ટ્રી ખાતાવહી" : "Double-Entry Ledgers"}
                 </Link>
               </li>
               <li>
-                <Link href="/features#pos-billing" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/pos-billing-software" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "બારકોડ POS કાઉન્ટર" : "POS Counter Checkout"}
                 </Link>
               </li>
@@ -265,19 +265,19 @@ export function Footer({ lang = "en", onToggleLang }: FooterProps) {
             </h4>
             <ul className="space-y-2 text-xs text-[#667085]">
               <li>
-                <a href="/#solutions" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/retail-billing-software" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "રિટેલ સ્ટોર્સ & દુકાનો" : "Retailers & Shops"}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#solutions" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/wholesale-billing-software" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "હોલસેલર્સ & ટ્રેડર્સ" : "Wholesalers & Traders"}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#solutions" className="hover:text-[#2563EB] transition-colors">
-                  {gu ? "ડિસ્ટ્રિબ્યુટર્સ & એજન્સીઓ" : "Distributors & C&F"}
-                </a>
+                <Link href="/billing-software-for-small-business" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "નાના વેપાર માટે બિલિંગ" : "Small Businesses"}
+                </Link>
               </li>
               <li>
                 <a href="/#solutions" className="hover:text-[#2563EB] transition-colors">
@@ -306,6 +306,16 @@ export function Footer({ lang = "en", onToggleLang }: FooterProps) {
               {gu ? "સંસાધનો" : "Resources"}
             </h4>
             <ul className="space-y-2 text-xs text-[#667085]">
+              <li>
+                <Link href="/gst-calculator" className="hover:text-[#2563EB] transition-colors font-medium text-[#172033]">
+                  {gu ? "મફત GST કેલ્ક્યુલેટર" : "Free GST Calculator"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/invoice-generator" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "GST ઇન્વોઇસ જનરેટર" : "GST Invoice Generator"}
+                </Link>
+              </li>
               <li>
                 <a href="/#faq" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "પ્રશ્નોત્તરી (FAQ)" : "Help Center & FAQ"}

@@ -40,8 +40,19 @@ MyOwn BillBook is an Indian statutory GST billing, multi-godown inventory manage
 - Current subscription plans and pricing in INR are published live on [myownbillbook.com/#pricing](https://myownbillbook.com/#pricing).
 
 ## Public Pages
-- [Home & Product Overview](https://myownbillbook.com)
+- [Home & Product Overview](https://myownbillbook.com/)
+- [Free Indian GST Calculator (CGST, SGST, IGST)](https://myownbillbook.com/gst-calculator)
 - [All Features & Modules](https://myownbillbook.com/features)
+- [GST Billing Software](https://myownbillbook.com/gst-billing-software)
+- [GST Invoice Generator](https://myownbillbook.com/invoice-generator)
+- [Inventory Management Software](https://myownbillbook.com/inventory-management-software)
+- [POS Billing Software](https://myownbillbook.com/pos-billing-software)
+- [Accounting Software](https://myownbillbook.com/accounting-software)
+- [Retail Billing Software](https://myownbillbook.com/retail-billing-software)
+- [Wholesale Billing Software](https://myownbillbook.com/wholesale-billing-software)
+- [Billing Software for Small Business](https://myownbillbook.com/billing-software-for-small-business)
+- [Quotation Software](https://myownbillbook.com/quotation-software)
+- [Delivery Challan Software](https://myownbillbook.com/delivery-challan)
 
 ## Contact & Corporate Identity
 - **Company**: Paneliya Technology
