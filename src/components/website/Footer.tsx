@@ -280,19 +280,19 @@ export function Footer({ lang = "en", onToggleLang }: FooterProps) {
                 </Link>
               </li>
               <li>
-                <a href="/#solutions" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/#solutions" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "ઉત્પાદકો & વર્કશોપ" : "Manufacturers"}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#solutions" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/#solutions" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "સર્વિસ પ્રોવાઇડર્સ" : "Service Businesses"}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#pricing" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/#pricing" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "સબ્સ્ક્રિપ્શન પ્લાન્સ" : "Pricing Plans"}
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -317,19 +317,19 @@ export function Footer({ lang = "en", onToggleLang }: FooterProps) {
                 </Link>
               </li>
               <li>
-                <a href="/#faq" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/#faq" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "પ્રશ્નોત્તરી (FAQ)" : "Help Center & FAQ"}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#showcase" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/#showcase" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "ઇન્ટરેક્ટિવ પ્રોડક્ટ ડેમો" : "Interactive Product Demo"}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#trust" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/#trust" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "શા માટે MyOwnBillBook" : "Why Choose Us"}
-                </a>
+                </Link>
               </li>
               <li>
                 <Link href="/login" className="hover:text-[#2563EB] transition-colors">
@@ -352,24 +352,24 @@ export function Footer({ lang = "en", onToggleLang }: FooterProps) {
             </h4>
             <ul className="space-y-2 text-xs text-[#667085]">
               <li>
-                <a href="/#faq" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/#faq" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "પ્રાઇવસી પોલિસી" : "Privacy Policy"}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#faq" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/#faq" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "નિયમો & શરતો" : "Terms & Conditions"}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#faq" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/#faq" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "રિફંડ પોલિસી" : "Refund Policy"}
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/#trust" className="hover:text-[#2563EB] transition-colors">
+                <Link href="/#trust" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "સિક્યોરિટી અને બેકઅપ" : "Security & Privacy"}
-                </a>
+                </Link>
               </li>
             </ul>
           </div>

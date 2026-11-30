@@ -171,6 +171,13 @@ export default function GstCalculatorPage() {
         {/* Interactive Calculator */}
         <GstCalculatorClient />
 
+        <p className="text-xs text-[#667085] leading-relaxed">
+          Disclaimer: This GST calculator is provided for estimation and calculation assistance.
+          Applicable GST rates and CGST/SGST vs. IGST treatment depend on the item or service
+          HSN/SAC classification, place of supply, and current GST rules; verify applicable tax
+          rates before final invoicing or tax filing.
+        </p>
+
         {/* Server-Rendered SEO & GEO Educational Content */}
         <article className="space-y-10 bg-white rounded-2xl border border-[#E5EAF1] p-6 sm:p-10 shadow-2xs">
           <section className="space-y-3">

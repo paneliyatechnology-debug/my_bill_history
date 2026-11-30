@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "../../context/auth-context";
+import { isPublicBypassRoute, shouldRedirectToLogin } from "../../lib/route-access";
 import { apiClient } from "../../lib/api-client";
 import {
   resolveActiveNavigation,
@@ -857,19 +858,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   // If unauthenticated and finished loading, automatically redirect to login page (except for public pages like intro, features, landing, portal)
   useEffect(() => {
-    if (
-      !isLoading &&
-      !isAuthenticated &&
-      pathname !== "/login" &&
-      pathname !== "/" &&
-      pathname !== "/intro" &&
-      pathname !== "/features" &&
-      pathname !== "/Myownbillbook" &&
-      pathname !== "/copy-code" &&
-      pathname !== "/rojmek" &&
-      pathname.toLowerCase() !== "/rojmek" &&
-      !pathname.startsWith("/portal/")
-    ) {
+    if (shouldRedirectToLogin(pathname, isLoading, isAuthenticated)) {
       const redirectParam = pathname
         ? `?redirect=${encodeURIComponent(pathname)}`
         : "";
@@ -1126,18 +1115,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, [pathname, isAuthenticated, user, entitlements, isModuleEntitled]);
 
   // If on public pages (login, intro, features, Myownbillbook, unauthenticated home), dedicated superadmin portal, or dedicated fullscreen POS counter, render children cleanly without standard business shell
-  if (
-    pathname === "/login" ||
-    pathname === "/copy-code" ||
-    pathname === "/intro" ||
-    pathname === "/features" ||
-    pathname === "/rojmek" ||
-    pathname === "/Myownbillbook" ||
-    pathname.toLowerCase() === "/rojmek" ||
-    pathname.startsWith("/portal/") ||
-    (!isLoading && isAuthenticated && (pathname === "/pos" || pathname === "/sales/pos")) ||
-    (!isAuthenticated && pathname === "/")
-  ) {
+  if (isPublicBypassRoute(pathname, isLoading, isAuthenticated)) {
     return <>{children}</>;
   }
 
