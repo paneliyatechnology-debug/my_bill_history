@@ -2,17 +2,21 @@ import type { Metadata } from "next";
 import { IntroductionPage } from "../../components/landing/introduction-page";
 
 export const metadata: Metadata = {
-  title: "Features & Tour | MyOwn BillBook",
+  title: "Features & Tour",
   description:
     "Explore GST billing, multi-godown inventory, POS counter, e-invoicing and accounting features built for Indian SMEs.",
   alternates: {
-    canonical: "https://myownbillbook.com/intro",
+    canonical: "https://myownbillbook.com",
+  },
+  robots: {
+    index: false,
+    follow: true,
   },
   openGraph: {
     title: "Features & Tour | MyOwn BillBook",
     description:
       "Explore GST billing, multi-godown inventory, POS counter, e-invoicing and accounting features built for Indian SMEs.",
-    url: "https://myownbillbook.com/intro",
+    url: "https://myownbillbook.com",
     siteName: "MyOwn BillBook",
     locale: "en_IN",
     type: "website",

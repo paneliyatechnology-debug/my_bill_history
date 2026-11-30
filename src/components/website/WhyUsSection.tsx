@@ -92,7 +92,6 @@ export function WhyUsSection({ lang = "en" }: WhyUsSectionProps) {
                 fill
                 className="object-cover"
                 sizes="(max-width: 1024px) 100vw, 40vw"
-                priority
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#172033]/80 via-transparent to-transparent" />
 

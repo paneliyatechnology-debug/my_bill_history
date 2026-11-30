@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import { MyownbillbookLanding } from "../../components/landing/myownbillbook-landing";
 
 export const metadata: Metadata = {
-  title: "GST Billing & Accounting | MyOwn BillBook",
+  title: "Rojmel & GST Billing",
   description:
     "Fast GST billing, POS counter, inventory management and double-entry accounting for retailers, wholesalers, and distributors.",
   alternates: {
-    canonical: "https://myownbillbook.com/rojmek",
+    canonical: "https://myownbillbook.com",
+  },
+  robots: {
+    index: false,
+    follow: true,
   },
   icons: { icon: "/favicon.ico" },
 };

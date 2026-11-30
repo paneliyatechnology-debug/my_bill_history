@@ -7,7 +7,12 @@ export default function (phase) {
   return {
     reactStrictMode: true,
     devIndicators: false,
+    compress: true,
+    poweredByHeader: false,
     distDir: isDev ? '.next-dev' : '.next',
+    images: {
+      formats: ['image/avif', 'image/webp'],
+    },
     allowedDevOrigins: [
       '192.168.*.*',
       '10.*.*.*',
@@ -61,6 +66,54 @@ export default function (phase) {
         {
           source: '/purchases/purchase-returns/:path*',
           destination: '/purchases/returns/:path*',
+        },
+      ];
+    },
+    async headers() {
+      const noIndexHeaders = [
+        { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+      ];
+      const privatePaths = [
+        '/login',
+        '/dashboard',
+        '/settings/:path*',
+        '/sales/:path*',
+        '/purchases/:path*',
+        '/accounting/:path*',
+        '/inventory/:path*',
+        '/masters/:path*',
+        '/gst/:path*',
+        '/reports/:path*',
+        '/finance/:path*',
+        '/app/:path*',
+        '/payroll',
+        '/pos',
+        '/expenses/:path*',
+        '/cash-bank',
+        '/online-orders',
+        '/manufacturing/:path*',
+        '/vouchers/:path*',
+        '/sms-marketing',
+        '/activity-logs',
+        '/data-import',
+        '/copy-code',
+        '/pricing-settings',
+        '/portal/:path*',
+        '/e-invoices/:path*',
+        '/api/:path*',
+        '/Billing_API_Collection.json',
+        '/MyBill_History_Complete_API_Collection.json',
+      ];
+      return [
+        ...privatePaths.map((source) => ({ source, headers: noIndexHeaders })),
+        {
+          source: '/landing/:path*',
+          headers: [
+            {
+              key: 'Cache-Control',
+              value: 'public, max-age=31536000, immutable',
+            },
+          ],
         },
       ];
     },

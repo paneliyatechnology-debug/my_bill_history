@@ -159,7 +159,7 @@ export function Navbar({ lang = "en", onToggleLang, onOpenDemo }: NavbarProps) {
 
               {/* Start Free CTA */}
               <a
-                href="#pricing"
+                href="/#pricing"
                 onClick={(e) => handleNavClick(e, "#pricing")}
                 className="h-10 sm:h-11 px-4 xl:px-5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center gap-2 transition-all shadow-xs active:scale-98 cursor-pointer"
                 style={{ fontFamily: "var(--font-inter)" }}
@@ -224,7 +224,7 @@ export function Navbar({ lang = "en", onToggleLang, onOpenDemo }: NavbarProps) {
               </Link>
 
               <a
-                href="#pricing"
+                href="/#pricing"
                 onClick={(e) => handleNavClick(e, "#pricing")}
                 className="w-full h-11 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors"
               >

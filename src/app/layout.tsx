@@ -68,8 +68,6 @@ export const metadata: Metadata = {
     "Inventory Management Software",
     "E-Invoicing Software GST",
     "E-Way Bill Generation",
-    "Vyapar Alternative",
-    "MyBillBook Alternative",
     "Gujarati Billing Software",
     "Online Billing App India",
     "POS Billing Software",
@@ -78,9 +76,6 @@ export const metadata: Metadata = {
     "Daybook Rojmel App",
     "Paneliya Technology",
   ],
-  alternates: {
-    canonical: "https://myownbillbook.com",
-  },
   manifest: "/manifest.json",
   icons: {
     icon: "/favicon.ico",
@@ -94,21 +89,12 @@ export const metadata: Metadata = {
     locale: "en_IN",
     siteName: "MyOwn BillBook",
     url: "https://myownbillbook.com",
-    images: [
-      {
-        url: "https://myownbillbook.com/logo-full.png",
-        width: 1200,
-        height: 630,
-        alt: "MyOwn BillBook — GST Billing & Accounting Software",
-      },
-    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "MyOwn BillBook — GST Billing & Accounting Software",
     description:
       "Fast GST billing, POS counter, instant bill scanning, inventory and double-entry accounting in English and Gujarati.",
-    images: ["https://myownbillbook.com/logo-full.png"],
   },
   robots: {
     index: true,
@@ -133,108 +119,47 @@ const structuredSchema = {
     {
       "@type": "WebSite",
       "@id": "https://myownbillbook.com/#website",
-      "url": "https://myownbillbook.com",
-      "name": "MyOwn BillBook",
-      "description":
-        "Enterprise-grade Indian GST billing, invoicing & double-entry accounting software.",
-      "publisher": {
+      url: "https://myownbillbook.com",
+      name: "MyOwn BillBook",
+      description:
+        "Indian GST billing, invoicing, inventory management & double-entry accounting software.",
+      publisher: {
         "@id": "https://myownbillbook.com/#organization",
       },
-      "inLanguage": ["en-IN", "gu-IN"],
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": "https://myownbillbook.com/?q={search_term_string}",
-        "query-input": "required name=search_term_string",
-      },
+      inLanguage: ["en-IN", "gu-IN"],
     },
     {
       "@type": "Organization",
       "@id": "https://myownbillbook.com/#organization",
-      "name": "Paneliya Technology",
-      "url": "https://myownbillbook.com",
-      "logo": {
+      name: "Paneliya Technology",
+      url: "https://myownbillbook.com",
+      logo: {
         "@type": "ImageObject",
-        "url": "https://myownbillbook.com/logo-full.png",
-        "width": 512,
-        "height": 512,
+        url: "https://myownbillbook.com/logo-full.png",
+        width: 818,
+        height: 192,
       },
-      "contactPoint": {
+      contactPoint: {
         "@type": "ContactPoint",
-        "telephone": "+91-82388-78965",
-        "contactType": "customer service",
-        "availableLanguage": ["English", "Gujarati", "Hindi"],
-        "areaServed": "IN",
+        telephone: "+91-74001-99999",
+        email: "support@myownbillbook.com",
+        contactType: "customer service",
+        availableLanguage: ["English", "Gujarati", "Hindi"],
+        areaServed: "IN",
       },
-      "sameAs": [
+      address: {
+        "@type": "PostalAddress",
+        addressLocality: "Ahmedabad",
+        addressRegion: "Gujarat",
+        addressCountry: "IN",
+      },
+      sameAs: [
         "https://www.facebook.com/myownbillbook",
         "https://twitter.com/myownbillbook",
         "https://www.linkedin.com/company/myownbillbook",
         "https://www.instagram.com/myownbillbook",
         "https://www.youtube.com/@myownbillbook",
       ],
-    },
-    {
-      "@type": "LocalBusiness",
-      "@id": "https://myownbillbook.com/#localbusiness",
-      "name": "MyOwn BillBook - GST Billing & Accounting Software",
-      "image": "https://myownbillbook.com/logo-full.png",
-      "url": "https://myownbillbook.com",
-      "telephone": "+91-82388-78965",
-      "priceRange": "₹399 - ₹2499",
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Ahmedabad",
-        "addressRegion": "Gujarat",
-        "addressCountry": "IN",
-      },
-      "openingHoursSpecification": {
-        "@type": "OpeningHoursSpecification",
-        "dayOfWeek": [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday",
-          "Saturday",
-        ],
-        "opens": "09:00",
-        "closes": "20:00",
-      },
-    },
-    {
-      "@type": "SoftwareApplication",
-      "@id": "https://myownbillbook.com/#software",
-      "name": "MyOwn BillBook",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Web, Windows, Android, iOS, Cloud",
-      "offers": {
-        "@type": "AggregateOffer",
-        "priceCurrency": "INR",
-        "lowPrice": "399",
-        "highPrice": "2499",
-        "offerCount": "4",
-      },
-      "aggregateRating": {
-        "@type": "AggregateRating",
-        "ratingValue": "4.9",
-        "reviewCount": "1280",
-        "bestRating": "5",
-        "worstRating": "1",
-      },
-      "featureList": [
-        "Statutory Indian GST Invoicing (B2B, B2C, SEZ)",
-        "Automated E-Invoicing & E-Way Bill Generation",
-        "Multi-Godown Inventory & Stock Transfers",
-        "Barcode POS Billing Counter",
-        "Double-Entry Accounting & Rojmel (Daybook)",
-        "Automated WhatsApp Payment Reminders",
-        "Bilingual English & Gujarati Interface",
-      ],
-      "author": {
-        "@id": "https://myownbillbook.com/#organization",
-      },
-      "description":
-        "Fast, statutory Indian GST billing, multi-godown inventory, POS billing, and double-entry accounting software.",
     },
   ],
 };
@@ -251,7 +176,6 @@ export default function RootLayout({
       className={`${inter.variable} ${manrope.variable} ${ibmPlexMono.variable} ${notoSansGujarati.variable} scroll-smooth`}
     >
       <head>
-        <link rel="canonical" href="https://myownbillbook.com/" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredSchema) }}

@@ -35,11 +35,13 @@ MyOwn BillBook is an Indian statutory GST billing, multi-godown inventory manage
 6. **Bilingual Gujarati & English User Experience**:
    - First-class native support for Gujarati language (`ગુજરાતી`) across all menus, invoices, and reports.
 
-## Pricing Plans (Indian Rupees)
-- **Silver Plan**: ₹399/year (Small retailers, single store, basic GST billing)
-- **Gold Plan**: ₹899/year (Growing wholesalers, multi-user, barcode, godowns)
-- **Platinum Plan**: ₹1,499/year (Full enterprise ERP, e-invoicing, multi-branch, audit trail)
-- **Enterprise Plan**: Custom / ₹2,499/year (Unlimited companies, API access, priority support)
+## Pricing & Trial
+- A 30-day free trial is available for new businesses.
+- Current subscription plans and pricing in INR are published live on [myownbillbook.com/#pricing](https://myownbillbook.com/#pricing).
+
+## Public Pages
+- [Home & Product Overview](https://myownbillbook.com)
+- [All Features & Modules](https://myownbillbook.com/features)
 
 ## Contact & Corporate Identity
 - **Company**: Paneliya Technology
