@@ -13,16 +13,6 @@ export default function (phase) {
     images: {
       formats: ['image/avif', 'image/webp'],
     },
-    async redirects() {
-      return [
-        {
-          source: '/:path*',
-          has: [{ type: 'host', value: 'www.myownbillbook.com' }],
-          destination: 'https://myownbillbook.com/:path*',
-          permanent: true,
-        },
-      ];
-    },
     allowedDevOrigins: [
       '192.168.*.*',
       '10.*.*.*',
