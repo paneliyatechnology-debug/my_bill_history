@@ -218,12 +218,8 @@ export default function NewInvoicePage() {
 
   // Due Date & Payment Terms
   const [showDueDate, setShowDueDate] = useState(false);
-  const [paymentTermsDays, setPaymentTermsDays] = useState(30);
-  const [dueDate, setDueDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 30);
-    return d.toISOString().split("T")[0];
-  });
+  const [paymentTermsDays, setPaymentTermsDays] = useState(0);
+  const [dueDate, setDueDate] = useState("");
   const [dueDateManuallyEdited, setDueDateManuallyEdited] = useState(false);
 
   const [placeOfSupply, setPlaceOfSupply] = useState("");
@@ -605,6 +601,23 @@ export default function NewInvoicePage() {
         setPaymentTermsDays(selected.creditDays);
         const computed = computeDueDateFromCreditDays(invoiceDate, selected.creditDays);
         if (computed) setDueDate(computed);
+      } else if (selected.creditDays === undefined) {
+        setDueDate("");
+        apiClient
+          .get(`/masters/parties/${id}`)
+          .then((res: any) => {
+            const detail = res?.data || res;
+            const days = Number(detail?.creditDays || 0);
+            if (days > 0) {
+              setPaymentTermsDays(days);
+              const computed = computeDueDateFromCreditDays(invoiceDate, days);
+              if (computed) setDueDate(computed);
+            }
+          })
+          .catch(() => {});
+      } else {
+        setPaymentTermsDays(0);
+        setDueDate("");
       }
     }
 
@@ -2137,6 +2150,9 @@ export default function NewInvoicePage() {
                       onSelectParty={handlePartyChange}
                       onClearParty={() => {
                         setPartyId("");
+                        setDueDate("");
+                        setDueDateManuallyEdited(false);
+                        setPaymentTermsDays(0);
                         setPartySearchTerm("");
                         setPlaceOfSupply("");
                       }}
