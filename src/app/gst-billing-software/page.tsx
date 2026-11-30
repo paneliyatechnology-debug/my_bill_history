@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { SeoLandingPageTemplate } from "@/components/website/seo-landing-page";
 import { SEO_LANDING_PAGES } from "@/lib/seo-landing-configs";
+import { withDefaultSocialImages } from "@/lib/seo-metadata";
 
 const config = SEO_LANDING_PAGES["gst-billing-software"];
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withDefaultSocialImages({
   title: { absolute: "GST Billing Software in India | MyOwnBillBook" },
   description:
     "Best GST billing software in India for B2B & B2C invoices, automatic CGST/SGST/IGST calculation, e-Invoicing, e-Way Bills, and GSTR-1 / GSTR-3B reports.",
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     locale: "en_IN",
     type: "website",
   },
-};
+});
 
 export default function GstBillingSoftwarePage() {
   return <SeoLandingPageTemplate config={config} />;

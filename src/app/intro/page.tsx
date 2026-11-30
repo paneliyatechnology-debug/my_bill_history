@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { IntroductionPage } from "../../components/landing/introduction-page";
+import { withDefaultSocialImages } from "@/lib/seo-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withDefaultSocialImages({
   title: "Features & Tour",
   description:
     "Explore GST billing, multi-godown inventory, POS counter, e-invoicing and accounting features built for Indian SMEs.",
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
     locale: "en_IN",
     type: "website",
   },
-};
+});
 
 export default function IntroRoute() {
   return <IntroductionPage />;

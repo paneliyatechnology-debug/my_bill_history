@@ -16,12 +16,21 @@ export const metadata: Metadata = {
     siteName: "MyOwn BillBook",
     locale: "en_IN",
     type: "website",
+    images: [
+      {
+        url: "https://myownbillbook.com/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "MyOwn BillBook — GST Billing, Inventory & Accounting Software",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: "Features — GST Billing, Inventory, POS & Accounting | MyOwn BillBook",
     description:
       "Explore all MyOwn BillBook modules: GST invoicing, e-invoicing, e-way bills, barcode POS counter, multi-godown inventory, AI bill scanner, and double-entry accounting.",
+    images: ["https://myownbillbook.com/opengraph-image"],
   },
 };
 

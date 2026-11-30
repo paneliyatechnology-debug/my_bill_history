@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { HomePageClient } from "./home-client";
+import { withDefaultSocialImages } from "@/lib/seo-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withDefaultSocialImages({
   title: {
     absolute: "MyOwn BillBook — GST Billing, Inventory & Accounting Software",
   },
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
     description:
       "Generate statutory Indian GST invoices, manage multi-godown inventory, run barcode POS billing, and automate double-entry accounting in English & Gujarati.",
   },
-};
+});
 
 const homeStructuredData = {
   "@context": "https://schema.org",

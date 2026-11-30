@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicSeoShell } from "@/components/website/public-seo-shell";
 import { GstCalculatorClient } from "@/components/gst-calculator/gst-calculator-client";
+import { withDefaultSocialImages } from "@/lib/seo-metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withDefaultSocialImages({
   title: {
     absolute:
       "GST Calculator – Calculate GST, CGST, SGST & IGST Online | MyOwnBillBook",
@@ -48,7 +49,7 @@ export const metadata: Metadata = {
     description:
       "Calculate GST instantly with our free GST calculator for Indian CGST, SGST & IGST.",
   },
-};
+});
 
 const gstCalculatorSchema = {
   "@context": "https://schema.org",

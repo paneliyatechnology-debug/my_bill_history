@@ -29,7 +29,6 @@ import {
   ArrowRight,
   Sparkles,
   Zap,
-  CheckCircle2,
   X,
 } from "lucide-react";
 
@@ -46,7 +45,7 @@ interface FeatureItem {
 }
 
 export function FeaturesPageClient() {
-  const { lang, setLang, isAuthenticated } = useAuth();
+  const { lang, isAuthenticated } = useAuth();
   const gu = lang === "gu";
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { SeoLandingPageTemplate } from "@/components/website/seo-landing-page";
 import { SEO_LANDING_PAGES } from "@/lib/seo-landing-configs";
+import { withDefaultSocialImages } from "@/lib/seo-metadata";
 
 const config = SEO_LANDING_PAGES["quotation-software"];
 
-export const metadata: Metadata = {
+export const metadata: Metadata = withDefaultSocialImages({
   title: { absolute: "Quotation & Estimate Software – Convert to GST Invoice | MyOwnBillBook" },
   description:
     "Create itemized business quotations, estimates, and proforma invoices with GST calculations and convert them to tax invoices in one click.",
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     locale: "en_IN",
     type: "website",
   },
-};
+});
 
 export default function QuotationSoftwarePage() {
   return <SeoLandingPageTemplate config={config} />;

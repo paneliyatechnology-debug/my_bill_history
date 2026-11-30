@@ -7,6 +7,7 @@ import { AuthProvider } from "../context/auth-context";
 import { AppShell } from "../components/layout/app-shell";
 import { PwaRegister } from "../components/pwa-register";
 import { GoogleAnalytics } from "../components/analytics/google-analytics";
+import { DEFAULT_OG_IMAGE, DEFAULT_TWITTER_IMAGES } from "../lib/seo-metadata";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -91,12 +92,14 @@ export const metadata: Metadata = {
     locale: "en_IN",
     siteName: "MyOwn BillBook",
     url: "https://myownbillbook.com",
+    images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title: "MyOwn BillBook — GST Billing & Accounting Software",
     description:
       "Fast GST billing, POS counter, instant bill scanning, inventory and double-entry accounting in English and Gujarati.",
+    images: DEFAULT_TWITTER_IMAGES,
   },
   robots: {
     index: true,
