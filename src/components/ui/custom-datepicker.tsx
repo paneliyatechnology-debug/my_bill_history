@@ -51,6 +51,51 @@ function formatDisplayDate(val?: string): string {
   return formatDate(val, "");
 }
 
+function isValidCalendarDate(year: number, month: number, day: number): boolean {
+  if (year < 1900 || year > 2100 || month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+  const d = new Date(year, month - 1, day);
+  return d.getFullYear() === year && d.getMonth() === month - 1 && d.getDate() === day;
+}
+
+function parseTypedDateToIso(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  let year: number;
+  let month: number;
+  let day: number;
+
+  // YYYY-MM-DD or YYYY/MM/DD
+  const isoMatch = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(trimmed);
+  if (isoMatch) {
+    year = Number(isoMatch[1]);
+    month = Number(isoMatch[2]);
+    day = Number(isoMatch[3]);
+  } else {
+    // DD/MM/YYYY, DD-MM-YYYY, DD.MM.YYYY (also single-digit D/M/YYYY)
+    const dmyMatch = /^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/.exec(trimmed);
+    if (dmyMatch) {
+      day = Number(dmyMatch[1]);
+      month = Number(dmyMatch[2]);
+      year = Number(dmyMatch[3]);
+    } else {
+      // Compact 8-digit DDMMYYYY
+      const compactMatch = /^(\d{2})(\d{2})(\d{4})$/.exec(trimmed);
+      if (!compactMatch) return null;
+      day = Number(compactMatch[1]);
+      month = Number(compactMatch[2]);
+      year = Number(compactMatch[3]);
+    }
+  }
+
+  if (!isValidCalendarDate(year, month, day)) return null;
+  const mm = String(month).padStart(2, "0");
+  const dd = String(day).padStart(2, "0");
+  return `${year}-${mm}-${dd}`;
+}
+
 export function CustomDatePicker({
   value = "",
   onChange,
@@ -68,7 +113,10 @@ export function CustomDatePicker({
   name,
 }: CustomDatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const [inputText, setInputText] = useState<string>(() => formatDisplayDate(value));
+  const [isFocused, setIsFocused] = useState(false);
+  const triggerRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
 
   // Selected date parsed
@@ -82,13 +130,16 @@ export function CustomDatePicker({
     return selectedDate ? selectedDate.getMonth() : new Date().getMonth();
   });
 
-  // When value changes from outside, sync view if calendar is not currently open
+  // When value changes from outside, sync view and text input
   useEffect(() => {
+    if (!isFocused) {
+      setInputText(formatDisplayDate(value));
+    }
     if (selectedDate && !isOpen) {
       setViewYear(selectedDate.getFullYear());
       setViewMonth(selectedDate.getMonth());
     }
-  }, [selectedDate, isOpen]);
+  }, [value, selectedDate, isOpen, isFocused]);
 
   // Viewport-aware coordinate calculation
   const [coords, setCoords] = useState<{
@@ -169,7 +220,7 @@ export function CustomDatePicker({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setIsOpen(false);
-        triggerRef.current?.focus();
+        inputRef.current?.focus();
       }
     };
 
@@ -210,15 +261,26 @@ export function CustomDatePicker({
     e.stopPropagation();
     const today = new Date();
     const iso = formatDateToIso(today);
+    setInputText(formatDisplayDate(iso));
     onChange?.(iso);
     setViewYear(today.getFullYear());
     setViewMonth(today.getMonth());
     setIsOpen(false);
   };
 
+  const isIsoWithinBounds = useCallback(
+    (iso: string) => {
+      if (minDate && iso < minDate) return false;
+      if (maxDate && iso > maxDate) return false;
+      return true;
+    },
+    [minDate, maxDate]
+  );
+
   // Clear Date
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
+    setInputText("");
     onChange?.("");
     setIsOpen(false);
   };
@@ -227,8 +289,86 @@ export function CustomDatePicker({
   const handleSelectDay = (day: number) => {
     const selected = new Date(viewYear, viewMonth, day);
     const iso = formatDateToIso(selected);
+    setInputText(formatDisplayDate(iso));
     onChange?.(iso);
     setIsOpen(false);
+  };
+
+  // Manual typing handler
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value;
+    const isDeleting = raw.length < inputText.length;
+
+    let next = raw;
+    if (!isDeleting) {
+      // Auto-insert slashes for DD/MM/YYYY when typing digits sequentially
+      if (/^\d{2}$/.test(raw) || /^\d{2}\/\d{2}$/.test(raw)) {
+        next = `${raw}/`;
+      }
+    }
+
+    if (next.length > 10 && !/^\d{4}[-/.]/.test(next)) {
+      next = next.slice(0, 10);
+    }
+
+    setInputText(next);
+
+    if (next.trim() === "") {
+      if (clearable && value) {
+        onChange?.("");
+      }
+      return;
+    }
+
+    const parsedIso = parseTypedDateToIso(next);
+    if (parsedIso && isIsoWithinBounds(parsedIso)) {
+      const parsedDate = parseDate(parsedIso);
+      if (parsedDate) {
+        setViewYear(parsedDate.getFullYear());
+        setViewMonth(parsedDate.getMonth());
+      }
+      if (parsedIso !== value) {
+        onChange?.(parsedIso);
+      }
+    }
+  };
+
+  const commitTypedInput = () => {
+    const trimmed = inputText.trim();
+    if (!trimmed) {
+      if (clearable && value) {
+        onChange?.("");
+      } else {
+        setInputText(formatDisplayDate(value));
+      }
+      return;
+    }
+
+    const parsedIso = parseTypedDateToIso(trimmed);
+    if (parsedIso && isIsoWithinBounds(parsedIso)) {
+      setInputText(formatDisplayDate(parsedIso));
+      const parsedDate = parseDate(parsedIso);
+      if (parsedDate) {
+        setViewYear(parsedDate.getFullYear());
+        setViewMonth(parsedDate.getMonth());
+      }
+      if (parsedIso !== value) {
+        onChange?.(parsedIso);
+      }
+    } else {
+      // Revert invalid or out-of-range manual entry
+      setInputText(formatDisplayDate(value));
+    }
+  };
+
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      commitTypedInput();
+      setIsOpen(false);
+    } else if (e.key === "Tab") {
+      setIsOpen(false);
+    }
   };
 
   // Calendar days grid computation
@@ -286,51 +426,77 @@ export function CustomDatePicker({
         />
       )}
 
-      {/* Trigger Button */}
-      <button
+      {/* Trigger Container with Manual Date Input + Calendar Toggle */}
+      <div
         ref={triggerRef}
-        type="button"
-        disabled={disabled}
-        onClick={() => {
-          if (!disabled && !readOnly) {
-            setIsOpen((prev) => !prev);
-          }
-        }}
-        className={`w-full bg-white border rounded-xl flex items-center justify-between gap-2 font-normal transition-all outline-none select-none ${heightClass} ${
+        className={`w-full bg-white border rounded-xl flex items-center justify-between gap-1.5 font-normal transition-all outline-none ${heightClass} ${
           disabled
             ? "bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed opacity-75"
             : readOnly
             ? "bg-slate-50 text-slate-700 border-slate-200 cursor-default"
-            : isOpen
+            : isOpen || isFocused
             ? "border-[#1677E8] ring-2 ring-[#1677E8]/15 bg-blue-50/5 text-slate-900"
             : "border-slate-200 text-slate-800 hover:border-slate-300 hover:bg-slate-50/40"
         } ${triggerClassName}`}
       >
-        <div className="flex items-center gap-2 truncate min-w-0">
-          <CalendarIcon className="w-4 h-4 text-slate-400 shrink-0" />
-          {value ? (
-            <span className="font-medium text-slate-900 tabular-nums">
-              {formatDisplayDate(value)}
-            </span>
-          ) : (
-            <span className="text-slate-400 font-normal">{placeholder}</span>
-          )}
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          <button
+            type="button"
+            disabled={disabled || readOnly}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!disabled && !readOnly) {
+                setIsOpen((prev) => !prev);
+                inputRef.current?.focus();
+              }
+            }}
+            className="text-slate-400 hover:text-[#1677E8] transition-colors shrink-0 disabled:cursor-not-allowed"
+            title="Open calendar"
+            tabIndex={-1}
+          >
+            <CalendarIcon className="w-4 h-4" />
+          </button>
+          <input
+            ref={inputRef}
+            id={name ? undefined : id}
+            type="text"
+            inputMode="numeric"
+            value={inputText}
+            onChange={handleInputChange}
+            onFocus={() => {
+              setIsFocused(true);
+              if (!disabled && !readOnly) {
+                setIsOpen(true);
+              }
+            }}
+            onBlur={() => {
+              setIsFocused(false);
+              commitTypedInput();
+            }}
+            onKeyDown={handleInputKeyDown}
+            placeholder={placeholder}
+            disabled={disabled}
+            readOnly={readOnly}
+            required={required && !name}
+            aria-label={placeholder}
+            className="w-full min-w-0 bg-transparent border-0 outline-none p-0 font-medium text-slate-900 placeholder:text-slate-400 placeholder:font-normal tabular-nums disabled:cursor-not-allowed"
+          />
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          {clearable && value && !disabled && !readOnly && (
-            <span
-              role="button"
-              tabIndex={0}
+          {clearable && (value || inputText) && !disabled && !readOnly && (
+            <button
+              type="button"
               onClick={handleClear}
               className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-slate-600 transition-colors"
               title="Clear date"
+              tabIndex={-1}
             >
               <X className="w-3.5 h-3.5" />
-            </span>
+            </button>
           )}
         </div>
-      </button>
+      </div>
 
       {/* Modern Popover Calendar in Portal */}
       {isOpen &&
