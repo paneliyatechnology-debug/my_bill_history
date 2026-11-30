@@ -112,6 +112,9 @@ export const metadata: Metadata = {
   category: "finance",
   verification: {
     google: "googlefda1867c59daf15c",
+    other: {
+      "msvalidate.01": "959503E8804EEBB1B76C2EA294817EBE",
+    },
   },
 };
 
