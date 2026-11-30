@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import { useAuth } from "../../context/auth-context";
 
-// Premium SAAS Website Components (Redesigned per Official Guidelines)
+// Above-the-fold & core SEO sections
 import { Navbar } from "../website/Navbar";
 import { HeroSection } from "../website/HeroSection";
 import { TrustSection } from "../website/TrustSection";
@@ -12,14 +13,25 @@ import { FeaturesSection } from "../website/FeaturesSection";
 import { HowItWorksSection } from "../website/HowItWorksSection";
 import { IndustrySection } from "../website/IndustrySection";
 import { AccountingSection } from "../website/AccountingSection";
-import { ProductShowcase } from "../website/ProductShowcase";
 import { ComparisonSection } from "../website/ComparisonSection";
 import { TestimonialsSection } from "../website/TestimonialsSection";
-import { PricingSection } from "../website/PricingSection";
 import { FAQSection } from "../website/FAQSection";
 import { FinalCTA } from "../website/FinalCTA";
 import { Footer } from "../website/Footer";
-import { BookDemoModal } from "./book-demo-modal";
+
+// Code-split heavy below-the-fold interactive sections & on-demand modals
+const ProductShowcase = dynamic(
+  () => import("../website/ProductShowcase").then((m) => m.ProductShowcase),
+  { ssr: true }
+);
+const PricingSection = dynamic(
+  () => import("../website/PricingSection").then((m) => m.PricingSection),
+  { ssr: true }
+);
+const BookDemoModal = dynamic(
+  () => import("./book-demo-modal").then((m) => m.BookDemoModal),
+  { ssr: false }
+);
 
 export function MyownbillbookLanding() {
   const { lang, setLang } = useAuth();
@@ -102,12 +114,14 @@ export function MyownbillbookLanding() {
         lang={lang}
       />
 
-      {/* INTERACTIVE BOOK A DEMO MODAL */}
-      <BookDemoModal
-        isOpen={isDemoModalOpen}
-        onClose={() => setIsDemoModalOpen(false)}
-        lang={lang}
-      />
+      {/* INTERACTIVE BOOK A DEMO MODAL (ONLY MOUNTED WHEN OPENED) */}
+      {isDemoModalOpen && (
+        <BookDemoModal
+          isOpen={isDemoModalOpen}
+          onClose={() => setIsDemoModalOpen(false)}
+          lang={lang}
+        />
+      )}
     </div>
   );
 }

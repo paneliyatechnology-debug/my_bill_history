@@ -19,7 +19,7 @@ export function InventorySection({ lang = "en" }: InventorySectionProps) {
           {/* Left Column: Real Inventory Screenshot */}
           <div className="lg:col-span-7 order-2 lg:order-1">
             <div className="rounded-2xl border border-[#E5EAF1] bg-white p-3 sm:p-4 shadow-lg">
-              <div className="relative rounded-xl border border-[#E5EAF1] bg-[#F7F9FC] overflow-hidden aspect-[16/10]">
+              <div className="relative rounded-xl border border-[#E5EAF1] bg-[#F7F9FC] overflow-hidden aspect-[1024/592]">
                 <Image
                   src="/themes/inventory-current.png"
                   alt="MyOwn BillBook Inventory Management Screen"

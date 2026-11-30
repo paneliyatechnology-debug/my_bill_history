@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { trackGaEvent } from "@/components/analytics/google-analytics";
 import {
   Check,
   ArrowRight,
@@ -80,6 +81,7 @@ export function HeroSection({ lang = "en", onOpenDemo }: HeroSectionProps) {
             <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
               <a
                 href="#pricing"
+                onClick={() => trackGaEvent("cta_free_trial_click", { location: "hero" })}
                 className="h-11 sm:h-12 px-7 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium flex items-center justify-center gap-2 shadow-xs transition-all active:scale-98 cursor-pointer"
                 style={{ fontFamily: "var(--font-inter)" }}
               >
@@ -90,7 +92,10 @@ export function HeroSection({ lang = "en", onOpenDemo }: HeroSectionProps) {
               {onOpenDemo && (
                 <button
                   type="button"
-                  onClick={onOpenDemo}
+                  onClick={() => {
+                    trackGaEvent("cta_schedule_demo_click", { location: "hero" });
+                    onOpenDemo();
+                  }}
                   className="h-11 sm:h-12 px-6 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 hover:text-slate-900 text-sm font-medium flex items-center justify-center gap-2 transition-colors shadow-2xs cursor-pointer"
                   style={{ fontFamily: "var(--font-inter)" }}
                 >

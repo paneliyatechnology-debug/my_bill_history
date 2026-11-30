@@ -85,7 +85,7 @@ export function WhyUsSection({ lang = "en" }: WhyUsSectionProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left: Indian Merchant Photo & Trust Card */}
           <div className="lg:col-span-5 relative">
-            <div className="rounded-2xl overflow-hidden border border-[#E5EAF1] shadow-md bg-white aspect-[4/5] relative">
+            <div className="rounded-2xl overflow-hidden border border-[#E5EAF1] shadow-md bg-white aspect-[4/3] relative">
               <Image
                 src="/landing/shopkeeper.jpg"
                 alt="Indian business owner using MyOwnBillBook"

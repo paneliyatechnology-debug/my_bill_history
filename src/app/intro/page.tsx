@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     "Explore GST billing, multi-godown inventory, POS counter, e-invoicing and accounting features built for Indian SMEs.",
   alternates: {
-    canonical: "https://myownbillbook.com",
+    canonical: "https://myownbillbook.com/",
   },
   robots: {
     index: false,

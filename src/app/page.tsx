@@ -8,13 +8,13 @@ export const metadata: Metadata = {
   description:
     "Generate statutory Indian GST invoices, manage multi-godown inventory, run barcode POS billing, and automate double-entry accounting in English & Gujarati.",
   alternates: {
-    canonical: "https://myownbillbook.com",
+    canonical: "https://myownbillbook.com/",
   },
   openGraph: {
     title: "MyOwn BillBook — GST Billing, Inventory & Accounting Software",
     description:
       "Generate statutory Indian GST invoices, manage multi-godown inventory, run barcode POS billing, and automate double-entry accounting in English & Gujarati.",
-    url: "https://myownbillbook.com",
+    url: "https://myownbillbook.com/",
     siteName: "MyOwn BillBook",
     locale: "en_IN",
     type: "website",

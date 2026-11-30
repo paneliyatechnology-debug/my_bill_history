@@ -83,7 +83,7 @@ export function InvoicingSection({ lang = "en" }: InvoicingSectionProps) {
           {/* Right Column: Actual Real Invoicing Screenshot */}
           <div className="lg:col-span-7">
             <div className="rounded-2xl border border-[#E5EAF1] bg-[#F7F9FC] p-3 sm:p-4 shadow-lg">
-              <div className="relative rounded-xl border border-[#E5EAF1] bg-white overflow-hidden aspect-[16/10]">
+              <div className="relative rounded-xl border border-[#E5EAF1] bg-white overflow-hidden aspect-[1024/592]">
                 <Image
                   src="/themes/invoices-current.png"
                   alt="MyOwn BillBook Invoicing Screen"

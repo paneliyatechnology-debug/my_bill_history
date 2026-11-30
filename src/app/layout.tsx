@@ -1,10 +1,12 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { IBM_Plex_Mono, Inter, Manrope } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "../context/auth-context";
 import { AppShell } from "../components/layout/app-shell";
 import { PwaRegister } from "../components/pwa-register";
+import { GoogleAnalytics } from "../components/analytics/google-analytics";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -182,6 +184,9 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased min-h-screen bg-[#F7F9FC] text-[#172033]">
+        <Suspense fallback={null}>
+          <GoogleAnalytics />
+        </Suspense>
         <PwaRegister />
         <AuthProvider>
           <AppShell>{children}</AppShell>

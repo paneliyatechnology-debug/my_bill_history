@@ -13,6 +13,16 @@ export default function (phase) {
     images: {
       formats: ['image/avif', 'image/webp'],
     },
+    async redirects() {
+      return [
+        {
+          source: '/:path*',
+          has: [{ type: 'host', value: 'www.myownbillbook.com' }],
+          destination: 'https://myownbillbook.com/:path*',
+          permanent: true,
+        },
+      ];
+    },
     allowedDevOrigins: [
       '192.168.*.*',
       '10.*.*.*',
@@ -115,6 +125,35 @@ export default function (phase) {
             },
           ],
         },
+        {
+          source: '/themes/:path*',
+          headers: [
+            {
+              key: 'Cache-Control',
+              value: 'public, max-age=31536000, immutable',
+            },
+          ],
+        },
+        ...[
+          '/logo.png',
+          '/logo-full.png',
+          '/logo-icon.png',
+          '/icon-192.png',
+          '/icon-512.png',
+          '/rojmek-mark.svg',
+          '/banner-cashflo.png',
+          '/banner-inventory.png',
+          '/banner-upgrade.png',
+          '/favicon.ico',
+        ].map((source) => ({
+          source,
+          headers: [
+            {
+              key: 'Cache-Control',
+              value: 'public, max-age=86400, stale-while-revalidate=604800',
+            },
+          ],
+        })),
       ];
     },
   };

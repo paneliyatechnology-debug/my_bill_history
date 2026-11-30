@@ -12,6 +12,7 @@ interface BrandLogoProps {
   showSubtitle?: boolean;
   subtitle?: string;
   onDark?: boolean;
+  priority?: boolean;
 }
 
 export function BrandLogo({
@@ -22,6 +23,7 @@ export function BrandLogo({
   showSubtitle = false,
   subtitle = "Accounting & Invoicing Software",
   onDark = false,
+  priority = false,
 }: BrandLogoProps) {
   const sizeMap = {
     sm: { icon: 26, fullH: 26, fullW: 110, text: "text-base", sub: "text-[8px]" },
@@ -43,7 +45,7 @@ export function BrandLogo({
         width={currentSize.icon}
         height={currentSize.icon}
         className="object-contain"
-        priority
+        priority={priority}
       />
     </div>
   ) : (
@@ -56,7 +58,7 @@ export function BrandLogo({
           height={currentSize.fullH}
           style={{ height: `${currentSize.fullH}px`, width: "auto" }}
           className="object-contain"
-          priority
+          priority={priority}
         />
       </div>
     </div>
