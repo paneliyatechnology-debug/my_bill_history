@@ -10,6 +10,7 @@ import React, {
   useCallback,
   useRef,
 } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { apiClient } from "../lib/api-client";
 
@@ -1375,56 +1376,73 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }}
     >
       {children}
-      {subscriptionNotice && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-900/45 p-4">
-          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl border border-slate-200 p-6">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#C24E1D]">
-              Subscription
-            </div>
-            <h2 className="mt-1 text-[15px] font-semibold text-[#182230]">
-              Licence has ended
-            </h2>
-            <p className="mt-2 text-sm text-slate-600">
-              {subscriptionNotice.message}
-            </p>
-            <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-700 space-y-1">
-              {subscriptionNotice.tier && (
-                <div>
-                  <span className="font-semibold">Plan: </span>
-                  {subscriptionNotice.tier}
-                </div>
-              )}
-              {subscriptionNotice.subscriptionEnds && (
-                <div>
-                  <span className="font-semibold">Ended: </span>
-                  {formatDate(subscriptionNotice.subscriptionEnds)}
-                </div>
-              )}
-              {typeof subscriptionNotice.daysRemaining === "number" && (
-                <div>
-                  <span className="font-semibold">Days left: </span>
-                  {subscriptionNotice.daysRemaining}
-                </div>
-              )}
-            </div>
-            <div className="mt-5 flex gap-2">
-              <Link
-                href="/settings/pricing"
-                className="flex-1 h-10 rounded-xl bg-[#C24E1D] text-white text-[13px] font-medium inline-flex items-center justify-center"
+      {subscriptionNotice &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="subscription-notice-title"
+            className="fixed inset-0 z-[130] flex items-center justify-center p-4"
+          >
+            <div
+              className="fixed inset-0 bg-slate-900/60 backdrop-blur-[2px]"
+              onClick={dismissSubscriptionNotice}
+              aria-hidden="true"
+            />
+            <div className="relative z-10 w-full max-w-md rounded-2xl bg-white shadow-2xl border border-[#E2E8F0] border-t-4 border-t-primary p-6">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-primary">
+                Subscription
+              </div>
+              <h2
+                id="subscription-notice-title"
+                className="mt-1 text-[16px] font-semibold text-[#182230]"
               >
-                View plans
-              </Link>
-              <button
-                type="button"
-                onClick={dismissSubscriptionNotice}
-                className="flex-1 h-10 rounded-xl border border-slate-200 text-[13px] font-medium text-slate-700"
-              >
-                Later
-              </button>
+                Licence has ended
+              </h2>
+              <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+                {subscriptionNotice.message}
+              </p>
+              <div className="mt-4 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-700 space-y-1.5">
+                {subscriptionNotice.tier && (
+                  <div>
+                    <span className="font-semibold">Plan: </span>
+                    {subscriptionNotice.tier}
+                  </div>
+                )}
+                {subscriptionNotice.subscriptionEnds && (
+                  <div>
+                    <span className="font-semibold">Ended: </span>
+                    {formatDate(subscriptionNotice.subscriptionEnds)}
+                  </div>
+                )}
+                {typeof subscriptionNotice.daysRemaining === "number" && (
+                  <div>
+                    <span className="font-semibold">Days left: </span>
+                    {subscriptionNotice.daysRemaining}
+                  </div>
+                )}
+              </div>
+              <div className="mt-5 flex gap-2.5">
+                <Link
+                  href="/settings/pricing"
+                  onClick={dismissSubscriptionNotice}
+                  className="flex-1 h-10 rounded-xl bg-primary hover:bg-primary-hover transition-colors text-white text-[13px] font-medium inline-flex items-center justify-center"
+                >
+                  View plans
+                </Link>
+                <button
+                  type="button"
+                  onClick={dismissSubscriptionNotice}
+                  className="flex-1 h-10 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors text-[13px] font-medium text-slate-700"
+                >
+                  Later
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
     </AuthContext.Provider>
   );
 }
