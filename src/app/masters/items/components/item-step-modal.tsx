@@ -1728,7 +1728,7 @@ export function ItemStepModal({
                     </div>
 
                     {/* Table */}
-                    <div className="border border-slate-200 rounded-xl overflow-hidden bg-white shadow-2xs">
+                    <div className="border border-slate-200 rounded-xl overflow-x-auto bg-white shadow-2xs">
                       <table className="w-full text-xs text-left">
                         <thead className="bg-[#FAFBFD] border-b border-slate-200 text-slate-600 font-bold">
                           <tr>

@@ -656,9 +656,9 @@ export default function SalesInvoicesDashboardPage() {
   return (
     <div className="space-y-4 max-w-7xl mx-auto min-w-0 pb-16 font-sans">
       {/* 1. TOP UNIFIED COMMAND STRIP */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:px-6 sm:py-3.5 rounded-2xl border border-[#E2E8E5] shadow-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3.5 sm:px-6 sm:py-3.5 rounded-2xl border border-[#E2E8E5] shadow-xs">
         {/* Left: Module identity & title */}
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-2 mb-0.5">
             <span className="text-[11px] font-medium uppercase tracking-wide text-[#1677E8]">
               {lang === "gu" ? "વેચાણ અને બિલિંગ" : "SALES & INVOICING"}
@@ -686,7 +686,7 @@ export default function SalesInvoicesDashboardPage() {
         </div>
 
         {/* Right: Quick action toolbar */}
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
+        <div className="flex items-center gap-2 flex-wrap">
           {/* Reports Dropdown */}
           <div className="relative">
             <button
@@ -875,7 +875,7 @@ export default function SalesInvoicesDashboardPage() {
             </div>
 
             {/* Date Range Dropdown */}
-            <div className="min-w-[150px]">
+            <div className="w-full sm:w-auto sm:min-w-[150px]">
               <CustomSelect
                 size="md"
                 value={dateRangePreset}
@@ -889,7 +889,7 @@ export default function SalesInvoicesDashboardPage() {
             </div>
 
             {/* Status Quick Filter Buttons */}
-            <div className="hidden lg:flex items-center gap-1 bg-[#F8FAFC] p-1 border border-[#E2E8E5] rounded-xl">
+            <div className="flex items-center gap-1 flex-wrap bg-[#F8FAFC] p-1 border border-[#E2E8E5] rounded-xl w-full sm:w-auto">
               {(["ALL", "PAID", "UNPAID", "DRAFT", "CANCELLED"] as const).map((st) => (
                 <button
                   key={st}

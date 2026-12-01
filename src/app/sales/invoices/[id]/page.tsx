@@ -1583,7 +1583,7 @@ export default function InvoiceDetailPage() {
                   </div>
                 </div>
 
-                <div className="border border-slate-200 rounded-xl overflow-hidden max-h-60 overflow-y-auto">
+                <div className="border border-slate-200 rounded-xl overflow-x-auto max-h-60 overflow-y-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold sticky top-0">

@@ -539,7 +539,7 @@ export function ActivityDetailDrawer({
                     </div>
                   )}
 
-                  <div className="border border-[#E2E8F0] rounded-xl overflow-hidden shadow-2xs">
+                  <div className="border border-[#E2E8F0] rounded-xl overflow-x-auto shadow-2xs">
                     <table className="w-full text-left text-xs border-collapse">
                       <thead>
                         <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold text-[11px]">

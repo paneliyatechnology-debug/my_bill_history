@@ -33,7 +33,7 @@ export function DocumentHeaderCard({
   }, [isMoreOpen]);
 
   return (
-    <div className="bg-white relative overflow-hidden bg-gradient-to-r from-white via-white via-50% to-sky-50/70 border border-slate-200/80 p-4 sm:p-5 rounded-2xl shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="bg-white relative bg-gradient-to-r from-white via-white via-50% to-sky-50/70 border border-slate-200/80 p-3.5 sm:p-5 rounded-2xl shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3.5 sm:gap-4">
       {/* Decorative gentle cyan wash in top right */}
       <div className="absolute top-0 right-0 w-80 h-32 bg-radial from-sky-100/40 via-transparent to-transparent pointer-events-none" />
 
@@ -64,7 +64,7 @@ export function DocumentHeaderCard({
       </div>
 
       {/* Right: Actions Toolbar matching Reference Image */}
-      <div className="flex items-center gap-2.5 flex-wrap shrink-0 relative z-10">
+      <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap relative z-10">
         {onPreview && (
           <button
             type="button"

@@ -1307,7 +1307,7 @@ export default function OnlineOrdersPage() {
               <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                 {isGu ? "ઓર્ડર આઇટમ્સ અને ટેક્સ વિગત" : "Order Items & GST Breakdown"}
               </h4>
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
+              <div className="border border-slate-200 rounded-xl overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
                     <tr>
@@ -1486,7 +1486,7 @@ export default function OnlineOrdersPage() {
               <h5 className="font-bold text-slate-900 text-xs uppercase tracking-wider mb-2">
                 {isGu ? "ઓર્ડર આઇટમ્સ" : "Ordered Items"}
               </h5>
-              <div className="border border-slate-200 rounded-xl overflow-hidden">
+              <div className="border border-slate-200 rounded-xl overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead className="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200">
                     <tr>
