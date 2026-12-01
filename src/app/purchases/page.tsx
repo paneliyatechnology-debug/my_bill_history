@@ -623,9 +623,9 @@ export default function PurchasesPage() {
   return (
     <div className="space-y-4 max-w-7xl mx-auto min-w-0 pb-16 font-sans">
       {/* 1. TOP UNIFIED COMMAND STRIP */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:px-6 sm:py-3.5 rounded-2xl border border-[#E2E8E5] shadow-xs">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white p-3.5 sm:px-6 sm:py-3.5 rounded-2xl border border-[#E2E8E5] shadow-xs">
         {/* Left: Identity, Title, and Segmented Tabs */}
-        <div>
+        <div className="min-w-0">
           <div className="flex items-center gap-2 mb-0.5">
             <span className="typo-label uppercase tracking-wide text-[#1677E8]">
               {lang === "gu" ? "ખરીદી અને સ્ટોક ઈનવર્ડ" : "PURCHASES & EXPENSES"}
@@ -656,7 +656,7 @@ export default function PurchasesPage() {
 
 
         {/* Right: Quick Action Suite */}
-        <div className="flex items-center gap-2 flex-wrap shrink-0">
+        <div className="flex items-center gap-2 flex-wrap">
           {/* Reports Dropdown */}
           <div className="relative">
             <button
@@ -814,9 +814,9 @@ export default function PurchasesPage() {
           {/* 3. OMNI-SEARCH & SMART FILTER BAR */}
           <div className="bg-white p-3 sm:p-3.5 border border-[#E2E8E5] rounded-2xl shadow-xs space-y-2.5">
             <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
-              <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
+              <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 flex-1 min-w-0">
                 {/* Search Box */}
-                <div className="relative flex-1 min-w-[220px] sm:max-w-sm">
+                <div className="relative w-full sm:flex-1 sm:min-w-[220px] sm:max-w-sm">
                   <span className="absolute left-3 top-2.5 text-[#8E9F9A] pointer-events-none">
                     <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -842,7 +842,7 @@ export default function PurchasesPage() {
                 </div>
 
                 {/* Date Range Dropdown */}
-                <div className="w-[170px]">
+                <div className="w-full sm:w-[175px]">
                   <CustomSelect
                     size="sm"
                     value={dateRangePreset}
@@ -856,13 +856,13 @@ export default function PurchasesPage() {
                 </div>
 
                 {/* Status Quick Filter Buttons */}
-                <div className="hidden lg:flex items-center gap-1 bg-[#F8FAFC] p-1 border border-[#E2E8E5] rounded-xl">
+                <div className="flex items-center gap-1 bg-[#F8FAFC] p-1 border border-[#E2E8E5] rounded-xl w-full sm:w-auto">
                   {(["ALL", "PAID", "UNPAID"] as const).map((st) => (
                     <button
                       key={st}
                       type="button"
                       onClick={() => setStatusFilter(st)}
-                      className={`px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${statusFilter === st
+                      className={`flex-1 sm:flex-none px-3 py-1 text-xs font-bold rounded-lg transition-all cursor-pointer ${statusFilter === st
                           ? "bg-white text-[#0F172A] shadow-xs border border-[#93C5FD]"
                           : "text-slate-600 hover:text-slate-900"
                         }`}
@@ -938,8 +938,193 @@ export default function PurchasesPage() {
 
           {/* 4. ENTERPRISE DATA GRID */}
           <div className="bg-white border border-[#E2E8E5] rounded-2xl shadow-xs overflow-hidden">
-            <div className="overflow-x-auto min-h-[400px]">
-              <table className="w-full text-left text-xs border-collapse min-w-[800px]">
+            {/* Mobile & Tablet Card List (< lg) */}
+            <div className="lg:hidden divide-y divide-[#F1F5F9]">
+              {isLoading ? (
+                <div className="py-16 text-center text-slate-400">
+                  <div className="inline-block animate-spin rounded-full h-8 w-8 border-3 border-[#1677E8] border-t-transparent mb-2" />
+                  <p className="text-xs font-bold text-[#0F172A]">
+                    {lang === "gu" ? "ખરીદી બિલ લોડ થઈ રહ્યાં છે..." : "Loading purchase bills..."}
+                  </p>
+                </div>
+              ) : filteredInvoices.length === 0 ? (
+                <div className="py-14 px-4 text-center">
+                  <div className="max-w-sm mx-auto space-y-3">
+                    <div className="w-14 h-14 mx-auto bg-[#EFF6FF] border border-[#93C5FD] rounded-2xl flex items-center justify-center text-[#1677E8] shadow-inner">
+                      <svg className="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                      </svg>
+                    </div>
+                    <h3 className="typo-empty-heading text-[#1A2E2B]">
+                      {lang === "gu" ? "કોઈ ખરીદી બિલ મળ્યા નથી" : "No Purchase Invoices Found"}
+                    </h3>
+                    <p className="typo-empty-desc text-[#5A6B66]">
+                      Record vendor purchases manually or use Smart OCR Scanner for automatic bill reading.
+                    </p>
+                    <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsScannerModalOpen(true)}
+                        className="px-3.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 typo-btn-secondary rounded-xl cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <Camera className="w-3.5 h-3.5" />
+                        <span>Scan Bill</span>
+                      </button>
+                      <Link
+                        href="/purchases/new"
+                        className="px-4 py-1.5 bg-[#0F172A] hover:bg-[#123B35] text-white rounded-xl typo-btn-primary shadow-xs transition-colors cursor-pointer"
+                      >
+                        {lang === "gu" ? "+ નવું ખરીદી બિલ" : "+ Create Purchase"}
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                paginatedInvoices.map((inv) => {
+                  const status = getPurchaseStatus(inv);
+                  const total = Number(inv.grandTotal || 0);
+                  const paid = Number(inv.paidAmount || 0);
+                  const balance = Number(
+                    inv.balanceAmount !== undefined ? inv.balanceAmount : total - paid
+                  );
+                  const dueInfo = calculateDueIn(inv.dueDate, inv.invoiceDate, status === "PAID");
+
+                  return (
+                    <div
+                      key={inv.id}
+                      onClick={() => inv?.id && router.push(`/purchases/invoices/${inv.id}`)}
+                      className="p-3.5 sm:p-4 hover:bg-[#F8FAF9] transition-colors cursor-pointer space-y-2.5"
+                    >
+                      {/* Top row: Supplier + Status */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] text-[#0F172A] border border-[#BFDBFE] flex items-center justify-center font-semibold text-xs shrink-0">
+                            {(inv.party?.name || "V")[0].toUpperCase()}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[13px] font-semibold text-[#1A2E2B] leading-tight truncate">
+                              {inv.party?.name || "Direct Vendor"}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#64748B] mt-0.5">
+                              <span className="typo-invoice-no text-[#0F172A] font-medium">
+                                {inv.vendorInvoiceNumber}
+                              </span>
+                              <span>•</span>
+                              <span>{formatDisplayDate(inv.invoiceDate)}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          {status === "PAID" ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              {lang === "gu" ? "ચૂકવાયેલ" : "Paid"}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-bold rounded-full bg-rose-50 text-rose-700 border border-rose-200">
+                              <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                              {lang === "gu" ? "બાકી" : "Unpaid"}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Middle row: GSTIN / Phone / Due In */}
+                      {(inv.party?.gstin || inv.party?.phone || dueInfo.text) && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B] pl-10">
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+                            {inv.party?.gstin && (
+                              <span className="typo-invoice-no text-slate-600 truncate">
+                                GSTIN: {inv.party.gstin}
+                              </span>
+                            )}
+                            {inv.party?.phone && (
+                              <span className="inline-flex items-center gap-1">
+                                <Phone className="w-2.5 h-2.5" /> {inv.party.phone}
+                              </span>
+                            )}
+                          </div>
+                          <span
+                            className={`typo-badge px-2 py-0.5 rounded-full shrink-0 ${dueInfo.isOverdue
+                                ? "bg-rose-50 text-rose-700 border border-rose-200"
+                                : dueInfo.isDueToday
+                                  ? "bg-amber-50 text-amber-700 border border-amber-200"
+                                  : "text-slate-600 bg-slate-100"
+                              }`}
+                          >
+                            {dueInfo.text}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Bottom row: Amount + Actions */}
+                      <div
+                        className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 pl-10"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div>
+                          <div className="text-sm font-bold text-[#1A2E2B] tabular-nums">
+                            {formatInr(total)}
+                          </div>
+                          {balance > 0.01 ? (
+                            <div className="text-[11px] text-amber-700 font-medium tabular-nums">
+                              {formatInr(balance)} due
+                            </div>
+                          ) : (
+                            <div className="text-[11px] text-emerald-600 font-semibold">
+                              Fully Paid
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <Link
+                            href={`/purchases/invoices/${inv.id}`}
+                            className="px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
+                          >
+                            View
+                          </Link>
+                          {canPay && balance > 0.01 && (
+                            <button
+                              type="button"
+                              onClick={() => openPayment(inv)}
+                              className="px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg transition-colors"
+                            >
+                              Pay
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleDuplicatePurchase(inv)}
+                            className="p-1.5 text-slate-500 hover:text-[#1677E8] hover:bg-slate-100 rounded-lg transition-colors"
+                            title="Duplicate Bill"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                            </svg>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPurchaseToDelete(inv)}
+                            className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors"
+                            title="Delete Bill"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Desktop Data Table (>= lg) */}
+            <div className="hidden lg:block overflow-x-auto min-h-[400px]">
+              <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-[#FAFBFD] text-[#5A6B66] uppercase tracking-wider font-semibold border-b border-[#E2E8E5] text-[11px]">
                   <tr>
                     <th className="py-3 px-4 min-w-[110px]">{lang === "gu" ? "તારીખ" : "DATE"}</th>

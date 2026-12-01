@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "@/context/auth-context";
 import { apiClient } from "../../../lib/api-client";
 import { ExtractedBillData, ExtractedBillItem, PurchaseBillScanRecord } from "@billing/shared-types";
@@ -1482,16 +1483,18 @@ export function BillScannerModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || typeof document === "undefined") return null;
 
-  return (
-    <div className="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] overflow-y-auto flex items-center justify-center p-2 sm:p-4 md:p-6 animate-in fade-in duration-200">
       <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity" onClick={onClose} aria-hidden="true" />
       <div className={`relative z-10 bg-white rounded-2xl shadow-2xl border border-slate-200 w-full flex flex-col overflow-hidden transition-all duration-200 ${
-        step === "review" ? "max-w-7xl max-h-[96vh]" : "max-w-lg max-h-[90vh]"
+        step === "review"
+          ? "max-w-full sm:max-w-[calc(100vw-2rem)] xl:max-w-[1380px] h-[calc(100dvh-1rem)] sm:h-[calc(100dvh-2rem)] md:h-[min(92dvh,880px)]"
+          : "max-w-[calc(100vw-1rem)] sm:max-w-lg max-h-[calc(100dvh-1rem)] sm:max-h-[90dvh]"
       }`}>
         {/* Top Header */}
-        <div className="px-5 py-4 border-b border-slate-100 bg-white flex items-center justify-between">
+        <div className="shrink-0 px-3.5 sm:px-5 py-3 sm:py-4 border-b border-slate-100 bg-white flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#F97316] text-white flex items-center justify-center font-bold text-lg shadow-xs shrink-0">
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -1575,7 +1578,7 @@ export function BillScannerModal({
         )}
 
         {/* Body Content */}
-        <div className="flex-1 overflow-y-auto">
+        <div className={`flex-1 min-h-0 ${step === "review" ? "flex flex-col overflow-hidden" : "overflow-y-auto"}`}>
           {/* STEP 1: UPLOAD STATE */}
           {step === "upload" && (
             <div className="p-6 space-y-5 text-center">
@@ -1737,9 +1740,9 @@ export function BillScannerModal({
 
           {/* STEP 3: SPLIT REVIEW AND CONFIRMATION VIEW */}
           {step === "review" && (
-            <div className="h-full flex flex-col">
-              {/* Mobile Tab Switcher */}
-              <div className="sm:hidden flex border-b border-slate-200 bg-slate-100">
+            <div className="flex-1 min-h-0 flex flex-col">
+              {/* Mobile & Tablet Tab Switcher */}
+              <div className="lg:hidden shrink-0 flex border-b border-slate-200 bg-slate-100">
                 <button
                   type="button"
                   onClick={() => setMobileTab("data")}
@@ -1764,11 +1767,11 @@ export function BillScannerModal({
                 </button>
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 min-h-[580px]">
+              <div className="grid grid-cols-1 lg:grid-cols-12 flex-1 min-h-0 overflow-hidden">
                 {/* LEFT PANE: DOCUMENT PREVIEW */}
                 <div
-                  className={`lg:col-span-5 border-r border-slate-200 bg-slate-900 flex flex-col ${
-                    mobileTab === "preview" ? "block" : "hidden sm:flex"
+                  className={`lg:col-span-5 border-b lg:border-b-0 lg:border-r border-slate-200 bg-slate-900 flex-col min-h-0 overflow-hidden ${
+                    mobileTab === "preview" ? "flex flex-1" : "hidden lg:flex"
                   }`}
                 >
                   {/* Toolbar */}
@@ -1809,12 +1812,12 @@ export function BillScannerModal({
                   </div>
 
                   {/* Viewer Content */}
-                  <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-slate-950/60 min-h-[400px]">
+                  <div className="flex-1 min-h-0 overflow-auto p-3 sm:p-4 flex items-center justify-center bg-slate-950/60">
                     {previewBlobUrl ? (
                       scanRecord?.fileMimeType?.includes("pdf") ? (
                         <iframe
                           src={`${previewBlobUrl}#toolbar=0`}
-                          className="w-full h-full min-h-[500px] rounded-lg border border-slate-700 bg-white"
+                          className="w-full h-full min-h-[280px] sm:min-h-[420px] rounded-lg border border-slate-700 bg-white"
                           title="PDF Preview"
                         />
                       ) : (
@@ -1843,8 +1846,8 @@ export function BillScannerModal({
 
                 {/* RIGHT PANE: EDITABLE FORM TABLE */}
                 <div
-                  className={`lg:col-span-7 p-6 overflow-y-auto space-y-6 ${
-                    mobileTab === "data" ? "block" : "hidden sm:block"
+                  className={`lg:col-span-7 p-3.5 sm:p-5 lg:p-6 overflow-y-auto space-y-5 min-h-0 ${
+                    mobileTab === "data" ? "block flex-1" : "hidden lg:block"
                   }`}
                 >
                   {/* Warning Alerts */}
@@ -2076,277 +2079,287 @@ export function BillScannerModal({
                       </button>
                     </div>
 
-                    <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm">
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs border-collapse">
-                          <thead className="bg-slate-100/80 text-slate-700 font-bold border-b border-slate-200">
-                            <tr>
-                              <th className="py-2.5 px-3">{lang === "gu" ? "આઇટમ વર્ણન / મેપિંગ" : "Item & Mapping"}</th>
-                              <th className="py-2.5 px-2 w-28">{lang === "gu" ? "પ્રકાર (Type)" : "Type"}</th>
-                              <th className="py-2.5 px-2 w-20">{lang === "gu" ? "HSN" : "HSN"}</th>
-                              <th className="py-2.5 px-2 w-20">{lang === "gu" ? "જથ્થો" : "Qty"}</th>
-                              <th className="py-2.5 px-2 w-24">{lang === "gu" ? "ભાવ (Rate)" : "Rate"}</th>
-                              <th className="py-2.5 px-2 w-20">{lang === "gu" ? "ટેક્સ %" : "GST %"}</th>
-                              <th className="py-2.5 px-3 w-28 text-right">{lang === "gu" ? "કુલ રકમ" : "Total"}</th>
-                              <th className="py-2.5 px-2 w-10"></th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 bg-white">
-                            {lineItems.map((item, idx) => {
-                              const isNew = isNewProductFlags[idx];
-                              const isLowConfidence = (item.confidence || 100) < 75;
-                              const currentType = (isNew ? newProductDetails[idx]?.itemType : item.itemType) || "PRODUCT";
+                    <div className="space-y-3">
+                      {lineItems.map((item, idx) => {
+                        const isNew = isNewProductFlags[idx];
+                        const isLowConfidence = (item.confidence || 100) < 75;
+                        const currentType = (isNew ? newProductDetails[idx]?.itemType : item.itemType) || "PRODUCT";
 
-                              return (
-                                <React.Fragment key={idx}>
-                                  <tr className={`hover:bg-slate-50/80 ${isLowConfidence ? "bg-amber-50/40" : ""}`}>
-                                    <td className="p-2.5">
-                                      <div className="space-y-1">
-                                        <div className="flex items-center gap-2">
-                                          <input
-                                            type="text"
-                                            value={item.description}
-                                            onChange={(e) => handleLineChange(idx, "description", e.target.value)}
-                                            className="font-medium text-slate-800 text-[13px] w-full bg-transparent border-b border-dashed border-slate-300 focus:border-indigo-500 focus:outline-none h-10"
-                                          />
-                                          {isLowConfidence && (
-                                            <span
-                                              className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 shrink-0 flex items-center gap-1"
-                                              title={`Confidence: ${item.confidence || 0}%. Please verify.`}
-                                            >
-                                              <AlertTriangle className="w-3 h-3 text-amber-700" />
-                                              <span>{item.confidence || 0}%</span>
-                                            </span>
-                                          )}
-                                        </div>
+                        return (
+                          <div
+                            key={idx}
+                            className={`rounded-xl border p-3.5 space-y-3 transition-colors ${
+                              isLowConfidence
+                                ? "bg-amber-50/40 border-amber-200"
+                                : "bg-white border-slate-200 hover:border-slate-300"
+                            }`}
+                          >
+                            {/* Row 1: Item # + Description + Type + Remove */}
+                            <div className="flex items-start sm:items-center gap-2.5">
+                              <span className="w-6 h-6 rounded-md bg-slate-100 text-slate-600 text-[11px] font-bold flex items-center justify-center shrink-0 mt-1 sm:mt-0">
+                                {idx + 1}
+                              </span>
 
-                                        {/* Product Mapper Dropdown */}
-                                        <CustomCombobox
-                                          value={isNew ? "CREATE_NEW" : item.matchedItemId || ""}
-                                          onChange={(val) => handleProductSelect(idx, val)}
-                                          options={[
-                                            ...(item.matchedItemId ? [{
-                                              value: item.matchedItemId,
-                                              label: `Matched: ${item.matchedItemName || "Existing Product"}`,
-                                            }] : []),
-                                            {
-                                              value: "CREATE_NEW",
-                                              label: `+ ${lang === "gu" ? "નવું ઉત્પાદન બનાવો (Create New Product)" : "Create New Product"}`,
-                                            },
-                                            ...itemsList.map((catItem) => ({
-                                              value: catItem.id,
-                                              label: catItem.name,
-                                              sublabel: catItem.sku ? `[${catItem.sku}]` : undefined,
-                                              group: "Existing Products in Catalog",
-                                            })),
-                                          ]}
-                                          searchPlaceholder="Search catalog items..."
-                                          size="sm"
-                                          className="w-full"
-                                        />
-                                      </div>
-                                    </td>
+                              <div className="flex-1 min-w-0 flex items-center gap-2">
+                                <input
+                                  type="text"
+                                  value={item.description}
+                                  onChange={(e) => handleLineChange(idx, "description", e.target.value)}
+                                  placeholder={lang === "gu" ? "આઇટમનું નામ..." : "Item description..."}
+                                  className="font-medium text-slate-900 text-[13px] w-full bg-slate-50/70 rounded-lg border border-slate-200 px-2.5 h-9 focus:bg-white focus:border-indigo-500 focus:outline-none transition-colors"
+                                />
+                                {isLowConfidence && (
+                                  <span
+                                    className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 shrink-0 flex items-center gap-1"
+                                    title={`Confidence: ${item.confidence || 0}%. Please verify.`}
+                                  >
+                                    <AlertTriangle className="w-3 h-3 text-amber-700" />
+                                    <span>{item.confidence || 0}%</span>
+                                  </span>
+                                )}
+                              </div>
 
-                                    <td className="p-2 min-w-[90px]">
-                                      <CustomSelect
-                                        value={currentType}
-                                        onChange={(val) => {
-                                          const itemVal = val as "PRODUCT" | "SERVICE";
-                                          handleLineChange(idx, "itemType", itemVal);
-                                          if (isNew) {
-                                            setNewProductDetails({
-                                              ...newProductDetails,
-                                              [idx]: { ...newProductDetails[idx], itemType: itemVal },
-                                            });
-                                          }
-                                        }}
-                                        options={[
-                                          { value: "PRODUCT", label: "Goods" },
-                                          { value: "SERVICE", label: "Service" },
-                                        ]}
-                                        size="sm"
-                                        className="w-full"
-                                      />
-                                    </td>
+                              <div className="w-28 shrink-0">
+                                <CustomSelect
+                                  value={currentType}
+                                  onChange={(val) => {
+                                    const itemVal = val as "PRODUCT" | "SERVICE";
+                                    handleLineChange(idx, "itemType", itemVal);
+                                    if (isNew) {
+                                      setNewProductDetails({
+                                        ...newProductDetails,
+                                        [idx]: { ...newProductDetails[idx], itemType: itemVal },
+                                      });
+                                    }
+                                  }}
+                                  options={[
+                                    { value: "PRODUCT", label: "Goods" },
+                                    { value: "SERVICE", label: "Service" },
+                                  ]}
+                                  size="sm"
+                                  className="w-full"
+                                />
+                              </div>
 
-                                    <td className="p-2">
-                                      <input
-                                        type="text"
-                                        value={item.hsnCode || ""}
-                                        onChange={(e) => handleLineChange(idx, "hsnCode", e.target.value)}
-                                        className="w-full text-[13px] rounded border border-slate-200 p-1.5 text-center tabular-nums h-10"
-                                        placeholder="0000"
-                                      />
-                                    </td>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveLine(idx)}
+                                className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition-colors shrink-0"
+                                title="Remove Item"
+                              >
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                                </svg>
+                              </button>
+                            </div>
 
-                                    <td className="p-2">
-                                      <input
-                                        type="number"
-                                        value={item.quantity}
-                                        onChange={(e) => handleLineChange(idx, "quantity", e.target.value)}
-                                        className="w-full text-[13px] rounded border border-slate-200 p-1.5 text-center h-10"
-                                        min="0.0001"
-                                        step="any"
-                                      />
-                                    </td>
+                            {/* Row 2: Product Mapper Dropdown */}
+                            <div className="pl-0 sm:pl-8">
+                              <CustomCombobox
+                                value={isNew ? "CREATE_NEW" : item.matchedItemId || ""}
+                                onChange={(val) => handleProductSelect(idx, val)}
+                                options={[
+                                  ...(item.matchedItemId ? [{
+                                    value: item.matchedItemId,
+                                    label: `Matched: ${item.matchedItemName || "Existing Product"}`,
+                                  }] : []),
+                                  {
+                                    value: "CREATE_NEW",
+                                    label: `+ ${lang === "gu" ? "નવું ઉત્પાદન બનાવો (Create New Product)" : "Create New Product"}`,
+                                  },
+                                  ...itemsList.map((catItem) => ({
+                                    value: catItem.id,
+                                    label: catItem.name,
+                                    sublabel: catItem.sku ? `[${catItem.sku}]` : undefined,
+                                    group: "Existing Products in Catalog",
+                                  })),
+                                ]}
+                                searchPlaceholder="Search catalog items..."
+                                size="sm"
+                                className="w-full"
+                              />
+                            </div>
 
-                                    <td className="p-2">
-                                      <input
-                                        type="number"
-                                        value={item.unitPrice}
-                                        onChange={(e) => handleLineChange(idx, "unitPrice", e.target.value)}
-                                        className="w-full text-[13px] rounded border border-slate-200 p-1.5 text-right tabular-nums h-10"
-                                        min="0"
-                                        step="any"
-                                      />
-                                    </td>
+                            {/* Row 3: Spacious Numeric Fields (HSN, Qty, Rate, GST %, Total) */}
+                            <div className="grid grid-cols-2 sm:grid-cols-12 gap-2.5 items-end pt-2.5 border-t border-slate-100 pl-0 sm:pl-8">
+                              <div className="sm:col-span-3">
+                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                                  {lang === "gu" ? "HSN" : "HSN Code"}
+                                </label>
+                                <input
+                                  type="text"
+                                  value={item.hsnCode || ""}
+                                  onChange={(e) => handleLineChange(idx, "hsnCode", e.target.value)}
+                                  className="w-full text-[13px] rounded-lg border border-slate-200 px-2.5 h-9 text-slate-800 tabular-nums focus:border-indigo-500 focus:outline-none"
+                                  placeholder="0000"
+                                />
+                              </div>
 
-                                    <td className="p-2">
-                                      <div className="relative flex items-center min-w-[70px]">
-                                        <input
-                                          type="number"
-                                          step="any"
-                                          min="0"
-                                          max="100"
-                                          list="gst-rates-scanner"
-                                          value={item.taxRate ?? 18}
-                                          onChange={(e) => handleLineChange(idx, "taxRate", Number(e.target.value) || 0)}
-                                          placeholder="0"
-                                          className="w-full text-[13px] rounded border border-slate-200 p-1.5 pr-4 text-right tabular-nums h-10"
-                                        />
-                                        <span className="absolute right-1 text-[11px] font-bold text-slate-400 pointer-events-none">%</span>
-                                      </div>
-                                      <datalist id="gst-rates-scanner">
-                                        <option value="0">0% (None)</option>
-                                        <option value="0.1">0.1%</option>
-                                        <option value="0.25">0.25%</option>
-                                        <option value="3">3%</option>
-                                        <option value="5">5%</option>
-                                        <option value="12">12%</option>
-                                        <option value="18">18%</option>
-                                        <option value="28">28%</option>
-                                      </datalist>
-                                    </td>
+                              <div className="sm:col-span-2">
+                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                                  {lang === "gu" ? "જથ્થો (Qty)" : "Qty"}
+                                </label>
+                                <input
+                                  type="number"
+                                  value={item.quantity}
+                                  onChange={(e) => handleLineChange(idx, "quantity", e.target.value)}
+                                  className="w-full text-[13px] rounded-lg border border-slate-200 px-2.5 h-9 text-center text-slate-800 tabular-nums focus:border-indigo-500 focus:outline-none"
+                                  min="0.0001"
+                                  step="any"
+                                />
+                              </div>
 
-                                    <td className="p-3 text-right tabular-nums font-medium text-slate-800">
-                                      {currency === "INR" ? "₹" : `${currency} `}
-                                      {Number(item.totalAmount || 0).toFixed(2)}
-                                    </td>
+                              <div className="sm:col-span-3">
+                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                                  {lang === "gu" ? "ભાવ (Rate)" : "Rate"}
+                                </label>
+                                <input
+                                  type="number"
+                                  value={item.unitPrice}
+                                  onChange={(e) => handleLineChange(idx, "unitPrice", e.target.value)}
+                                  className="w-full text-[13px] rounded-lg border border-slate-200 px-2.5 h-9 text-right text-slate-800 tabular-nums focus:border-indigo-500 focus:outline-none"
+                                  min="0"
+                                  step="any"
+                                />
+                              </div>
 
-                                    <td className="p-2 text-center">
-                                      <button
-                                        type="button"
-                                        onClick={() => handleRemoveLine(idx)}
-                                        className="text-slate-400 hover:text-rose-600 p-1 transition-colors"
-                                        title="Remove Item"
-                                      >
-                                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                        </svg>
-                                      </button>
-                                    </td>
-                                  </tr>
+                              <div className="sm:col-span-2">
+                                <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                                  {lang === "gu" ? "ટેક્સ %" : "GST %"}
+                                </label>
+                                <div className="relative flex items-center">
+                                  <input
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    max="100"
+                                    list="gst-rates-scanner"
+                                    value={item.taxRate ?? 18}
+                                    onChange={(e) => handleLineChange(idx, "taxRate", Number(e.target.value) || 0)}
+                                    placeholder="0"
+                                    className="w-full text-[13px] rounded-lg border border-slate-200 pl-2 pr-6 h-9 text-right text-slate-800 tabular-nums focus:border-indigo-500 focus:outline-none"
+                                  />
+                                  <span className="absolute right-2 text-[11px] font-bold text-slate-400 pointer-events-none">%</span>
+                                </div>
+                              </div>
 
-                                  {/* Sub-row for New Product Details configuration */}
-                                  {isNew && (
-                                    <tr className="bg-emerald-50/40 border-b border-emerald-100">
-                                      <td colSpan={8} className="px-4 py-2">
-                                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-emerald-900">
-                                          <span className="font-bold flex items-center gap-1">
-                                            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                                            {lang === "gu" ? "નવી પ્રોડક્ટ વિગતો:" : "New Product Spec:"}
-                                          </span>
-                                          <div className="flex items-center gap-1">
-                                            <label className="text-slate-600">Type:</label>
-                                            <CustomSelect
-                                              value={newProductDetails[idx]?.itemType || "PRODUCT"}
-                                              onChange={(val) =>
-                                                setNewProductDetails({
-                                                  ...newProductDetails,
-                                                  [idx]: {
-                                                    ...newProductDetails[idx],
-                                                    itemType: val,
-                                                  },
-                                                })
-                                              }
-                                              options={[
-                                                { value: "PRODUCT", label: "Goods (Inventory)" },
-                                                { value: "SERVICE", label: "Service (Expense)" },
-                                              ]}
-                                              size="sm"
-                                              className="w-36"
-                                            />
-                                          </div>
-                                          <div className="flex items-center gap-1">
-                                            <label className="text-slate-600">Name:</label>
-                                            <input
-                                              type="text"
-                                              value={newProductDetails[idx]?.name || item.description}
-                                              onChange={(e) =>
-                                                setNewProductDetails({
-                                                  ...newProductDetails,
-                                                  [idx]: {
-                                                    ...newProductDetails[idx],
-                                                    name: e.target.value,
-                                                  },
-                                                })
-                                              }
-                                              className="border border-emerald-200 rounded px-2 py-0.5 text-xs bg-white w-40"
-                                            />
-                                          </div>
-                                          <div className="flex items-center gap-1">
-                                            <label className="text-slate-600">Unit:</label>
-                                            <CustomSelect
-                                              value={newProductDetails[idx]?.unitSymbol || item.unit || "PCS"}
-                                              onChange={(val) =>
-                                                setNewProductDetails({
-                                                  ...newProductDetails,
-                                                  [idx]: {
-                                                    ...newProductDetails[idx],
-                                                    unitSymbol: val,
-                                                  },
-                                                })
-                                              }
-                                              options={[
-                                                { value: "PCS", label: "PCS" },
-                                                { value: "BAG", label: "BAG" },
-                                                { value: "KG", label: "KG" },
-                                                { value: "BOX", label: "BOX" },
-                                                { value: "MTR", label: "MTR" },
-                                                { value: "TIN", label: "TIN" },
-                                                { value: "NOS", label: "NOS" },
-                                              ]}
-                                              size="sm"
-                                              className="w-24"
-                                            />
-                                          </div>
-                                          <div className="flex items-center gap-1">
-                                            <label className="text-slate-600">Retail ₹:</label>
-                                            <input
-                                              type="number"
-                                              value={newProductDetails[idx]?.retailPrice || ""}
-                                              onChange={(e) =>
-                                                setNewProductDetails({
-                                                  ...newProductDetails,
-                                                  [idx]: {
-                                                    ...newProductDetails[idx],
-                                                    retailPrice: Number(e.target.value),
-                                                  },
-                                                })
-                                              }
-                                              className="border border-emerald-200 rounded px-2 py-0.5 text-[13px] bg-white w-20 text-right tabular-nums h-10"
-                                            />
-                                          </div>
-                                        </div>
-                                      </td>
-                                    </tr>
-                                  )}
-                                </React.Fragment>
-                              );
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
+                              <div className="col-span-2 sm:col-span-2 text-right">
+                                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                                  {lang === "gu" ? "કુલ રકમ" : "Total"}
+                                </span>
+                                <div className="h-9 flex items-center justify-end text-sm font-bold text-slate-900 tabular-nums">
+                                  {currency === "INR" ? "₹" : `${currency} `}
+                                  {Number(item.totalAmount || 0).toFixed(2)}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Sub-row for New Product Details configuration */}
+                            {isNew && (
+                              <div className="bg-emerald-50/60 border border-emerald-100 rounded-lg px-3 py-2.5 sm:ml-8">
+                                <div className="flex flex-wrap items-center gap-3 text-[11px] text-emerald-900">
+                                  <span className="font-bold flex items-center gap-1">
+                                    <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                    {lang === "gu" ? "નવી પ્રોડક્ટ વિગતો:" : "New Product Spec:"}
+                                  </span>
+                                  <div className="flex items-center gap-1">
+                                    <label className="text-slate-600">Type:</label>
+                                    <CustomSelect
+                                      value={newProductDetails[idx]?.itemType || "PRODUCT"}
+                                      onChange={(val) =>
+                                        setNewProductDetails({
+                                          ...newProductDetails,
+                                          [idx]: {
+                                            ...newProductDetails[idx],
+                                            itemType: val,
+                                          },
+                                        })
+                                      }
+                                      options={[
+                                        { value: "PRODUCT", label: "Goods (Inventory)" },
+                                        { value: "SERVICE", label: "Service (Expense)" },
+                                      ]}
+                                      size="sm"
+                                      className="w-36"
+                                    />
+                                  </div>
+                                  <div className="flex items-center gap-1">
+                                    <label className="text-slate-600">Name:</label>
+                                    <input
+                                      type="text"
+                                      value={newProductDetails[idx]?.name || item.description}
+                                      onChange={(e) =>
+                                        setNewProductDetails({
+                                          ...newProductDetails,
+                                          [idx]: {
+                                            ...newProductDetails[idx],
+                                            name: e.target.value,
+                                          },
+                                        })
+                                      }
+                                      className="border border-emerald-200 rounded px-2 py-1 text-xs bg-white w-44 h-8"
+                                    />
+                                  </div>
+                                  <div className="flex items-center gap-1">
+                                    <label className="text-slate-600">Unit:</label>
+                                    <CustomSelect
+                                      value={newProductDetails[idx]?.unitSymbol || item.unit || "PCS"}
+                                      onChange={(val) =>
+                                        setNewProductDetails({
+                                          ...newProductDetails,
+                                          [idx]: {
+                                            ...newProductDetails[idx],
+                                            unitSymbol: val,
+                                          },
+                                        })
+                                      }
+                                      options={[
+                                        { value: "PCS", label: "PCS" },
+                                        { value: "BAG", label: "BAG" },
+                                        { value: "KG", label: "KG" },
+                                        { value: "BOX", label: "BOX" },
+                                        { value: "MTR", label: "MTR" },
+                                        { value: "TIN", label: "TIN" },
+                                        { value: "NOS", label: "NOS" },
+                                      ]}
+                                      size="sm"
+                                      className="w-24"
+                                    />
+                                  </div>
+                                  <div className="flex items-center gap-1">
+                                    <label className="text-slate-600">Retail ₹:</label>
+                                    <input
+                                      type="number"
+                                      value={newProductDetails[idx]?.retailPrice || ""}
+                                      onChange={(e) =>
+                                        setNewProductDetails({
+                                          ...newProductDetails,
+                                          [idx]: {
+                                            ...newProductDetails[idx],
+                                            retailPrice: Number(e.target.value),
+                                          },
+                                        })
+                                      }
+                                      className="border border-emerald-200 rounded px-2 py-1 text-[13px] bg-white w-24 text-right tabular-nums h-8"
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+
+                      <datalist id="gst-rates-scanner">
+                        <option value="0">0% (None)</option>
+                        <option value="0.1">0.1%</option>
+                        <option value="0.25">0.25%</option>
+                        <option value="3">3%</option>
+                        <option value="5">5%</option>
+                        <option value="12">12%</option>
+                        <option value="18">18%</option>
+                        <option value="28">28%</option>
+                      </datalist>
                     </div>
                   </div>
 
@@ -2395,7 +2408,7 @@ export function BillScannerModal({
               </div>
 
               {/* Bottom Action Footer */}
-              <div className="px-6 py-4 bg-slate-100 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="shrink-0 px-3.5 sm:px-6 py-3 sm:py-4 bg-slate-100 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-3">
                 <div className="flex items-center gap-2 w-full sm:w-auto">
                   <button
                     type="button"
@@ -2883,6 +2896,7 @@ export function BillScannerModal({
           </div>
         </div>
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
