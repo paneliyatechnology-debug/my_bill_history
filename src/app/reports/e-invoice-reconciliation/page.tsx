@@ -1,5 +1,6 @@
 "use client";
 
+import { DraggableReportTable } from "../../../components/reports/draggable-report-table";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/auth-context";
@@ -223,7 +224,8 @@ export default function EInvoiceReconciliationPage() {
       {/* Audit Log Table */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <DraggableReportTable storageKey="e-invoice-recon-1">
+<table className="w-full text-left text-xs">
             <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold text-slate-700 uppercase tracking-wider">
               <tr>
                 <th className="py-3 px-4">Timestamp</th>
@@ -339,6 +341,7 @@ export default function EInvoiceReconciliationPage() {
               )}
             </tbody>
           </table>
+</DraggableReportTable>
         </div>
         <div className="bg-white border-t border-slate-200 px-3.5 sm:px-4 py-1">
           <DataTablePagination

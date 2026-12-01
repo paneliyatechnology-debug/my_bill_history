@@ -1,5 +1,6 @@
 "use client";
 
+import { DraggableReportTable } from "../../../components/reports/draggable-report-table";
 import React, { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/context/auth-context";
 import { apiClient } from "@/lib/api-client";
@@ -176,7 +177,8 @@ export default function TallyInsightsReportsPage() {
           </div>
 
           <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <DraggableReportTable storageKey="tally-insights-1">
+<table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-bold uppercase text-slate-500">
                   <th className="px-4 py-3">Invoice #</th>
@@ -212,13 +214,15 @@ export default function TallyInsightsReportsPage() {
                 )}
               </tbody>
             </table>
+</DraggableReportTable>
           </div>
         </div>
       )}
 
       {activeTab === "salesperson" && (
         <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <DraggableReportTable storageKey="tally-insights-2">
+<table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-bold uppercase text-slate-500">
                 <th className="px-4 py-3">Salesperson</th>
@@ -244,6 +248,7 @@ export default function TallyInsightsReportsPage() {
               )}
             </tbody>
           </table>
+</DraggableReportTable>
         </div>
       )}
 
@@ -260,7 +265,8 @@ export default function TallyInsightsReportsPage() {
             </div>
           </div>
           <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xs overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <DraggableReportTable storageKey="tally-insights-3">
+<table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-bold uppercase text-slate-500">
                   <th className="px-4 py-3">Type</th>
@@ -298,6 +304,7 @@ export default function TallyInsightsReportsPage() {
                 )}
               </tbody>
             </table>
+</DraggableReportTable>
           </div>
         </div>
       )}

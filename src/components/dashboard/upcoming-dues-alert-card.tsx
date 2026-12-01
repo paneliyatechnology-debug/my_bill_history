@@ -40,11 +40,12 @@ interface UpcomingDuesResponse {
 }
 
 export function UpcomingDuesAlertCard() {
-  const { lang, tenantContext } = useAuth();
+  const { tenantContext } = useAuth();
   const [data, setData] = useState<UpcomingDuesResponse | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [daysFilter, setDaysFilter] = useState<number>(3);
   const [typeFilter, setTypeFilter] = useState<"ALL" | "SALES" | "PURCHASES">("ALL");
+  const [searchQuery, setSearchQuery] = useState<string>("");
 
   const fetchDues = useCallback(async () => {
     setIsLoading(true);
@@ -111,14 +112,22 @@ export function UpcomingDuesAlertCard() {
   const totalCount = allDues.length;
 
   const duesList = useMemo(() => {
-    if (typeFilter === "SALES") {
-      return allDues.filter((d) => d.type === "SALES_INVOICE");
-    }
-    if (typeFilter === "PURCHASES") {
-      return allDues.filter((d) => d.type === "PURCHASE_INVOICE");
-    }
-    return allDues;
-  }, [allDues, typeFilter]);
+    const byType =
+      typeFilter === "SALES"
+        ? allDues.filter((d) => d.type === "SALES_INVOICE")
+        : typeFilter === "PURCHASES"
+        ? allDues.filter((d) => d.type === "PURCHASE_INVOICE")
+        : allDues;
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return byType;
+
+    return byType.filter(
+      (d) =>
+        d.partyName?.toLowerCase().includes(q) ||
+        d.invoiceNumber?.toLowerCase().includes(q)
+    );
+  }, [allDues, typeFilter, searchQuery]);
 
   const activeTotalDue = useMemo(() => {
     return duesList.reduce((sum, d) => sum + (d.balanceAmount || 0), 0);
@@ -189,8 +198,44 @@ export function UpcomingDuesAlertCard() {
           </div>
         </div>
 
-        {/* Filter Controls: Clean Minimalist Segmented Pills */}
+        {/* Filter Controls: Search (when >5 items) + Clean Segmented Pills */}
         <div className="flex items-center gap-2.5 self-start md:self-center shrink-0 flex-wrap">
+          {totalCount > 5 && (
+            <div className="relative">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search party or bill #..."
+                aria-label="Search dues by party or bill number"
+                className="w-44 sm:w-52 pl-7 pr-6 py-1.5 text-xs bg-slate-50 border border-slate-200/90 rounded-xl text-[#1E293B] placeholder:text-slate-400 focus:outline-none focus:bg-white focus:border-[#2563EB] transition-colors"
+              />
+              <svg
+                className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth={2}
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"
+                />
+              </svg>
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs leading-none cursor-pointer"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Type Filter: ALL, SALES, PURCHASES */}
           <div className="inline-flex rounded-xl bg-slate-100/90 p-1 text-xs border border-slate-200/80">
             <button
@@ -256,142 +301,171 @@ export function UpcomingDuesAlertCard() {
         </div>
       </div>
 
-      {/* Dues Cards Grid - Clean Professional Layout with Proper Height & Neutral Badges */}
-      <div className="p-3.5 sm:p-4">
-        {isLoading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-28 bg-slate-50 border border-slate-200/60 rounded-xl animate-pulse" />
-            ))}
-          </div>
-        ) : duesList.length === 0 ? (
-          /* Empty state for filtered tab */
-          <div className="py-8 px-4 text-center flex flex-col items-center justify-center">
-            <p className="text-xs font-medium text-[#64748B]">
-              {typeFilter === "SALES"
-                ? "No sales receivables due in this period."
-                : "No purchase bills due in this period."}
-            </p>
-            <button
-              type="button"
-              onClick={() => setTypeFilter("ALL")}
-              className="mt-2 text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
-            >
-              Show All Dues
-            </button>
-          </div>
-        ) : (
-          /* Responsive 4-Column Cards Grid - High Visibility & Clean Label Styling */
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-            {duesList.map((item) => {
-              const isOverdue = item.daysRemaining < 0;
-              const isToday = item.daysRemaining === 0;
-              const isTomorrow = item.daysRemaining === 1;
-              const isSales = item.type === "SALES_INVOICE";
+      {/* Dues Listing Table - Compact, Sticky Header, Scrollable for 50-100+ Dues */}
+      <div className="overflow-x-auto max-h-[340px] overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200">
+        <table className="w-full text-left border-collapse">
+          <thead className="sticky top-0 z-10 bg-[#FAFBFD] shadow-[inset_0_-1px_0_0_#F1F5F9]">
+            <tr className="typo-table-th text-slate-500 uppercase tracking-wider">
+              <th className="px-4 py-2.5 whitespace-nowrap">Party</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">Type</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">Bill / Invoice No.</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">Due Date</th>
+              <th className="px-3 py-2.5 whitespace-nowrap">Status</th>
+              <th className="px-3 py-2.5 text-right whitespace-nowrap">Amount</th>
+              <th className="px-4 py-2.5 text-right whitespace-nowrap">Action</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100 text-slate-800">
+            {isLoading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <tr key={i} className="animate-pulse">
+                  <td className="px-4 py-3"><div className="h-4 w-36 bg-slate-100 rounded" /></td>
+                  <td className="px-3 py-3"><div className="h-4 w-20 bg-slate-100 rounded" /></td>
+                  <td className="px-3 py-3"><div className="h-4 w-24 bg-slate-100 rounded" /></td>
+                  <td className="px-3 py-3"><div className="h-4 w-20 bg-slate-100 rounded" /></td>
+                  <td className="px-3 py-3"><div className="h-4 w-20 bg-slate-100 rounded" /></td>
+                  <td className="px-3 py-3 text-right"><div className="h-4 w-24 bg-slate-100 rounded ml-auto" /></td>
+                  <td className="px-4 py-3 text-right"><div className="h-6 w-16 bg-slate-100 rounded-lg ml-auto" /></td>
+                </tr>
+              ))
+            ) : duesList.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-8 px-4 text-center">
+                  <p className="text-xs font-medium text-[#64748B]">
+                    {searchQuery.trim()
+                      ? `No dues matching "${searchQuery.trim()}".`
+                      : typeFilter === "SALES"
+                      ? "No sales receivables due in this period."
+                      : "No purchase bills due in this period."}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTypeFilter("ALL");
+                      setSearchQuery("");
+                    }}
+                    className="mt-2 text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                  >
+                    {searchQuery.trim() ? "Clear Search" : "Show All Dues"}
+                  </button>
+                </td>
+              </tr>
+            ) : (
+              duesList.map((item) => {
+                const isOverdue = item.daysRemaining < 0;
+                const isToday = item.daysRemaining === 0;
+                const isTomorrow = item.daysRemaining === 1;
+                const isSales = item.type === "SALES_INVOICE";
 
-              const leftBorderColor = isOverdue
-                ? "border-l-[#D45B5B]"
-                : isSales
-                ? "border-l-[#2563EB]"
-                : "border-l-[#E58A45]";
+                const dotColor = isOverdue
+                  ? "bg-[#D45B5B]"
+                  : isSales
+                  ? "bg-[#2563EB]"
+                  : "bg-[#E58A45]";
 
-              const dotColor = isOverdue
-                ? "bg-[#D45B5B]"
-                : isSales
-                ? "bg-[#2563EB]"
-                : "bg-[#E58A45]";
+                const statusText = isOverdue
+                  ? `Overdue ${Math.abs(item.daysRemaining)}d`
+                  : isToday
+                  ? "Due Today"
+                  : isTomorrow
+                  ? "Due in 1d"
+                  : `Due in ${item.daysRemaining}d`;
 
-              const statusText = isOverdue
-                ? `Overdue ${Math.abs(item.daysRemaining)}d`
-                : isToday
-                ? "Due Today"
-                : isTomorrow
-                ? "Due in 1d"
-                : `Due in ${item.daysRemaining}d`;
+                const detailHref =
+                  item.deepLink ||
+                  (isSales ? `/sales/invoices/${item.id}` : `/purchases/${item.id}`);
 
-              return (
-                <div
-                  key={`${item.type}-${item.id}`}
-                  className={`p-3.5 sm:p-4 rounded-xl border border-[#E2E8F0] border-l-4 ${leftBorderColor} bg-white hover:border-slate-300 hover:shadow-xs transition-all flex flex-col justify-between gap-2.5 min-h-[104px]`}
-                >
-                  {/* Row 1: Party name + Due/Overdue Status without pastel background box */}
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />
-                      <h4
-                        className="text-[13px] font-bold text-[#0F172A] truncate"
-                        title={item.partyName}
+                const actionHref = item.actionLink
+                  ? item.actionLink.includes("amount=")
+                    ? item.actionLink
+                    : `${item.actionLink}${item.actionLink.includes("?") ? "&" : "?"}amount=${item.balanceAmount}`
+                  : isSales
+                  ? `/sales/payment-in/new?partyId=${item.partyId || ""}&invoiceId=${item.id}&amount=${item.balanceAmount}`
+                  : `/purchases/payment-out/new?partyId=${item.partyId || ""}&billId=${item.id}&amount=${item.balanceAmount}`;
+
+                return (
+                  <tr
+                    key={`${item.type}-${item.id}`}
+                    className="hover:bg-[#F8FBFF] transition-colors"
+                  >
+                    {/* Party */}
+                    <td className="px-4 py-2.5 max-w-[180px] sm:max-w-[240px]">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className={`w-2 h-2 rounded-full shrink-0 ${dotColor}`} />
+                        <span
+                          className="text-[13px] font-semibold text-[#0F172A] truncate"
+                          title={item.partyName}
+                        >
+                          {item.partyName}
+                        </span>
+                      </div>
+                    </td>
+
+                    {/* Type */}
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <span
+                        className={`text-xs font-medium ${
+                          isSales ? "text-[#2563EB]" : "text-[#B45309]"
+                        }`}
                       >
-                        {item.partyName}
-                      </h4>
-                    </div>
+                        {isSales ? "Receivable" : "Payable"}
+                      </span>
+                    </td>
 
-                    <span
-                      className={`text-xs font-semibold shrink-0 ${
-                        isOverdue
-                          ? "text-[#DC2626]"
-                          : isSales
-                          ? "text-[#64748B]"
-                          : "text-[#B45309]"
-                      }`}
-                    >
-                      {statusText}
-                    </span>
-                  </div>
+                    {/* Bill / Invoice No. */}
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <Link
+                        href={detailHref}
+                        className="typo-invoice-no text-[#2563EB] hover:underline"
+                        title={item.invoiceNumber}
+                      >
+                        {item.invoiceNumber}
+                      </Link>
+                    </td>
 
-                  {/* Row 2: Invoice No • Due Date */}
-                  <div className="flex items-center justify-between gap-1.5 text-xs text-[#64748B]">
-                    <Link
-                      href={
-                        item.deepLink ||
-                        (isSales
-                          ? `/sales/invoices/${item.id}`
-                          : `/purchases/${item.id}`)
-                      }
-                      className="font-mono text-xs text-[#2563EB] hover:underline truncate"
-                      title={item.invoiceNumber}
-                    >
-                      {item.invoiceNumber}
-                    </Link>
-                    <span className="tabular-nums shrink-0 text-xs text-[#64748B]">
+                    {/* Due Date */}
+                    <td className="px-3 py-2.5 typo-table-td text-slate-600 tabular-nums whitespace-nowrap">
                       {formatDueDate(item.dueDate)}
-                    </span>
-                  </div>
+                    </td>
 
-                  {/* Row 3: Balance Amount + Clean Corporate Collect/Pay Button */}
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#EDF0F4]">
-                    <div className="min-w-0">
-                      <span className="text-[10px] uppercase tracking-wider font-semibold text-[#64748B] block leading-none mb-0.5">
-                        {isSales ? "Balance" : "Payable"}
+                    {/* Status */}
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      <span
+                        className={`text-xs font-semibold ${
+                          isOverdue
+                            ? "text-[#DC2626]"
+                            : isToday
+                            ? "text-[#B45309]"
+                            : isSales
+                            ? "text-[#64748B]"
+                            : "text-[#B45309]"
+                        }`}
+                      >
+                        {statusText}
                       </span>
-                      <span className="text-sm font-bold text-[#0F172A] tabular-nums block leading-tight">
-                        {formatCurrency(item.balanceAmount)}
-                      </span>
-                    </div>
+                    </td>
 
-                    <Link
-                      href={
-                        item.actionLink
-                          ? item.actionLink.includes("amount=")
-                            ? item.actionLink
-                            : `${item.actionLink}${item.actionLink.includes("?") ? "&" : "?"}amount=${item.balanceAmount}`
-                          : isSales
-                          ? `/sales/payment-in/new?partyId=${item.partyId || ""}&invoiceId=${item.id}&amount=${item.balanceAmount}`
-                          : `/purchases/payment-out/new?partyId=${item.partyId || ""}&billId=${item.id}&amount=${item.balanceAmount}`
-                      }
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#0F172A] bg-white border border-[#CBD5E1] hover:bg-slate-50 hover:border-slate-400 transition-colors shadow-2xs flex items-center gap-1.5 shrink-0"
-                    >
-                      <span>
-                        {isSales ? "Collect" : "Pay"}
-                      </span>
-                      <span className="text-xs">→</span>
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
+                    {/* Amount */}
+                    <td className="px-3 py-2.5 text-right typo-table-amount text-[#182230] tabular-nums whitespace-nowrap">
+                      {formatCurrency(item.balanceAmount)}
+                    </td>
+
+                    {/* Action */}
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                      <Link
+                        href={actionHref}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-[#0F172A] bg-white border border-[#CBD5E1] hover:bg-slate-50 hover:border-slate-400 transition-colors shadow-2xs"
+                      >
+                        <span>{isSales ? "Collect" : "Pay"}</span>
+                        <span className="text-xs">→</span>
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );

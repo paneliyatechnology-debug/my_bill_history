@@ -1,5 +1,6 @@
 "use client";
 
+import { DraggableReportTable } from "../../components/reports/draggable-report-table";
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -1337,7 +1338,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full max-w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[850px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-1">
+<table className="w-full min-w-[850px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-semibold uppercase tracking-wider">
                               <th className="py-3 px-3.5 whitespace-nowrap">DATE</th>
@@ -1383,6 +1385,7 @@ export default function ReportsPage({
                             ))}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -1431,7 +1434,8 @@ export default function ReportsPage({
                       {/* MyBillBook Exact Column Table */}
                       <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <table className="w-full min-w-[750px] text-left text-xs border-collapse">
+                          <DraggableReportTable storageKey="main-reports-2">
+<table className="w-full min-w-[750px] text-left text-xs border-collapse">
                             <thead>
                               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase text-[10px] font-bold tracking-wider">
                                 <th className="py-2.5 px-3">{lang === "gu" ? "તારીખ" : "DATE"}</th>
@@ -1484,6 +1488,7 @@ export default function ReportsPage({
                               )}
                             </tbody>
                           </table>
+</DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -1536,7 +1541,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[800px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-3">
+<table className="w-full min-w-[800px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Item Name</th>
@@ -1572,6 +1578,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -1622,7 +1629,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[750px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-4">
+<table className="w-full min-w-[750px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Party Name</th>
@@ -1656,6 +1664,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -1849,7 +1858,8 @@ export default function ReportsPage({
                     return (
                       <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <table className="w-full min-w-[950px] text-left text-xs border-collapse">
+                          <DraggableReportTable storageKey="main-reports-5">
+<table className="w-full min-w-[950px] text-left text-xs border-collapse">
                             <thead>
                               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                                 <th className="py-2.5 px-3">Doc #</th>
@@ -1936,6 +1946,7 @@ export default function ReportsPage({
                               )}
                             </tbody>
                           </table>
+</DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -1966,7 +1977,8 @@ export default function ReportsPage({
                     return (
                       <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <table className="w-full min-w-[700px] text-left text-xs border-collapse">
+                          <DraggableReportTable storageKey="main-reports-6">
+<table className="w-full min-w-[700px] text-left text-xs border-collapse">
                             <thead>
                               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                                 <th className="py-2.5 px-3">Item / Product Name</th>
@@ -2002,6 +2014,7 @@ export default function ReportsPage({
                               )}
                             </tbody>
                           </table>
+</DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -2032,7 +2045,8 @@ export default function ReportsPage({
                     return (
                       <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <table className="w-full min-w-[700px] text-left text-xs border-collapse">
+                          <DraggableReportTable storageKey="main-reports-7">
+<table className="w-full min-w-[700px] text-left text-xs border-collapse">
                             <thead>
                               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                                 <th className="py-2.5 px-3">Customer Name</th>
@@ -2062,6 +2076,7 @@ export default function ReportsPage({
                               )}
                             </tbody>
                           </table>
+</DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -2083,7 +2098,8 @@ export default function ReportsPage({
                     return (
                       <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <table className="w-full min-w-[600px] text-left text-xs border-collapse">
+                          <DraggableReportTable storageKey="main-reports-8">
+<table className="w-full min-w-[600px] text-left text-xs border-collapse">
                             <thead>
                               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                                 <th className="py-2.5 px-3">Return Reason</th>
@@ -2115,6 +2131,7 @@ export default function ReportsPage({
                               )}
                             </tbody>
                           </table>
+</DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -2135,7 +2152,8 @@ export default function ReportsPage({
                     return (
                       <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <table className="w-full min-w-[600px] text-left text-xs border-collapse">
+                          <DraggableReportTable storageKey="main-reports-9">
+<table className="w-full min-w-[600px] text-left text-xs border-collapse">
                             <thead>
                               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                                 <th className="py-2.5 px-3">Godown / Warehouse</th>
@@ -2161,6 +2179,7 @@ export default function ReportsPage({
                               )}
                             </tbody>
                           </table>
+</DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -2275,7 +2294,8 @@ export default function ReportsPage({
                       return (
                         <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                           <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                            <table className="w-full min-w-[750px] text-left text-xs border-collapse">
+                            <DraggableReportTable storageKey="main-reports-10">
+<table className="w-full min-w-[750px] text-left text-xs border-collapse">
                               <thead>
                                 <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                                   <th className="py-2.5 px-3">Return / Note #</th>
@@ -2315,6 +2335,7 @@ export default function ReportsPage({
                                 )}
                               </tbody>
                             </table>
+</DraggableReportTable>
                           </div>
                           <ReportPagination
                             currentPage={safePage}
@@ -2366,7 +2387,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[750px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-11">
+<table className="w-full min-w-[750px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Quote / Estimate #</th>
@@ -2402,6 +2424,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -2438,7 +2461,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[700px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-12">
+<table className="w-full min-w-[700px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Challan #</th>
@@ -2474,6 +2498,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -2508,7 +2533,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[950px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-13">
+<table className="w-full min-w-[950px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-semibold uppercase tracking-wider">
                               <th className="py-3 px-3.5 whitespace-nowrap">DATE</th>
@@ -2613,6 +2639,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -2646,7 +2673,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[950px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-14">
+<table className="w-full min-w-[950px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-semibold uppercase tracking-wider">
                               <th className="py-3 px-3.5 whitespace-nowrap">DATE</th>
@@ -2747,6 +2775,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -2822,7 +2851,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[850px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-15">
+<table className="w-full min-w-[850px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-semibold uppercase tracking-wider">
                               <th className="py-3 px-3.5 whitespace-nowrap">DATE</th>
@@ -2856,6 +2886,7 @@ export default function ReportsPage({
                             ))}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -2902,7 +2933,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[800px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-16">
+<table className="w-full min-w-[800px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Item Name</th>
@@ -2936,6 +2968,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -2986,7 +3019,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[800px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-17">
+<table className="w-full min-w-[800px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Supplier Name</th>
@@ -3020,6 +3054,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -3066,7 +3101,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[700px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-18">
+<table className="w-full min-w-[700px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Debit Note #</th>
@@ -3098,6 +3134,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -3165,7 +3202,8 @@ export default function ReportsPage({
 
                       <div className="border border-slate-200 rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <table className="w-full min-w-[750px] text-left text-xs border-collapse">
+                          <DraggableReportTable storageKey="main-reports-19">
+<table className="w-full min-w-[750px] text-left text-xs border-collapse">
                             <thead>
                               <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-semibold">
                                 <th className="py-2.5 px-3">Item Name</th>
@@ -3207,6 +3245,7 @@ export default function ReportsPage({
                               )}
                             </tbody>
                           </table>
+</DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -3254,7 +3293,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[750px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-20">
+<table className="w-full min-w-[750px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Date</th>
@@ -3288,6 +3328,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -3333,7 +3374,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[800px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-21">
+<table className="w-full min-w-[800px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Item Name</th>
@@ -3378,6 +3420,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -3413,7 +3456,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[750px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-22">
+<table className="w-full min-w-[750px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Item Name</th>
@@ -3447,6 +3491,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -3565,7 +3610,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[750px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-23">
+<table className="w-full min-w-[750px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Date</th>
@@ -3591,6 +3637,7 @@ export default function ReportsPage({
                             ))}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -3639,7 +3686,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[850px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-24">
+<table className="w-full min-w-[850px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Customer Name</th>
@@ -3677,6 +3725,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -3727,7 +3776,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[850px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-25">
+<table className="w-full min-w-[850px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Party Name</th>
@@ -3769,6 +3819,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -4398,7 +4449,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[650px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-26">
+<table className="w-full min-w-[650px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Expense Category / Ledger</th>
@@ -4426,6 +4478,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -4474,7 +4527,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[850px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-27">
+<table className="w-full min-w-[850px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">HSN / SAC Code</th>
@@ -4512,6 +4566,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -4562,7 +4617,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[800px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-28">
+<table className="w-full min-w-[800px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Voucher No</th>
@@ -4607,6 +4663,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -4656,7 +4713,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[850px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-29">
+<table className="w-full min-w-[850px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                               <th className="py-2.5 px-3">Account Code</th>
@@ -4696,6 +4754,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -4774,7 +4833,8 @@ export default function ReportsPage({
                       {/* MyBillBook Exact Column Table */}
                       <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <table className="w-full min-w-[850px] text-left text-xs border-collapse">
+                          <DraggableReportTable storageKey="main-reports-30">
+<table className="w-full min-w-[850px] text-left text-xs border-collapse">
                             <thead>
                               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase text-[10px] font-bold tracking-wider">
                                 <th className="py-2.5 px-3">{lang === "gu" ? "તારીખ" : "DATE"}</th>
@@ -4846,6 +4906,7 @@ export default function ReportsPage({
                               )}
                             </tbody>
                           </table>
+</DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -4886,7 +4947,8 @@ export default function ReportsPage({
 
                 <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                   <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                    <table className="w-full min-w-[650px] text-left text-xs border-collapse">
+                    <DraggableReportTable storageKey="main-reports-31">
+<table className="w-full min-w-[650px] text-left text-xs border-collapse">
                       <thead>
                         <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                           <th className="py-2.5 px-3">Activity Classification</th>
@@ -4926,6 +4988,7 @@ export default function ReportsPage({
                         </tr>
                       </tbody>
                     </table>
+</DraggableReportTable>
                   </div>
                 </div>
               </div>
@@ -4952,7 +5015,8 @@ export default function ReportsPage({
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <table className="w-full min-w-[750px] text-left text-xs border-collapse">
+                        <DraggableReportTable storageKey="main-reports-32">
+<table className="w-full min-w-[750px] text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold text-[11px]">
                               <th className="py-2.5 px-3">Timestamp</th>
@@ -5029,6 +5093,7 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
+</DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -5200,7 +5265,8 @@ export default function ReportsPage({
                     return (
                       <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full max-w-full shadow-2xs bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <table className="w-full min-w-[950px] text-left text-xs border-collapse">
+                          <DraggableReportTable storageKey="main-reports-33">
+<table className="w-full min-w-[950px] text-left text-xs border-collapse">
                             <thead>
                               {/* Group Header Tier 1 */}
                               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-bold">
@@ -5309,6 +5375,7 @@ export default function ReportsPage({
                               </tr>
                             </tfoot>
                           </table>
+</DraggableReportTable>
                         </div>
                         {/* Pagination Bar */}
                         <ReportPagination
@@ -5366,7 +5433,8 @@ export default function ReportsPage({
                     return (
                       <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full max-w-full shadow-2xs bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <table className="w-full min-w-[950px] text-left text-xs border-collapse">
+                          <DraggableReportTable storageKey="main-reports-34">
+<table className="w-full min-w-[950px] text-left text-xs border-collapse">
                             <thead>
                               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-bold">
                                 <th colSpan={2} className="py-2 px-3 text-left border-r border-[#E2E8F0]">
@@ -5441,6 +5509,7 @@ export default function ReportsPage({
                               </tr>
                             </tfoot>
                           </table>
+</DraggableReportTable>
                         </div>
                         {/* Pagination Bar */}
                         <ReportPagination
@@ -5498,7 +5567,8 @@ export default function ReportsPage({
                     return (
                       <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full max-w-full shadow-2xs bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <table className="w-full min-w-[950px] text-left text-xs border-collapse">
+                          <DraggableReportTable storageKey="main-reports-35">
+<table className="w-full min-w-[950px] text-left text-xs border-collapse">
                             <thead>
                               <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-bold">
                                 <th colSpan={2} className="py-2 px-3 text-left border-r border-[#E2E8F0]">
@@ -5573,6 +5643,7 @@ export default function ReportsPage({
                               </tr>
                             </tfoot>
                           </table>
+</DraggableReportTable>
                         </div>
                         {/* Pagination Bar */}
                         <ReportPagination
@@ -5623,7 +5694,8 @@ export default function ReportsPage({
 
                 <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                   <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                    <table className="w-full min-w-[700px] text-left text-xs border-collapse">
+                    <DraggableReportTable storageKey="main-reports-36">
+<table className="w-full min-w-[700px] text-left text-xs border-collapse">
                       <thead>
                         <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                           <th className="py-2.5 px-3">Table Schedule</th>
@@ -5653,6 +5725,7 @@ export default function ReportsPage({
                         </tr>
                       </tbody>
                     </table>
+</DraggableReportTable>
                   </div>
                 </div>
               </div>
@@ -5672,7 +5745,8 @@ export default function ReportsPage({
 
                 <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                   <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                    <table className="w-full min-w-[600px] text-left text-xs border-collapse">
+                    <DraggableReportTable storageKey="main-reports-37">
+<table className="w-full min-w-[600px] text-left text-xs border-collapse">
                       <thead>
                         <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
                           <th className="py-2.5 px-3">Field / Record</th>
@@ -5694,6 +5768,7 @@ export default function ReportsPage({
                           ))}
                       </tbody>
                     </table>
+</DraggableReportTable>
                   </div>
                 </div>
               </div>

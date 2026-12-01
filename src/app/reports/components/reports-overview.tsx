@@ -1104,8 +1104,7 @@ export function ReportsOverview({
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
               {lang === "gu" ? "અહેવાલ કેન્દ્ર (Reports Hub)" : "Reports Hub"}
             </h1>
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-600 animate-pulse" />
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
               {financialYear || "FY 2026-27"}
             </span>
           </div>
