@@ -26,6 +26,7 @@ import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 
 interface PurchaseInvoice {
   id: string;
+  partyId?: string;
   vendorInvoiceNumber: string;
   invoiceDate: string;
   dueDate?: string;
@@ -1002,9 +1003,20 @@ export default function PurchasesPage() {
                             {(inv.party?.name || "V")[0].toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-[13px] font-semibold text-[#1A2E2B] leading-tight truncate">
-                              {inv.party?.name || "Direct Vendor"}
-                            </p>
+                            {(inv.partyId || inv.party?.id) ? (
+                              <Link
+                                href={`/masters/parties?partyId=${inv.partyId || inv.party?.id}&single=1`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="text-[13px] font-semibold text-[#1A2E2B] hover:text-[#1677E8] hover:underline leading-tight truncate block"
+                                title="View party details"
+                              >
+                                {inv.party?.name || "Direct Vendor"}
+                              </Link>
+                            ) : (
+                              <p className="text-[13px] font-semibold text-[#1A2E2B] leading-tight truncate">
+                                {inv.party?.name || "Direct Vendor"}
+                              </p>
+                            )}
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-[#64748B] mt-0.5">
                               <span className="typo-invoice-no text-[#0F172A] font-medium">
                                 {inv.vendorInvoiceNumber}
@@ -1219,9 +1231,20 @@ export default function PurchasesPage() {
                                 {(inv.party?.name || "V")[0].toUpperCase()}
                               </div>
                               <div className="min-w-0">
-                                <p className="typo-table-td text-[#1A2E2B] leading-tight truncate">
-                                  {inv.party?.name || "Direct Vendor"}
-                                </p>
+                                {(inv.partyId || inv.party?.id) ? (
+                                  <Link
+                                    href={`/masters/parties?partyId=${inv.partyId || inv.party?.id}&single=1`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="typo-table-td text-[#1A2E2B] hover:text-[#1677E8] hover:underline leading-tight truncate block"
+                                    title="View party details"
+                                  >
+                                    {inv.party?.name || "Direct Vendor"}
+                                  </Link>
+                                ) : (
+                                  <p className="typo-table-td text-[#1A2E2B] leading-tight truncate">
+                                    {inv.party?.name || "Direct Vendor"}
+                                  </p>
+                                )}
                                 <div className="flex items-center gap-1.5 text-[10px] text-[#8E9F9A] tabular-nums mt-0.5">
                                   {inv.party?.gstin && (
                                     <span className="text-slate-600 font-medium typo-invoice-no">

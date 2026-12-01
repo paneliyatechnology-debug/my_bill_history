@@ -32,11 +32,16 @@ const BookDemoModal = dynamic(
   () => import("./book-demo-modal").then((m) => m.BookDemoModal),
   { ssr: false }
 );
+const LoginPopupModal = dynamic(
+  () => import("../auth/login-popup-modal").then((m) => m.LoginPopupModal),
+  { ssr: false }
+);
 
 export function MyownbillbookLanding() {
   const { lang, setLang } = useAuth();
   const gu = lang === "gu";
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   const handleToggleLang = () => {
     setLang(gu ? "en" : "gu");
@@ -57,6 +62,7 @@ export function MyownbillbookLanding() {
       <Navbar
         lang={lang}
         onOpenDemo={handleOpenDemo}
+        onOpenLogin={() => setIsLoginModalOpen(true)}
       />
 
       <main>
@@ -119,6 +125,15 @@ export function MyownbillbookLanding() {
         <BookDemoModal
           isOpen={isDemoModalOpen}
           onClose={() => setIsDemoModalOpen(false)}
+          lang={lang}
+        />
+      )}
+
+      {/* LOGIN / SIGNUP POPUP MODAL (ONLY MOUNTED WHEN OPENED) */}
+      {isLoginModalOpen && (
+        <LoginPopupModal
+          isOpen={isLoginModalOpen}
+          onClose={() => setIsLoginModalOpen(false)}
           lang={lang}
         />
       )}

@@ -14,9 +14,10 @@ export interface NavbarProps {
   lang?: "en" | "gu";
   onToggleLang?: () => void;
   onOpenDemo?: () => void;
+  onOpenLogin?: () => void;
 }
 
-export function Navbar({ lang = "en", onToggleLang, onOpenDemo }: NavbarProps) {
+export function Navbar({ lang = "en", onToggleLang, onOpenDemo, onOpenLogin }: NavbarProps) {
   const gu = lang === "gu";
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -149,13 +150,24 @@ export function Navbar({ lang = "en", onToggleLang, onOpenDemo }: NavbarProps) {
               )} */}
 
               {/* Sign In */}
-              <Link
-                href="/login"
-                className="h-10 px-3.5 xl:px-4 rounded-xl text-sm font-semibold text-[#172033] hover:text-[#2563EB] hover:bg-white/60 transition-colors flex items-center"
-                style={{ fontFamily: "var(--font-inter)" }}
-              >
-                {gu ? "પ્રવેશ કરો" : "Sign In"}
-              </Link>
+              {onOpenLogin ? (
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="h-10 px-3.5 xl:px-4 rounded-xl text-sm font-semibold text-[#172033] hover:text-[#2563EB] hover:bg-white/60 transition-colors flex items-center cursor-pointer"
+                  style={{ fontFamily: "var(--font-inter)" }}
+                >
+                  {gu ? "પ્રવેશ કરો" : "Sign In"}
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="h-10 px-3.5 xl:px-4 rounded-xl text-sm font-semibold text-[#172033] hover:text-[#2563EB] hover:bg-white/60 transition-colors flex items-center"
+                  style={{ fontFamily: "var(--font-inter)" }}
+                >
+                  {gu ? "પ્રવેશ કરો" : "Sign In"}
+                </Link>
+              )}
 
               {/* Start Free CTA */}
               <a
@@ -215,13 +227,26 @@ export function Navbar({ lang = "en", onToggleLang, onOpenDemo }: NavbarProps) {
             </nav>
 
             <div className="pt-3 border-t border-[#E5EAF1] flex flex-col gap-2.5">
-              <Link
-                href="/login"
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full h-10 rounded-xl border border-[#E5EAF1] bg-white text-sm font-semibold text-[#172033] flex items-center justify-center transition-colors"
-              >
-                {gu ? "પ્રવેશ કરો (Sign In)" : "Sign In"}
-              </Link>
+              {onOpenLogin ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenLogin();
+                  }}
+                  className="w-full h-10 rounded-xl border border-[#E5EAF1] bg-white text-sm font-semibold text-[#172033] flex items-center justify-center transition-colors cursor-pointer"
+                >
+                  {gu ? "પ્રવેશ કરો (Sign In)" : "Sign In"}
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-full h-10 rounded-xl border border-[#E5EAF1] bg-white text-sm font-semibold text-[#172033] flex items-center justify-center transition-colors"
+                >
+                  {gu ? "પ્રવેશ કરો (Sign In)" : "Sign In"}
+                </Link>
+              )}
 
               <a
                 href="/#pricing"
