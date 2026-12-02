@@ -55,7 +55,9 @@ export default function EditInvoicePage() {
   const [parties, setParties] = useState<PartyOption[]>([]);
   const [items, setItems] = useState<ItemOption[]>([]);
   const [invoiceNumber, setInvoiceNumber] = useState("");
+  const [invoiceStatus, setInvoiceStatus] = useState("");
   const [existingPaidAmount, setExistingPaidAmount] = useState(0);
+  const [draftReceivedAmount, setDraftReceivedAmount] = useState<number | "">("");
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -129,6 +131,8 @@ export default function EditInvoicePage() {
           ),
         );
         setExistingPaidAmount(Number(invRes.paidAmount || 0));
+        setInvoiceStatus(invRes.status || "");
+        setDraftReceivedAmount(Number(invRes.paidAmount || 0) > 0 ? Number(invRes.paidAmount || 0) : "");
 
         const shipAddr: any = invRes.shippingAddress || {};
         const loadedFreight = Number(
@@ -361,7 +365,11 @@ export default function EditInvoicePage() {
   const rawTotal = Math.max(0, totalTaxable + totalTax + freightVal - overallDiscVal);
   const grandTotal = Math.round(rawTotal);
   const roundOff = Number((grandTotal - rawTotal).toFixed(2));
-  const pendingBalance = Math.max(0, grandTotal - existingPaidAmount);
+  const effectivePaidAmount =
+    invoiceStatus === "DRAFT"
+      ? Math.min(grandTotal, Math.max(0, Number(draftReceivedAmount || 0)))
+      : existingPaidAmount;
+  const pendingBalance = Math.max(0, grandTotal - effectivePaidAmount);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -384,6 +392,9 @@ export default function EditInvoicePage() {
       invoiceDate: new Date(invoiceDate).toISOString(),
       dueDate: dueDate ? new Date(dueDate.includes("T") ? dueDate : `${dueDate}T00:00:00.000Z`).toISOString() : undefined,
       paymentMode,
+      ...(invoiceStatus === "DRAFT"
+        ? { receivedAmount: effectivePaidAmount }
+        : {}),
       placeOfSupply,
       notes,
       isTaxInclusive,
@@ -914,11 +925,31 @@ export default function EditInvoicePage() {
             <span className="tabular-nums text-primary text-base">₹{grandTotal.toFixed(2)}</span>
           </div>
 
-          {existingPaidAmount > 0 && (
-            <div className="flex justify-between text-emerald-700 font-semibold pt-1">
-              <span>Less: Paid:</span>
-              <span className="tabular-nums">-₹{existingPaidAmount.toFixed(2)}</span>
+          {invoiceStatus === "DRAFT" ? (
+            <div className="flex items-center justify-between gap-2 text-slate-700">
+              <span>{lang === "gu" ? "મળેલ રકમ (₹):" : "Amount Received (₹):"}</span>
+              <input
+                type="number"
+                min="0"
+                max={grandTotal}
+                step="any"
+                value={draftReceivedAmount}
+                onChange={(e) =>
+                  setDraftReceivedAmount(
+                    e.target.value === "" ? "" : Math.max(0, Number(e.target.value)),
+                  )
+                }
+                placeholder="0.00"
+                className="w-24 px-2 py-1 text-right bg-white border border-slate-200 rounded text-xs tabular-nums focus:border-primary focus:outline-none"
+              />
             </div>
+          ) : (
+            existingPaidAmount > 0 && (
+              <div className="flex justify-between text-emerald-700 font-semibold pt-1">
+                <span>Less: Paid:</span>
+                <span className="tabular-nums">-₹{existingPaidAmount.toFixed(2)}</span>
+              </div>
+            )
           )}
 
           <div className="flex justify-between font-bold text-amber-900 pt-1 border-t border-slate-200">

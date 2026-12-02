@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../../../context/auth-context";
 import { apiClient, extractList } from "../../../lib/api-client";
 import { sendAppEmail, mailResultMessage } from "../../../lib/send-app-email";
@@ -140,6 +140,7 @@ function getInvoiceStatus(inv: any): "DRAFT" | "PAID" | "PARTIALLY_PAID" | "UNPA
 
 export default function SalesInvoicesDashboardPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { lang, user, tenantContext, currentCompany, hasPermission } = useAuth();
 
   const [invoices, setInvoices] = useState<SalesInvoice[]>([]);
@@ -148,7 +149,20 @@ export default function SalesInvoicesDashboardPage() {
   const [error, setError] = useState<string | null>(null);
 
   // Filter States
-  const [statusFilter, setStatusFilter] = useState<"ALL" | "PAID" | "UNPAID" | "DRAFT" | "CANCELLED">("ALL");
+  const initialStatusParam = searchParams.get("status")?.toUpperCase();
+  const validStatuses = ["ALL", "PAID", "UNPAID", "DRAFT", "CANCELLED"] as const;
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "PAID" | "UNPAID" | "DRAFT" | "CANCELLED">(
+    validStatuses.includes(initialStatusParam as any)
+      ? (initialStatusParam as "ALL" | "PAID" | "UNPAID" | "DRAFT" | "CANCELLED")
+      : "ALL",
+  );
+
+  useEffect(() => {
+    const statusParam = searchParams.get("status")?.toUpperCase();
+    if (statusParam && validStatuses.includes(statusParam as any)) {
+      setStatusFilter(statusParam as "ALL" | "PAID" | "UNPAID" | "DRAFT" | "CANCELLED");
+    }
+  }, [searchParams]);
   const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset>("LAST_365_DAYS");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
@@ -1201,6 +1215,7 @@ export default function SalesInvoicesDashboardPage() {
                           </div>
                         ) : unpaid > 0.01 ? (
                           <div className="text-[10px] text-amber-700 font-medium">
+                            {paid > 0.01 ? `${formatInr(paid)} paid • ` : ""}
                             {formatInr(unpaid)} due
                           </div>
                         ) : (
@@ -1260,7 +1275,7 @@ export default function SalesInvoicesDashboardPage() {
                           </Link>
 
                           {/* Quick Record Payment if unpaid */}
-                          {unpaid > 0.01 && inv.status !== "CANCELLED" && (
+                          {unpaid > 0.01 && inv.status !== "CANCELLED" && inv.status !== "DRAFT" && (
                             <button
                               type="button"
                               onClick={() => {

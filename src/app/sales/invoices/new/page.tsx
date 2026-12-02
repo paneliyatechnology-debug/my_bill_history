@@ -1475,6 +1475,9 @@ export default function NewInvoicePage() {
       const resolvedPaymentMode = isFullyPaid
         ? (paymentMode as any)
         : "UNPAID_CREDIT";
+      const draftReceivedAmount = isDraft
+        ? Math.min(roundedGrandTotal, Math.max(0, Number(effectiveReceived) || 0))
+        : 0;
 
       const serializedAdditionalCharges = [
         ...(freightVal > 0 ? [{ name: "Freight", amount: freightVal, taxRate: freightTaxRate }] : []),
@@ -1493,7 +1496,11 @@ export default function NewInvoicePage() {
         invoiceNumber,
         invoiceDate: formatIsoDate(invoiceDate) || new Date().toISOString(),
         dueDate: formatIsoDate(dueDate),
-        paymentMode: isDraft ? "UNPAID_CREDIT" : resolvedPaymentMode,
+        paymentMode: isDraft
+          ? draftReceivedAmount > 0
+            ? (paymentMode as any)
+            : "UNPAID_CREDIT"
+          : resolvedPaymentMode,
         isDraft: isDraft ? true : undefined,
         status: isDraft ? "DRAFT" : undefined,
         placeOfSupply: placeOfSupply || (selectedParty ? resolvePartyStateCode(selectedParty, companyState) : companyState) || "24",
@@ -1514,7 +1521,11 @@ export default function NewInvoicePage() {
           taxRate: r.taxRate,
           isTaxInclusive,
         })),
-        receivedAmount: isDraft ? 0 : isFullyPaid ? roundedGrandTotal : 0,
+        receivedAmount: isDraft
+          ? draftReceivedAmount
+          : isFullyPaid
+            ? roundedGrandTotal
+            : 0,
         poNumber: quickSettings.enablePoDetails ? poNumber || undefined : undefined,
         poDate: quickSettings.enablePoDetails && poDate ? new Date(poDate).toISOString() : undefined,
         vehicleNumber: (quickSettings.enableVehicleDetails && vehicleNumber) || undefined,
@@ -1616,11 +1627,15 @@ export default function NewInvoicePage() {
               ? "/sales/proforma"
               : category === "DELIVERY_CHALLAN"
                 ? "/sales/delivery-challan"
-                : "/sales/invoices";
+                : isDraft
+                  ? "/sales/invoices?status=DRAFT"
+                  : "/sales/invoices";
         setToastMessage(
           category === "SALES_ORDER"
             ? `Sales Order #${invoiceNumber} created successfully!`
-            : `Invoice #${invoiceNumber} created successfully!`,
+            : isDraft
+              ? `Draft invoice saved successfully!`
+              : `Invoice #${invoiceNumber} created successfully!`,
         );
         router.push(dest);
       }
