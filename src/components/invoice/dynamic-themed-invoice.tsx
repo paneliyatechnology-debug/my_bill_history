@@ -1572,7 +1572,7 @@ export function DynamicThemedInvoice({
                 <div>
                   <div className="font-bold text-slate-800 text-[10px] uppercase mb-0.5">Amount Chargeable (in words):</div>
                   <div className="text-slate-900 font-bold italic text-[11px]">
-                    INR {numberToWordsINR(Number(invoice.grandTotal || 0))} Only
+                    INR {numberToWordsINR(Number(invoice.grandTotal || 0))}
                   </div>
                 </div>
 

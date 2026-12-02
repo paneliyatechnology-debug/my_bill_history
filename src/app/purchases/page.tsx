@@ -193,6 +193,7 @@ export default function PurchasesPage() {
   // Deletion States
   const [purchaseToDelete, setPurchaseToDelete] = useState<PurchaseInvoice | null>(null);
   const [isDeletingSingle, setIsDeletingSingle] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Quick Settings Persistence
   const companyKey = currentCompany?.id || "default";
@@ -443,6 +444,7 @@ export default function PurchasesPage() {
   const handleDeleteSinglePurchase = async () => {
     if (!purchaseToDelete) return;
     setIsDeletingSingle(true);
+    setDeleteError(null);
     setError(null);
     try {
       await apiClient.delete(`/purchases/invoices/${purchaseToDelete.id}`);
@@ -454,11 +456,12 @@ export default function PurchasesPage() {
       setPurchaseToDelete(null);
       await fetchPurchases();
     } catch (err: any) {
-      setError(
+      const msg =
         lang === "gu" && err.messageGujarati
           ? err.messageGujarati
-          : err.message || "Failed to delete purchase invoice."
-      );
+          : err.message || "Failed to delete purchase invoice.";
+      setDeleteError(msg);
+      setError(msg);
     } finally {
       setIsDeletingSingle(false);
     }
@@ -1097,6 +1100,12 @@ export default function PurchasesPage() {
                           >
                             View
                           </Link>
+                          <Link
+                            href={`/purchases/invoices/${inv.id}/edit`}
+                            className="px-2.5 py-1 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg transition-colors"
+                          >
+                            Edit
+                          </Link>
                           {canPay && balance > 0.01 && (
                             <button
                               type="button"
@@ -1319,6 +1328,17 @@ export default function PurchasesPage() {
                                 </svg>
                               </Link>
 
+                              {/* Quick Edit */}
+                              <Link
+                                href={`/purchases/invoices/${inv.id}/edit`}
+                                className="p-1 text-slate-400 hover:text-[#1677E8] hover:bg-blue-50 rounded-md transition-colors"
+                                title="Edit Bill"
+                              >
+                                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                </svg>
+                              </Link>
+
                               {/* Quick Pay */}
                               {canPay && balance > 0.01 && (
                                 <button
@@ -1379,6 +1399,16 @@ export default function PurchasesPage() {
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                                   </svg>
                                   <span>View Bill</span>
+                                </Link>
+
+                                <Link
+                                  href={`/purchases/invoices/${inv.id}/edit`}
+                                  className="flex items-center gap-2 px-3 py-2 text-[#1A2E2B] hover:bg-[#F8FAFC] hover:text-[#0F172A] transition-colors"
+                                >
+                                  <svg className="w-3.5 h-3.5 text-[#1677E8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                                    <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                  </svg>
+                                  <span>Edit Bill</span>
                                 </Link>
 
                                 {canPay && balance > 0.01 && (
@@ -1710,7 +1740,10 @@ export default function PurchasesPage() {
       {/* Single Purchase Delete Modal */}
       <Modal
         isOpen={!!purchaseToDelete}
-        onClose={() => setPurchaseToDelete(null)}
+        onClose={() => {
+          setPurchaseToDelete(null);
+          setDeleteError(null);
+        }}
         title="Confirm Delete Purchase Bill"
         maxWidth="sm"
       >
@@ -1719,10 +1752,19 @@ export default function PurchasesPage() {
             Are you sure you want to delete purchase bill &quot;{purchaseToDelete?.vendorInvoiceNumber}&quot;? The stock received will also be rolled back.
           </p>
 
+          {deleteError && (
+            <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 font-medium">
+              {deleteError}
+            </div>
+          )}
+
           <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
             <button
               type="button"
-              onClick={() => setPurchaseToDelete(null)}
+              onClick={() => {
+                setPurchaseToDelete(null);
+                setDeleteError(null);
+              }}
               className="h-9 px-4 text-[13px] font-medium text-[#64748B] hover:bg-[#F1F5F9] rounded-[10px] cursor-pointer"
             >
               Cancel

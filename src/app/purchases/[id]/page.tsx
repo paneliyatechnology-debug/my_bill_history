@@ -14,7 +14,7 @@ import {
 } from "../components/invoice-barcode-qr";
 import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
 import { DynamicThemedInvoice } from "@/components/invoice/dynamic-themed-invoice";
-import { AlertTriangle, Check, X, Tag, MessageCircle, CreditCard } from "lucide-react";
+import { AlertTriangle, Check, X, Tag, MessageCircle, CreditCard, Pencil, Trash2 } from "lucide-react";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { formatDate } from "@/lib/date-utils";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
@@ -118,6 +118,31 @@ function PurchaseInvoiceDetailContent() {
 
   // Payment Recording Modal
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
+
+  // Delete Confirmation Modal
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const handleDeleteBill = async () => {
+    if (!invoice || isDeleting) return;
+    setIsDeleting(true);
+    setDeleteError(null);
+    try {
+      await apiClient.delete(`/purchases/invoices/${invoice.id}`);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("refresh-notifications"));
+      }
+      router.push("/purchases");
+    } catch (err: any) {
+      setDeleteError(
+        lang === "gu" && err?.messageGujarati
+          ? err.messageGujarati
+          : err?.message || "Failed to delete purchase bill."
+      );
+      setIsDeleting(false);
+    }
+  };
   const [payAmount, setPayAmount] = useState<number | "">("");
   const [payDate, setPayDate] = useState(new Date().toISOString().split("T")[0]);
   const [payMode, setPaymentMode] = useState("CASH");
@@ -476,6 +501,28 @@ function PurchaseInvoiceDetailContent() {
               </svg>
             </button>
 
+            {/* Edit Bill */}
+            <Link
+              href={`/purchases/invoices/${invoice.id}/edit`}
+              className="h-9 px-3 bg-white hover:bg-[#F8FAFC] hover:border-[#93C5FD] text-slate-700 hover:text-[#0F172A] border border-slate-200 rounded-xl text-[13px] font-medium shadow-2xs transition-colors inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <Pencil className="w-3.5 h-3.5 text-slate-600" />
+              <span>{lang === "gu" ? "સુધારો" : "Edit"}</span>
+            </Link>
+
+            {/* Delete Bill */}
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteError(null);
+                setIsDeleteModalOpen(true);
+              }}
+              className="h-9 px-3 bg-white hover:bg-rose-50 hover:border-rose-300 text-rose-600 border border-slate-200 rounded-xl text-[13px] font-medium shadow-2xs transition-colors inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+              <span>{lang === "gu" ? "કાઢી નાખો" : "Delete"}</span>
+            </button>
+
             {/* Record Payment (if unpaid) */}
             {canPay && !isPaid && (
               <button
@@ -710,6 +757,42 @@ function PurchaseInvoiceDetailContent() {
           lang={lang}
         />
       )}
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        title={lang === "gu" ? "ખરીદી બિલ કાઢી નાખો" : "Confirm Delete Purchase Bill"}
+        maxWidth="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-slate-600">
+            Are you sure you want to delete purchase bill &quot;{invoice?.vendorInvoiceNumber}&quot;? The stock received and accounting entries will also be rolled back.
+          </p>
+          {deleteError && (
+            <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-700 font-medium">
+              {deleteError}
+            </div>
+          )}
+          <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => setIsDeleteModalOpen(false)}
+              className="h-9 px-4 text-[13px] font-medium text-[#64748B] hover:bg-[#F1F5F9] rounded-[10px] cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteBill}
+              disabled={isDeleting}
+              className="h-9 px-4 text-[13px] font-medium text-white bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-50 rounded-[10px] cursor-pointer"
+            >
+              {isDeleting ? "Deleting..." : "Confirm Delete"}
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
