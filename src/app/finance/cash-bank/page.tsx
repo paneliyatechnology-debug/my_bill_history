@@ -231,6 +231,7 @@ function saveStoredBankMeta(
   companyId: string | undefined,
   accountId: string,
   meta: {
+    accountType?: string;
     bankAccountNo?: string;
     bankIfsc?: string;
     bankBranch?: string;
@@ -293,6 +294,7 @@ export default function CashAndBankPage() {
   const [isBankDetailsToggled, setIsBankDetailsToggled] = useState(true);
   const [bankForm, setBankForm] = useState({
     accountName: "",
+    accountType: "CURRENT",
     openingBalance: "",
     asOfDate: new Date().toISOString().split("T")[0],
     accountNumber: "",
@@ -1136,6 +1138,7 @@ export default function CashAndBankPage() {
 
       if (created?.id) {
         saveStoredBankMeta(tenantContext?.companyId, created.id, {
+          accountType: bankForm.accountType,
           accountHolderName: bankForm.accountHolderName.trim(),
           bankAccountNo: bankForm.accountNumber.trim(),
           bankIfsc: bankForm.ifscCode.trim().toUpperCase(),
@@ -1397,6 +1400,7 @@ export default function CashAndBankPage() {
             onClick={() => {
               setBankForm({
                 accountName: "",
+                accountType: "CURRENT",
                 openingBalance: "",
                 asOfDate: new Date().toISOString().split("T")[0],
                 accountNumber: "",
@@ -1500,6 +1504,7 @@ export default function CashAndBankPage() {
               onClick={() => {
                 setBankForm({
                   accountName: "",
+                  accountType: "CURRENT",
                   openingBalance: "",
                   asOfDate: new Date().toISOString().split("T")[0],
                   accountNumber: "",
@@ -1569,6 +1574,7 @@ export default function CashAndBankPage() {
                   onClick={() => {
                     setBankForm({
                       accountName: "",
+                      accountType: "CURRENT",
                       openingBalance: "",
                       asOfDate: new Date().toISOString().split("T")[0],
                       accountNumber: "",
@@ -2145,18 +2151,39 @@ export default function CashAndBankPage() {
             </div>
           )}
 
-          <div>
-            <label className="block text-[12px] font-medium text-slate-700 mb-1">
-              Account Name <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              placeholder="ex: Personal Account"
-              value={bankForm.accountName}
-              onChange={(e) => setBankForm({ ...bankForm, accountName: e.target.value })}
-              className="w-full px-3 py-2 text-[13px] border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#5850EC] bg-white text-slate-900 placeholder-slate-400 h-10"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[12px] font-medium text-slate-700 mb-1">
+                Account Name <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="ex: Personal Account"
+                value={bankForm.accountName}
+                onChange={(e) => setBankForm({ ...bankForm, accountName: e.target.value })}
+                className="w-full px-3 py-2 text-[13px] border border-slate-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[#5850EC] bg-white text-slate-900 placeholder-slate-400 h-10"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[12px] font-medium text-slate-700 mb-1">
+                Bank Account Type
+              </label>
+              <CustomSelect
+                value={bankForm.accountType}
+                onChange={(val: any) => setBankForm({ ...bankForm, accountType: val })}
+                options={[
+                  { value: "CURRENT", label: "Current Account" },
+                  { value: "SAVINGS", label: "Savings Account" },
+                  { value: "CC", label: "Cash Credit (CC)" },
+                  { value: "OD", label: "Overdraft (OD)" },
+                  { value: "LOAN", label: "Loan Account" },
+                  { value: "OTHER", label: "Other" },
+                ]}
+                triggerClassName="rounded-md border-slate-300 bg-white text-[13px] h-10"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

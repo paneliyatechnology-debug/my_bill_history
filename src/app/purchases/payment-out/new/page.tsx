@@ -164,6 +164,10 @@ function CreatePaymentOutForm() {
   const [bills, setBills] = useState<PendingPurchaseBill[]>([]);
   const [isLoadingBills, setIsLoadingBills] = useState(false);
   const [billSearchQuery, setBillSearchQuery] = useState("");
+  const [isDateRangeOpen, setIsDateRangeOpen] = useState(false);
+  const [filterStartDate, setFilterStartDate] = useState("");
+  const [filterEndDate, setFilterEndDate] = useState("");
+  const dateRangeRef = useRef<HTMLDivElement>(null);
   const initialAutoSettledRef = useRef(false);
 
   // Sync paramPartyId if it changes
@@ -172,6 +176,40 @@ function CreatePaymentOutForm() {
       setPartyId(paramPartyId);
     }
   }, [paramPartyId]);
+
+  useEffect(() => {
+    if (!isDateRangeOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (dateRangeRef.current && !dateRangeRef.current.contains(e.target as Node)) {
+        setIsDateRangeOpen(false);
+      }
+    };
+    window.addEventListener("mousedown", handleOutside);
+    return () => window.removeEventListener("mousedown", handleOutside);
+  }, [isDateRangeOpen]);
+
+  // Filter Cash vs Bank accounts based on selected Payment Mode
+  const paidFromAccounts = useMemo(() => {
+    const activeLedgers = ledgers.filter((l: any) => l.isActive !== false);
+    if (paymentMode === "CASH") {
+      const cash = activeLedgers.filter((l: any) => l.isCashLedger || /cash/i.test(l.name));
+      return cash.length > 0 ? cash : activeLedgers;
+    }
+    const banks = activeLedgers.filter(
+      (l: any) =>
+        l.isBankLedger ||
+        l.group?.name?.toLowerCase().includes("bank") ||
+        (/bank|upi/i.test(l.name) && !l.isCashLedger),
+    );
+    return banks.length > 0 ? banks : activeLedgers;
+  }, [ledgers, paymentMode]);
+
+  useEffect(() => {
+    if (paidFromAccounts.length === 0) return;
+    if (!paidFromAccounts.some((acc) => acc.id === paidFromAccountId)) {
+      setPaidFromAccountId(paidFromAccounts[0].id);
+    }
+  }, [paidFromAccounts, paidFromAccountId]);
 
   // Settings modal state
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -192,7 +230,10 @@ function CreatePaymentOutForm() {
       try {
         const [partiesRes, ledgersRes, nextNumRes] = await Promise.all([
           apiClient.get<any>("/masters/parties", { type: "SUPPLIER", limit: 100 }),
-          apiClient.get<any>("/accounting/accounts", { limit: 100 }).catch(() => ({ data: [] })),
+          apiClient
+            .get<any>("/accounting/ledgers", { nature: "ASSET", limit: 100 })
+            .catch(() => apiClient.get<any>("/accounting/accounts", { limit: 100 }))
+            .catch(() => ({ data: [] })),
           apiClient.get<any>("/purchases/payment-out", { limit: 1 }).catch(() => null),
         ]);
         if (cancelled) return;
@@ -225,13 +266,18 @@ function CreatePaymentOutForm() {
           setPartyId(paramPartyId);
         }
 
-        const rawLedgers = extractList<LedgerOption>(ledgersRes);
+        const rawLedgers = extractList<LedgerOption>(ledgersRes).filter(
+          (l: any) => l.isActive !== false,
+        );
         const cashBank = rawLedgers.filter(
-          (l) =>
+          (l: any) =>
             l.isCashLedger ||
             l.isBankLedger ||
+            l.group?.name?.toLowerCase().includes("bank") ||
+            l.group?.name?.toLowerCase().includes("cash") ||
             l.name.toLowerCase().includes("cash") ||
-            l.name.toLowerCase().includes("bank"),
+            l.name.toLowerCase().includes("bank") ||
+            l.name.toLowerCase().includes("upi"),
         );
         setLedgers(cashBank.length > 0 ? cashBank : rawLedgers);
         if (cashBank.length > 0) {
@@ -576,10 +622,52 @@ function CreatePaymentOutForm() {
   };
 
   const displayedBills = useMemo(() => {
-    if (!billSearchQuery.trim()) return bills;
     const q = billSearchQuery.toLowerCase().trim();
-    return bills.filter((b) => b.vendorInvoiceNumber.toLowerCase().includes(q));
-  }, [bills, billSearchQuery]);
+    const startTs = filterStartDate ? new Date(`${filterStartDate}T00:00:00`).getTime() : null;
+    const endTs = filterEndDate ? new Date(`${filterEndDate}T23:59:59`).getTime() : null;
+
+    return bills.filter((b) => {
+      if (q && !b.vendorInvoiceNumber.toLowerCase().includes(q)) return false;
+      if (startTs !== null || endTs !== null) {
+        const bTime = new Date(b.invoiceDate).getTime();
+        if (!Number.isNaN(bTime)) {
+          if (startTs !== null && bTime < startTs) return false;
+          if (endTs !== null && bTime > endTs) return false;
+        }
+      }
+      return true;
+    });
+  }, [bills, billSearchQuery, filterStartDate, filterEndDate]);
+
+  const applyDatePreset = (preset: "ALL" | "TODAY" | "LAST_7" | "LAST_30" | "THIS_MONTH") => {
+    const now = new Date();
+    const toYmd = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+    if (preset === "ALL") {
+      setFilterStartDate("");
+      setFilterEndDate("");
+    } else if (preset === "TODAY") {
+      const t = toYmd(now);
+      setFilterStartDate(t);
+      setFilterEndDate(t);
+    } else if (preset === "LAST_7") {
+      const s = new Date(now);
+      s.setDate(s.getDate() - 7);
+      setFilterStartDate(toYmd(s));
+      setFilterEndDate(toYmd(now));
+    } else if (preset === "LAST_30") {
+      const s = new Date(now);
+      s.setDate(s.getDate() - 30);
+      setFilterStartDate(toYmd(s));
+      setFilterEndDate(toYmd(now));
+    } else if (preset === "THIS_MONTH") {
+      const s = new Date(now.getFullYear(), now.getMonth(), 1);
+      setFilterStartDate(toYmd(s));
+      setFilterEndDate(toYmd(now));
+    }
+    setIsDateRangeOpen(false);
+  };
 
   const selectedInvoicesCount = useMemo(() => {
     return bills.filter((b) => b.isSelected).length;
@@ -949,7 +1037,7 @@ function CreatePaymentOutForm() {
               </div>
 
               {paymentMode === "CHEQUE" && (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-blue-100 bg-blue-50/40 p-3 animate-in fade-in duration-150">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-lg border border-blue-100 bg-blue-50/40 p-3 animate-in fade-in duration-150">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                       Cheque Number <span className="text-rose-500">*</span>
@@ -983,11 +1071,27 @@ function CreatePaymentOutForm() {
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-800 focus:border-[#1677E8] focus:outline-none h-9"
                     />
                   </div>
+                  {paidFromAccounts.length > 0 && (
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Pay From Bank
+                      </label>
+                      <CustomSelect
+                        value={paidFromAccountId}
+                        onChange={(val: any) => setPaidFromAccountId(val)}
+                        options={paidFromAccounts.map((acc) => ({
+                          value: acc.id,
+                          label: acc.name,
+                        }))}
+                        triggerClassName="rounded-lg border-slate-200 bg-white h-9"
+                      />
+                    </div>
+                  )}
                 </div>
               )}
 
               {paymentMode === "BANK_TRANSFER" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-indigo-100 bg-indigo-50/40 p-3 animate-in fade-in duration-150">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-indigo-100 bg-indigo-50/40 p-3 animate-in fade-in duration-150">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                       Transfer Mode
@@ -1016,11 +1120,27 @@ function CreatePaymentOutForm() {
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-800 focus:border-[#1677E8] focus:outline-none h-9"
                     />
                   </div>
+                  {paidFromAccounts.length > 0 && (
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Pay From Bank
+                      </label>
+                      <CustomSelect
+                        value={paidFromAccountId}
+                        onChange={(val: any) => setPaidFromAccountId(val)}
+                        options={paidFromAccounts.map((acc) => ({
+                          value: acc.id,
+                          label: acc.name,
+                        }))}
+                        triggerClassName="rounded-lg border-slate-200 bg-white h-9"
+                      />
+                    </div>
+                  )}
                 </div>
               )}
 
               {paymentMode === "UPI" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-emerald-100 bg-emerald-50/40 p-3 animate-in fade-in duration-150">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-emerald-100 bg-emerald-50/40 p-3 animate-in fade-in duration-150">
                   <div>
                     <label className="block text-[11px] font-semibold text-slate-700 mb-1">
                       UPI Transaction / Ref ID
@@ -1045,6 +1165,22 @@ function CreatePaymentOutForm() {
                       className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-[13px] text-slate-800 focus:border-[#1677E8] focus:outline-none h-9"
                     />
                   </div>
+                  {paidFromAccounts.length > 0 && (
+                    <div>
+                      <label className="block text-[11px] font-semibold text-slate-700 mb-1">
+                        Pay From Bank
+                      </label>
+                      <CustomSelect
+                        value={paidFromAccountId}
+                        onChange={(val: any) => setPaidFromAccountId(val)}
+                        options={paidFromAccounts.map((acc) => ({
+                          value: acc.id,
+                          label: acc.name,
+                        }))}
+                        triggerClassName="rounded-lg border-slate-200 bg-white h-9"
+                      />
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1120,13 +1256,101 @@ function CreatePaymentOutForm() {
                       <Search className="w-3.5 h-3.5 absolute left-2.5 top-3 text-slate-400 pointer-events-none" />
                     </div>
 
-                    <button
-                      type="button"
-                      className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1 text-[13px] font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-                    >
-                      <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Select Date Range</span>
-                    </button>
+                    <div className="relative" ref={dateRangeRef}>
+                      <button
+                        type="button"
+                        onClick={() => setIsDateRangeOpen((prev) => !prev)}
+                        className={`flex items-center gap-1.5 rounded-lg border px-3 py-1 h-10 text-[13px] font-medium transition-colors cursor-pointer ${
+                          filterStartDate || filterEndDate
+                            ? "border-[#1677E8] bg-blue-50 text-[#1677E8]"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <Calendar className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          {filterStartDate || filterEndDate
+                            ? `${filterStartDate ? formatDate(filterStartDate) : "..."} - ${filterEndDate ? formatDate(filterEndDate) : "..."}`
+                            : "Select Date Range"}
+                        </span>
+                        {(filterStartDate || filterEndDate) && (
+                          <span
+                            role="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setFilterStartDate("");
+                              setFilterEndDate("");
+                            }}
+                            className="ml-1 rounded-full p-0.5 hover:bg-blue-100"
+                            title="Clear date filter"
+                          >
+                            <X className="w-3 h-3" />
+                          </span>
+                        )}
+                      </button>
+
+                      {isDateRangeOpen && (
+                        <div className="absolute right-0 mt-1.5 w-72 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xl z-50 space-y-3">
+                          <div className="flex flex-wrap gap-1.5">
+                            {[
+                              { key: "ALL", label: "All" },
+                              { key: "TODAY", label: "Today" },
+                              { key: "LAST_7", label: "Last 7d" },
+                              { key: "LAST_30", label: "Last 30d" },
+                              { key: "THIS_MONTH", label: "This Month" },
+                            ].map((p) => (
+                              <button
+                                key={p.key}
+                                type="button"
+                                onClick={() => applyDatePreset(p.key as any)}
+                                className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-100 hover:bg-blue-50 hover:text-[#1677E8] text-slate-700 transition-colors cursor-pointer"
+                              >
+                                {p.label}
+                              </button>
+                            ))}
+                          </div>
+                          <div className="space-y-2 pt-2 border-t border-slate-100">
+                            <div>
+                              <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                                From Date
+                              </label>
+                              <CustomDatePicker
+                                value={filterStartDate}
+                                onChange={(val) => setFilterStartDate(val)}
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-medium text-slate-500 mb-1">
+                                To Date
+                              </label>
+                              <CustomDatePicker
+                                value={filterEndDate}
+                                onChange={(val) => setFilterEndDate(val)}
+                              />
+                            </div>
+                          </div>
+                          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFilterStartDate("");
+                                setFilterEndDate("");
+                                setIsDateRangeOpen(false);
+                              }}
+                              className="px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100 rounded-md cursor-pointer"
+                            >
+                              Clear
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setIsDateRangeOpen(false)}
+                              className="px-3 py-1 text-xs font-semibold text-white bg-[#1677E8] hover:bg-[#1268D3] rounded-md cursor-pointer"
+                            >
+                              Apply
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
 

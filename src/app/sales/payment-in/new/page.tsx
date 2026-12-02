@@ -412,12 +412,13 @@ function CreatePaymentInForm() {
 
   // Appropriate deposit account handling based on Cash vs Bank
   const depositAccounts = useMemo(() => {
+    const activeLedgers = ledgers.filter((ledger: any) => ledger.isActive !== false);
     if (paymentMode === "CASH") {
-      const cash = ledgers.filter((ledger) => ledger.isCashLedger || /cash/i.test(ledger.name));
-      return cash.length > 0 ? cash : ledgers;
+      const cash = activeLedgers.filter((ledger) => ledger.isCashLedger || /cash/i.test(ledger.name));
+      return cash.length > 0 ? cash : activeLedgers;
     }
-    const banks = ledgers.filter((ledger) => ledger.isBankLedger || /bank/i.test(ledger.name));
-    return banks.length > 0 ? banks : ledgers;
+    const banks = activeLedgers.filter((ledger) => ledger.isBankLedger || /bank|upi/i.test(ledger.name));
+    return banks.length > 0 ? banks : activeLedgers;
   }, [ledgers, paymentMode]);
 
   useEffect(() => {

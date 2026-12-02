@@ -458,8 +458,10 @@ function NewPurchaseInvoiceContent() {
       const itemList = extractList<ItemOption>(itemsRes);
       const whList = extractList<WarehouseOption>(whRes);
       const ledgerRows = extractList<any>(ledgersRes);
-      const cashBank = ledgerRows.filter((acc: any) =>
-        /cash|bank/i.test(acc.name || "")
+      const cashBank = ledgerRows.filter(
+        (acc: any) =>
+          acc.isActive !== false &&
+          (acc.isCashLedger || acc.isBankLedger || /cash|bank|upi/i.test(acc.name || ""))
       );
       const unitList = extractList<any>(unitsRes);
       const catList = extractList<CategoryOption>(catsRes);
