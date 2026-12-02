@@ -263,7 +263,17 @@ export default function PurchaseReturnsPage() {
     result.sort((a, b) => {
       const dateA = new Date(a.returnDate).getTime() || 0;
       const dateB = new Date(b.returnDate).getTime() || 0;
-      return sortOrder === "desc" ? dateB - dateA : dateA - dateB;
+      if (dateB !== dateA) {
+        return sortOrder === "desc" ? dateB - dateA : dateA - dateB;
+      }
+      const createdA = new Date(a.raw?.createdAt || a.returnDate).getTime() || 0;
+      const createdB = new Date(b.raw?.createdAt || b.returnDate).getTime() || 0;
+      if (createdB !== createdA) {
+        return sortOrder === "desc" ? createdB - createdA : createdA - createdB;
+      }
+      const numA = parseInt(String(a.returnNumber).replace(/\D+/g, ""), 10) || 0;
+      const numB = parseInt(String(b.returnNumber).replace(/\D+/g, ""), 10) || 0;
+      return sortOrder === "desc" ? numB - numA : numA - numB;
     });
     return result;
   }, [rows, searchQuery, sortOrder]);

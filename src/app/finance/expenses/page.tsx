@@ -380,7 +380,10 @@ export default function ExpensesPage() {
         if (sortField === "date") {
           const dateA = new Date(a.voucherDate).getTime() || 0;
           const dateB = new Date(b.voucherDate).getTime() || 0;
-          return sortAsc ? dateA - dateB : dateB - dateA;
+          if (dateA !== dateB) return sortAsc ? dateA - dateB : dateB - dateA;
+          const cA = new Date((a as any).createdAt || a.voucherDate).getTime() || 0;
+          const cB = new Date((b as any).createdAt || b.voucherDate).getTime() || 0;
+          return sortAsc ? cA - cB : cB - cA;
         } else {
           const amtA = Number(a.totalAmount) || 0;
           const amtB = Number(b.totalAmount) || 0;

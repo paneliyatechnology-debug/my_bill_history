@@ -283,9 +283,12 @@ export default function PurchaseOrdersListPage() {
       })
       .sort((a, b) => {
         if (sortField === "orderDate") {
-          const tA = new Date(a.orderDate).getTime();
-          const tB = new Date(b.orderDate).getTime();
-          return sortOrder === "asc" ? tA - tB : tB - tA;
+          const tA = new Date(a.orderDate).getTime() || 0;
+          const tB = new Date(b.orderDate).getTime() || 0;
+          if (tA !== tB) return sortOrder === "asc" ? tA - tB : tB - tA;
+          const cA = new Date((a as any).createdAt || a.orderDate).getTime() || 0;
+          const cB = new Date((b as any).createdAt || b.orderDate).getTime() || 0;
+          return sortOrder === "asc" ? cA - cB : cB - cA;
         }
         if (sortField === "orderNumber") {
           const nA = Number(a.orderNumber) || 0;
