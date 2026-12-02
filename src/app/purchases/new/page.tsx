@@ -367,6 +367,13 @@ function NewPurchaseInvoiceContent() {
   const [vehicleNo, setVehicleNo] = useState("");
   const [mrnNumber, setMrnNumber] = useState("");
   const [tdsSection, setTdsSection] = useState<string>("");
+  const [otherChargeName, setOtherChargeName] = useState<string>("");
+  const [otherChargeAmount, setOtherChargeAmount] = useState<number | "">("");
+  const [chequeNumber, setChequeNumber] = useState<string>("");
+  const [chequeDate, setChequeDate] = useState<string>(() => new Date().toISOString().split("T")[0]);
+  const [chequeBankName, setChequeBankName] = useState<string>("");
+  const [bankTransferType, setBankTransferType] = useState<string>("NEFT");
+  const [upiVpa, setUpiVpa] = useState<string>("");
   const [ewayBillNo, setEwayBillNo] = useState("");
   const [dispatchDate, setDispatchDate] = useState("");
   const [notes, setNotes] = useState("");
@@ -756,21 +763,23 @@ function NewPurchaseInvoiceContent() {
       }
     }
 
-    // Additional freight charges calculation (uses principal/highest item GST rate, Tally style)
+    // Additional freight & other charges calculation (uses principal/highest item GST rate, Tally style)
     const freightVal = Number(additionalChargeAmount) || 0;
+    const otherChargeVal = Number(otherChargeAmount) || 0;
+    const totalChargesVal = freightVal + otherChargeVal;
     const freightGstPct = rows.reduce((max, r) => Math.max(max, Number(r.taxRate) || 0), 0);
-    const freightTax = (freightVal * freightGstPct) / 100;
-    if (freightTax > 0) {
+    const chargesTax = (totalChargesVal * freightGstPct) / 100;
+    if (chargesTax > 0) {
       if (isInterState) {
-        totalIgst += freightTax;
+        totalIgst += chargesTax;
       } else {
-        totalCgst += freightTax / 2;
-        totalSgst += freightTax / 2;
+        totalCgst += chargesTax / 2;
+        totalSgst += chargesTax / 2;
       }
     }
     const itemsTaxable = totalTaxable;
     const totalTax = totalCgst + totalSgst + totalIgst;
-    const rawGrandTotal = itemsTaxable + totalTax + freightVal;
+    const rawGrandTotal = itemsTaxable + totalTax + totalChargesVal;
     const roundedGrandTotal = autoRoundOff ? Math.round(rawGrandTotal) : Math.round(rawGrandTotal * 100) / 100;
     const roundOff = autoRoundOff ? roundedGrandTotal - rawGrandTotal : 0;
 
@@ -784,6 +793,7 @@ function NewPurchaseInvoiceContent() {
       totalTax,
       totalQuantity,
       additionalChargeAmount: freightVal,
+      otherChargeAmount: otherChargeVal,
       roundOff,
       grandTotal: roundedGrandTotal,
     };
@@ -792,6 +802,7 @@ function NewPurchaseInvoiceContent() {
     isInterState,
     showAdditionalCharges,
     additionalChargeAmount,
+    otherChargeAmount,
     additionalChargeGstRate,
     showOverallDiscount,
     overallDiscountAmount,
@@ -1749,17 +1760,18 @@ function NewPurchaseInvoiceContent() {
 
     try {
       const freightVal = Number(additionalChargeAmount) || 0;
+      const otherChargeVal = Number(otherChargeAmount) || 0;
       const freightGstPct = validRows.reduce((max, r) => Math.max(max, Number(r.taxRate) || 0), 0);
-      const tdsRateMap: Record<string, number> = {
-        "194C_1": 1,
-        "194C_2": 2,
-        "194H": 5,
-        "194J": 10,
-        "194Q": 0.1,
-      };
-      const tdsRate = tdsSection ? (tdsRateMap[tdsSection] || 0) : 0;
-      const itemsGross = validRows.reduce((s, r) => s + Number(r.quantity || 0) * Number(r.unitPrice || 0), 0);
-      const tdsAmount = tdsRate > 0 ? Math.round(((itemsGross + freightVal) * tdsRate) / 100 * 100) / 100 : 0;
+      const allAdditionalCharges = [
+        ...(freightVal > 0 ? [{ name: "Freight", amount: freightVal, taxRate: freightGstPct }] : []),
+        ...(otherChargeVal > 0
+          ? [{ name: otherChargeName.trim() || "Other Charges", amount: otherChargeVal, taxRate: freightGstPct }]
+          : []),
+      ];
+      const resolvedPayReference =
+        paymentMode === "CHEQUE"
+          ? chequeNumber.trim() || payReference || undefined
+          : payReference.trim() || undefined;
       const payload = {
         partyId,
         vendorInvoiceNumber: finalBillNumber,
@@ -1772,8 +1784,8 @@ function NewPurchaseInvoiceContent() {
         paymentMode,
         paidFromAccountId: payAccountId || undefined,
         paymentDate: formatIsoDate(paymentDate) || formatIsoDate(invoiceDate) || new Date().toISOString(),
-        paymentReference: payReference || undefined,
-        additionalCharges: freightVal > 0 ? [{ name: "Freight", amount: freightVal, taxRate: freightGstPct }] : [],
+        paymentReference: resolvedPayReference,
+        additionalCharges: allAdditionalCharges,
         freightAmount: freightVal > 0 ? freightVal : 0,
         freightTaxRate: freightVal > 0 ? freightGstPct : 0,
         vehicleNumber: vehicleNo || undefined,
@@ -1784,12 +1796,12 @@ function NewPurchaseInvoiceContent() {
           freight: freightVal,
           freightAmount: freightVal,
           freightTaxRate: freightVal > 0 ? freightGstPct : 0,
+          ...(otherChargeVal > 0 ? { otherChargeName: otherChargeName.trim() || "Other Charges", otherChargeAmount: otherChargeVal } : {}),
           ...(vehicleNo ? { vehicleNo } : {}),
           ...(transportMode ? { transportMode } : {}),
           ...(ewayBillNo ? { ewayBillNo } : {}),
           ...(dispatchDate ? { dispatchDate } : {}),
           ...(mrnNumber.trim() ? { mrnNumber: mrnNumber.trim() } : {}),
-          ...(tdsSection ? { tdsSection, tdsRate, tdsAmount } : {}),
         },
         items: (() => {
           const preOverallItems = validRows.map((r) => {
@@ -3301,20 +3313,38 @@ function NewPurchaseInvoiceContent() {
                         </div>
                         <div>
                           <label className="text-[11px] font-semibold text-slate-600 mb-1 block">
-                            TDS Section
+                            Other Charges
                           </label>
-                          <select
-                            value={tdsSection}
-                            onChange={(e) => setTdsSection(e.target.value)}
-                            className="w-full h-9 px-2 text-xs bg-white border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:border-[#1677E8]"
-                          >
-                            <option value="">No TDS</option>
-                            <option value="194C_1">194C - Contractor Ind/HUF (1%)</option>
-                            <option value="194C_2">194C - Contractor Co/Firm (2%)</option>
-                            <option value="194H">194H - Commission (5%)</option>
-                            <option value="194J">194J - Professional Fees (10%)</option>
-                            <option value="194Q">194Q - Purchase of Goods (0.1%)</option>
-                          </select>
+                          <input
+                            type="text"
+                            value={otherChargeName}
+                            onChange={(e) => setOtherChargeName(e.target.value)}
+                            placeholder="e.g. Packing / Loading"
+                            className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-xl text-slate-800 focus:border-[#1677E8] focus:outline-none shadow-2xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[11px] font-semibold text-slate-600 mb-1 block">
+                            Other Charge Amount
+                          </label>
+                          <div className="relative">
+                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-500 text-xs font-semibold pointer-events-none">
+                              ₹
+                            </span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="any"
+                              value={otherChargeAmount === 0 || otherChargeAmount === "" ? "" : otherChargeAmount}
+                              onChange={(e) =>
+                                setOtherChargeAmount(
+                                  e.target.value === "" ? "" : Math.max(0, Number(e.target.value) || 0)
+                                )
+                              }
+                              placeholder="0.00"
+                              className="w-full h-9 pl-6 pr-2 text-xs text-right tabular-nums font-semibold bg-white border border-slate-200 rounded-xl text-slate-800 focus:border-[#1677E8] focus:outline-none shadow-2xs"
+                            />
+                          </div>
                         </div>
                       </div>
                     )}
@@ -3400,6 +3430,24 @@ function NewPurchaseInvoiceContent() {
                         </div>
                       )}
 
+                      {totals.additionalChargeAmount > 0 && (
+                        <div className="flex items-center justify-between text-slate-600">
+                          <span>Freight</span>
+                          <span className="font-semibold tabular-nums text-slate-800">
+                            {formatInr(totals.additionalChargeAmount)}
+                          </span>
+                        </div>
+                      )}
+
+                      {totals.otherChargeAmount > 0 && (
+                        <div className="flex items-center justify-between text-slate-600">
+                          <span>{otherChargeName.trim() || "Other Charges"}</span>
+                          <span className="font-semibold tabular-nums text-slate-800">
+                            {formatInr(totals.otherChargeAmount)}
+                          </span>
+                        </div>
+                      )}
+
                       {!isInterState ? (
                         <>
                           {totals.totalCgst > 0 && (
@@ -3428,15 +3476,6 @@ function NewPurchaseInvoiceContent() {
                             </span>
                           </div>
                         )
-                      )}
-
-                      {totals.additionalChargeAmount > 0 && (
-                        <div className="flex items-center justify-between text-slate-600">
-                          <span>Freight</span>
-                          <span className="font-semibold tabular-nums text-slate-800">
-                            {formatInr(totals.additionalChargeAmount)}
-                          </span>
-                        </div>
                       )}
 
                       {totals.roundOff !== 0 && (
@@ -3544,22 +3583,145 @@ function NewPurchaseInvoiceContent() {
                       />
                     </div>
 
-                    {effectivePaidAmount > 0 && cashBankAccounts.length > 0 && (
-                      <div>
-                        <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
-                          Paid From Account
-                        </label>
-                        <CustomSelect
-                          value={payAccountId || cashBankAccounts[0]?.id}
-                          onChange={(val: any) => setPayAccountId(val)}
-                          options={cashBankAccounts.map((acc: any) => ({
-                            value: acc.id,
-                            label: acc.name,
-                          }))}
-                          triggerClassName="rounded-xl border-slate-200"
-                        />
-                      </div>
-                    )}
+                    {(() => {
+                      const activeCashBank = cashBankAccounts.filter((a: any) => a.isActive !== false);
+                      const modeAccounts =
+                        paymentMode === "CASH"
+                          ? activeCashBank.filter((a: any) => a.isCashLedger || /cash/i.test(a.name || ""))
+                          : activeCashBank.filter(
+                              (a: any) =>
+                                a.isBankLedger ||
+                                (/bank|upi/i.test(a.name || "") && !a.isCashLedger)
+                            );
+                      const availableAccounts = modeAccounts.length > 0 ? modeAccounts : activeCashBank;
+                      const showBankPicker =
+                        availableAccounts.length > 0 &&
+                        (paymentMode !== "CASH" || effectivePaidAmount > 0);
+                      return (
+                        <>
+                          {paymentMode === "CHEQUE" && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-blue-100 bg-blue-50/40 p-3">
+                              <div>
+                                <label className="text-[11px] font-semibold text-slate-700 mb-1 block">
+                                  Cheque Number
+                                </label>
+                                <input
+                                  type="text"
+                                  value={chequeNumber}
+                                  onChange={(e) => setChequeNumber(e.target.value)}
+                                  placeholder="e.g. 123456"
+                                  className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:border-[#1677E8] focus:outline-none"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[11px] font-semibold text-slate-700 mb-1 block">
+                                  Cheque Date
+                                </label>
+                                <CustomDatePicker
+                                  value={chequeDate}
+                                  onChange={(val) => setChequeDate(val)}
+                                />
+                              </div>
+                              <div className="sm:col-span-2">
+                                <label className="text-[11px] font-semibold text-slate-700 mb-1 block">
+                                  Bank Name
+                                </label>
+                                <input
+                                  type="text"
+                                  value={chequeBankName}
+                                  onChange={(e) => setChequeBankName(e.target.value)}
+                                  placeholder="e.g. HDFC / SBI"
+                                  className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:border-[#1677E8] focus:outline-none"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {paymentMode === "BANK_TRANSFER" && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-indigo-100 bg-indigo-50/40 p-3">
+                              <div>
+                                <label className="text-[11px] font-semibold text-slate-700 mb-1 block">
+                                  Transfer Mode
+                                </label>
+                                <CustomSelect
+                                  value={bankTransferType}
+                                  onChange={(val: any) => setBankTransferType(val)}
+                                  options={[
+                                    { value: "NEFT", label: "NEFT" },
+                                    { value: "RTGS", label: "RTGS" },
+                                    { value: "IMPS", label: "IMPS" },
+                                    { value: "OTHER", label: "Other Bank Transfer" },
+                                  ]}
+                                  triggerClassName="rounded-lg border-slate-200 bg-white h-9"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[11px] font-semibold text-slate-700 mb-1 block">
+                                  UTR / Ref No.
+                                </label>
+                                <input
+                                  type="text"
+                                  value={payReference}
+                                  onChange={(e) => setPayReference(e.target.value)}
+                                  placeholder="e.g. UTR1234567890"
+                                  className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:border-[#1677E8] focus:outline-none"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {paymentMode === "UPI" && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 rounded-xl border border-emerald-100 bg-emerald-50/40 p-3">
+                              <div>
+                                <label className="text-[11px] font-semibold text-slate-700 mb-1 block">
+                                  UPI Transaction / Ref ID
+                                </label>
+                                <input
+                                  type="text"
+                                  value={payReference}
+                                  onChange={(e) => setPayReference(e.target.value)}
+                                  placeholder="e.g. 432198765432"
+                                  className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:border-[#1677E8] focus:outline-none"
+                                />
+                              </div>
+                              <div>
+                                <label className="text-[11px] font-semibold text-slate-700 mb-1 block">
+                                  Payee UPI ID (VPA)
+                                </label>
+                                <input
+                                  type="text"
+                                  value={upiVpa}
+                                  onChange={(e) => setUpiVpa(e.target.value)}
+                                  placeholder="e.g. vendor@okicici"
+                                  className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 focus:border-[#1677E8] focus:outline-none"
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {showBankPicker && (
+                            <div>
+                              <label className="text-xs font-semibold text-slate-700 mb-1.5 block">
+                                {paymentMode === "CASH" ? "Paid From Account" : "Pay From Bank"}
+                              </label>
+                              <CustomSelect
+                                value={
+                                  availableAccounts.some((a: any) => a.id === payAccountId)
+                                    ? payAccountId
+                                    : availableAccounts[0]?.id
+                                }
+                                onChange={(val: any) => setPayAccountId(val)}
+                                options={availableAccounts.map((acc: any) => ({
+                                  value: acc.id,
+                                  label: acc.name,
+                                }))}
+                                triggerClassName="rounded-xl border-slate-200"
+                              />
+                            </div>
+                          )}
+                        </>
+                      );
+                    })()}
 
                     <div className="py-2.5 px-3 rounded-xl bg-blue-50/70 border border-blue-200/80 text-[#1677E8] flex items-center justify-center gap-1.5 text-xs font-bold shadow-2xs">
                       <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>

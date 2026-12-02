@@ -30,7 +30,7 @@ import {
   QuickSettingsConfig,
   DEFAULT_PURCHASE_QUICK_SETTINGS,
 } from "../../../../components/invoice/quick-settings-modal";
-import { Check, Printer } from "lucide-react";
+import { Check, Printer, AlertCircle, X } from "lucide-react";
 
 const COMMON_BANKS = [
   "State Bank of India",
@@ -133,6 +133,7 @@ export default function CreatePurchaseReturnPage() {
   // Return details
   const [returnNumber, setReturnNumber] = useState<string>("1");
   const [placeOfSupply, setPlaceOfSupply] = useState<string>("");
+  const [selectedInvoiceInterState, setSelectedInvoiceInterState] = useState<boolean | null>(null);
   const [returnDate, setReturnDate] = useState<string>(() => {
     const today = new Date();
     return today.toISOString().split("T")[0];
@@ -334,12 +335,16 @@ export default function CreatePurchaseReturnPage() {
       })
       .catch(() => { });
 
-    // Preload recent purchase invoices for instant linking and auto-fill
+    // Preload recent purchase invoices available for return
     setIsLoadingInvoices(true);
     apiClient
-      .get("/purchases/invoices", { limit: 100 })
+      .get("/purchases/invoices", { limit: 100, availableForReturnOnly: true })
       .then((res: any) => {
-        const list = extractList<any>(res);
+        const list = extractList<any>(res).filter(
+          (inv: any) =>
+            !inv.isFullyReturned &&
+            (inv.totalRemainingQty === undefined || inv.totalRemainingQty > 0.0001),
+        );
         setInvoices(list);
       })
       .catch(() => { })
@@ -682,6 +687,18 @@ export default function CreatePurchaseReturnPage() {
         if (full && Array.isArray(full.items) && full.items.length > 0) {
           fullItems = full.items;
         }
+        if (full?.placeOfSupply) {
+          setPlaceOfSupply(full.placeOfSupply);
+        }
+        const hasIgst = Number(full?.igstAmount ?? inv?.igstAmount ?? 0) > 0;
+        const hasCgstSgst =
+          Number(full?.cgstAmount ?? inv?.cgstAmount ?? 0) > 0 ||
+          Number(full?.sgstAmount ?? inv?.sgstAmount ?? 0) > 0;
+        if (hasIgst || hasCgstSgst) {
+          setSelectedInvoiceInterState(hasIgst);
+        } else {
+          setSelectedInvoiceInterState(null);
+        }
       } catch (e) {
         console.warn("Falling back to invoice items from list", e);
       }
@@ -695,6 +712,16 @@ export default function CreatePurchaseReturnPage() {
           const rem = pi.remainingQuantity !== undefined ? Number(pi.remainingQuantity) : Number(pi.quantity || 1);
           return rem > 0.0001;
         });
+        if (eligibleItems.length === 0) {
+          const msg = `Bill #${billNum} has already been fully returned.`;
+          setErrorMessage(msg);
+          showToast(msg);
+          setSelectedInvoiceId("");
+          setInvoiceSearchQuery("");
+          setItems([]);
+          return;
+        }
+        setErrorMessage(null);
         const newLines: ReturnItemLine[] = eligibleItems.map((pi: any, idx: number) => {
           const qty = Number(pi.remainingQuantity !== undefined ? pi.remainingQuantity : pi.quantity || 1);
           const price = Number(pi.unitPrice || 0);
@@ -888,6 +915,18 @@ export default function CreatePurchaseReturnPage() {
     amountReceived,
   ]);
 
+  const companyStateCode = String(currentCompany?.stateCode || "24").trim();
+  const rawTargetState = String(
+    placeOfSupply ||
+      (selectedParty ? resolvePartyStateCode(selectedParty, companyStateCode) : companyStateCode)
+  ).trim();
+  const targetStateMatch = rawTargetState.match(/(\d{2})/);
+  const targetStateCode = targetStateMatch ? targetStateMatch[1] : rawTargetState;
+  const isInterStateReturn =
+    selectedInvoiceInterState !== null
+      ? selectedInvoiceInterState
+      : targetStateCode !== companyStateCode;
+
   // When "Mark as fully paid" is toggled
   const handleToggleFullyPaid = (checked: boolean) => {
     setIsFullyPaid(checked);
@@ -974,8 +1013,29 @@ export default function CreatePurchaseReturnPage() {
 
     const validItems = items.filter((itm) => itm.name.trim() !== "");
     if (validItems.length === 0) {
-      setErrorMessage("Please enter at least one item name and quantity.");
+      const msg = "Please enter at least one item name and quantity.";
+      setErrorMessage(msg);
+      showToast(msg);
       return;
+    }
+
+    for (const itm of validItems) {
+      if (Number(itm.quantity) <= 0) {
+        const msg = `Quantity for "${itm.name}" must be greater than zero.`;
+        setErrorMessage(msg);
+        showToast(msg);
+        return;
+      }
+      if (
+        selectedInvoiceId &&
+        itm.originalQuantity !== undefined &&
+        Number(itm.quantity) > Number(itm.originalQuantity) + 0.0001
+      ) {
+        const msg = `Return quantity (${itm.quantity}) for "${itm.name}" exceeds remaining returnable quantity (${itm.originalQuantity}).`;
+        setErrorMessage(msg);
+        showToast(msg);
+        return;
+      }
     }
 
     setIsSubmitting(true);
@@ -1065,7 +1125,12 @@ export default function CreatePurchaseReturnPage() {
         router.push(exitUrl);
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || `Failed to save ${voucherLabel}`);
+      const msg = err?.messageGujarati || err?.message || `Failed to save ${voucherLabel}`;
+      setErrorMessage(msg);
+      showToast(msg);
+      if (typeof window !== "undefined") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -1079,6 +1144,24 @@ export default function CreatePurchaseReturnPage() {
           <div className="fixed top-4 right-4 z-50 rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white shadow-2xl animate-fade-in flex items-center gap-2">
             <Check className="w-4 h-4 text-emerald-400" />
             <span>{toastMessage}</span>
+          </div>
+        )}
+
+        {/* Validation / API Error Banner */}
+        {errorMessage && (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700 flex items-center justify-between gap-3 shadow-xs">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setErrorMessage(null)}
+              className="text-rose-500 hover:text-rose-700 cursor-pointer shrink-0"
+              aria-label="Dismiss error"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
         )}
 
@@ -1139,9 +1222,9 @@ export default function CreatePurchaseReturnPage() {
                         ? getStateDisplayName(currentCompany.stateCode)
                         : "—",
                   taxableAmount: calculations.totalTaxable,
-                  cgstAmount: calculations.totalTax > 0 ? Number((calculations.totalTax / 2).toFixed(2)) : 0,
-                  sgstAmount: calculations.totalTax > 0 ? Number((calculations.totalTax / 2).toFixed(2)) : 0,
-                  igstAmount: 0,
+                  cgstAmount: !isInterStateReturn && calculations.totalTax > 0 ? Number((calculations.totalTax / 2).toFixed(2)) : 0,
+                  sgstAmount: !isInterStateReturn && calculations.totalTax > 0 ? Number((calculations.totalTax / 2).toFixed(2)) : 0,
+                  igstAmount: isInterStateReturn && calculations.totalTax > 0 ? Number(calculations.totalTax.toFixed(2)) : 0,
                   roundOff: calculations.roundOffDiff,
                   grandTotal: calculations.finalTotal,
                   paidAmount: isFullyPaid ? calculations.finalTotal : Number(amountReceived) || 0,
@@ -1294,14 +1377,36 @@ export default function CreatePurchaseReturnPage() {
                   onChange: (val) => {
                     const inv = invoices.find((i) => i.id === val);
                     if (inv) handleSelectInvoice(inv);
-                    else setSelectedInvoiceId(val);
+                    else {
+                      setSelectedInvoiceId(val);
+                      setSelectedInvoiceInterState(null);
+                    }
                   },
                   options: [
                     { label: "Direct Return (No Ref)", value: "" },
-                    ...invoices.map((inv) => ({
-                      label: `${inv.vendorInvoiceNumber || inv.invoiceNumber || inv.id.slice(0, 8)} (${formatDate(inv.invoiceDate || inv.createdAt)})`,
-                      value: inv.id,
-                    })),
+                    ...invoices.map((inv) => {
+                      const billNo =
+                        inv.vendorInvoiceNumber || inv.invoiceNumber || inv.id.slice(0, 8);
+                      const dateStr = formatDate(inv.invoiceDate || inv.createdAt);
+                      const itemNames = Array.isArray(inv.items)
+                        ? inv.items
+                            .map((it: any) => it.name || it.item?.name)
+                            .filter(Boolean)
+                        : [];
+                      const itemsSummary =
+                        itemNames.length > 0
+                          ? itemNames.length > 1
+                            ? ` • ${itemNames[0]} +${itemNames.length - 1} more`
+                            : ` • ${itemNames[0]}`
+                          : "";
+                      const amtStr = inv.grandTotal
+                        ? ` • ₹${Number(inv.grandTotal).toLocaleString("en-IN")}`
+                        : "";
+                      return {
+                        label: `${billNo} (${dateStr})${itemsSummary}${amtStr}`,
+                        value: inv.id,
+                      };
+                    }),
                   ],
                 },
                 {
@@ -1309,7 +1414,10 @@ export default function CreatePurchaseReturnPage() {
                   label: "Place of Supply",
                   type: "combobox",
                   value: placeOfSupply,
-                  onChange: (val: string) => setPlaceOfSupply(val),
+                  onChange: (val: string) => {
+                    setPlaceOfSupply(val);
+                    setSelectedInvoiceInterState(null);
+                  },
                   placeholder: "Select State...",
                   options: Object.entries(INDIAN_STATES).map(([code, st]) => ({
                     value: code,
@@ -1496,8 +1604,9 @@ export default function CreatePurchaseReturnPage() {
                         ]
                       : []
                   }
-                  cgst={calculations.totalTax > 0 ? Number((calculations.totalTax / 2).toFixed(2)) : undefined}
-                  sgst={calculations.totalTax > 0 ? Number((calculations.totalTax / 2).toFixed(2)) : undefined}
+                  cgst={!isInterStateReturn && calculations.totalTax > 0 ? Number((calculations.totalTax / 2).toFixed(2)) : undefined}
+                  sgst={!isInterStateReturn && calculations.totalTax > 0 ? Number((calculations.totalTax / 2).toFixed(2)) : undefined}
+                  igst={isInterStateReturn && calculations.totalTax > 0 ? Number(calculations.totalTax.toFixed(2)) : undefined}
                   customRows={[]}
                   roundOff={calculations.roundOffDiff !== 0 ? calculations.roundOffDiff : undefined}
                   grandTotal={calculations.finalTotal}

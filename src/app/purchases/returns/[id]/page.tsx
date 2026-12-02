@@ -301,12 +301,23 @@ export default function PurchaseReturnViewPage() {
     ? data.returnDate.split("T")[0]
     : new Date().toISOString().split("T")[0];
 
+  const paidAmt = Number(data?.paidAmount ?? 0);
+  const balAmt =
+    data?.balanceAmount !== undefined && data?.balanceAmount !== null
+      ? Number(data.balanceAmount)
+      : Math.max(0, grandTotal - paidAmt);
+
   const themedInvoiceData: DynamicInvoiceData = {
     id: data?.id,
     category,
     invoiceNumber: returnNumber,
     invoiceDate: returnDateIso,
-    status: "ISSUED",
+    status:
+      balAmt <= 0.01 && grandTotal > 0
+        ? "PAID"
+        : paidAmt > 0
+          ? "PARTIALLY_PAID"
+          : "ISSUED",
     placeOfSupply: data?.placeOfSupply
       ? getStateDisplayName(data.placeOfSupply)
       : party.stateCode
@@ -320,8 +331,8 @@ export default function PurchaseReturnViewPage() {
     sgstAmount: Number(data?.sgstAmount || 0),
     igstAmount: Number(data?.igstAmount || 0),
     grandTotal: grandTotal,
-    paidAmount: grandTotal,
-    balanceAmount: 0,
+    paidAmount: paidAmt,
+    balanceAmount: balAmt,
     notes: data?.reason || data?.notes,
     party: {
       id: party.id,

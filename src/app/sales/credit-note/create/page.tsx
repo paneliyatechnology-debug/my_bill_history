@@ -854,13 +854,22 @@ export default function CreateCreditNotePage() {
                     ? getStateDisplayName(currentCompany.stateCode)
                     : "—",
                 taxableAmount: subtotalTaxable,
-                cgstAmount: subtotalTax > 0 ? subtotalTax / 2 : 0,
-                sgstAmount: subtotalTax > 0 ? subtotalTax / 2 : 0,
-                igstAmount: 0,
+                cgstAmount:
+                  resolvePartyStateCode(selectedParty, currentCompany?.stateCode) === (currentCompany?.stateCode || "24") && subtotalTax > 0
+                    ? subtotalTax / 2
+                    : 0,
+                sgstAmount:
+                  resolvePartyStateCode(selectedParty, currentCompany?.stateCode) === (currentCompany?.stateCode || "24") && subtotalTax > 0
+                    ? subtotalTax / 2
+                    : 0,
+                igstAmount:
+                  resolvePartyStateCode(selectedParty, currentCompany?.stateCode) !== (currentCompany?.stateCode || "24") && subtotalTax > 0
+                    ? subtotalTax
+                    : 0,
                 roundOff: autoRoundOff ? roundOffAmount : 0,
                 grandTotal: calculatedGrandTotal,
-                paidAmount: calculatedGrandTotal,
-                balanceAmount: 0,
+                paidAmount: Number(amountReceived || 0),
+                balanceAmount: balanceAmount,
                 notes: notes,
                 party: {
                   name: selectedParty?.name || "Cash Customer",

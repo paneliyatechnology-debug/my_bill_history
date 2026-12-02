@@ -414,8 +414,12 @@ export default function SalesReturnViewPage() {
     sgstAmount: Number(data.sgstAmount || 0),
     igstAmount: Number(data.igstAmount || 0),
     grandTotal: Number(data.grandTotal || 0),
-    paidAmount: Number(data.grandTotal || 0),
-    balanceAmount: 0,
+    paidAmount: Number((data as any).refundAmount ?? (data as any).paidAmount ?? 0),
+    balanceAmount: Number(
+      (data as any).remainingCredit ??
+        (data as any).balanceAmount ??
+        Math.max(0, Number(data.grandTotal || 0) - Number((data as any).refundAmount ?? (data as any).paidAmount ?? 0))
+    ),
     notes: [
       data.reason ? `Return Reason: ${data.reason}` : "",
       data.salesInvoice?.invoiceNumber ? `Original Invoice: #${data.salesInvoice.invoiceNumber}` : "",
