@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "../../../context/auth-context";
 import { apiClient, extractList } from "../../../lib/api-client";
 import { Modal } from "../../../components/ui/modal";
@@ -94,7 +95,7 @@ interface Warehouse {
 function ItemActionMenu({
   item,
   isOpen,
-  openUpward,
+  menuPosition,
   onToggle,
   onClose,
   lang,
@@ -108,8 +109,8 @@ function ItemActionMenu({
 }: {
   item: Item;
   isOpen: boolean;
-  openUpward: boolean;
-  onToggle: (shouldOpenUp: boolean) => void;
+  menuPosition: { openUp: boolean; top?: number; bottom?: number; right: number } | null;
+  onToggle: (pos: { openUp: boolean; top?: number; bottom?: number; right: number }) => void;
   onClose: () => void;
   lang: "en" | "gu";
   onEdit: () => void;
@@ -129,20 +130,90 @@ function ItemActionMenu({
       const spaceBelowViewport = window.innerHeight - rect.bottom;
       const spaceAboveViewport = rect.top;
 
-      const table = e.currentTarget.closest("table");
-      const tableRect = table?.getBoundingClientRect();
-      const spaceBelowTable = tableRect ? tableRect.bottom - rect.bottom : 999;
-      const spaceAboveTable = tableRect ? rect.top - tableRect.top : 999;
+      // Menu is ~180px tall. Open upward only when viewport space below is tight and space above is sufficient.
+      const shouldOpenUp = spaceBelowViewport < 200 && spaceAboveViewport > 200;
+      const right = Math.max(8, window.innerWidth - rect.right);
 
-      // Menu is ~180px tall. If space below in viewport is tight (< 220px) OR space below in table is tight (< 190px),
-      // and we have sufficient space above (either in table >= 160 or in viewport >= 220), open UPWARD.
-      const shouldOpenUp =
-        (spaceBelowViewport < 220 || spaceBelowTable < 190) &&
-        (spaceAboveTable >= 160 || spaceAboveViewport >= 220);
-
-      onToggle(shouldOpenUp);
+      onToggle(
+        shouldOpenUp
+          ? { openUp: true, bottom: window.innerHeight - rect.top + 4, right }
+          : { openUp: false, top: rect.bottom + 4, right }
+      );
     }
   };
+
+  const dropdownContent =
+    isOpen && menuPosition ? (
+      <div
+        data-action-menu="true"
+        style={{
+          position: "fixed",
+          top: menuPosition.top,
+          bottom: menuPosition.bottom,
+          right: menuPosition.right,
+          zIndex: 9999,
+        }}
+        className={`${
+          menuPosition.openUp ? "origin-bottom-right" : "origin-top-right"
+        } w-44 bg-white border border-slate-200 rounded-xl shadow-xl py-1 text-xs divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100`}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="py-1">
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onEdit();
+              }}
+              className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2.5 cursor-pointer font-medium transition-colors"
+            >
+              <Pencil className="w-4 h-4 text-slate-500 shrink-0" strokeWidth={1.75} />
+              <span>{lang === "gu" ? "સુધારો (Edit)" : "Edit Item"}</span>
+            </button>
+          )}
+          {canAdjustStock && item.type === "PRODUCT" && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onAdjustStock();
+              }}
+              className="w-full text-left h-9 px-3 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 flex items-center gap-2.5 cursor-pointer font-medium transition-colors"
+            >
+              <SlidersHorizontal className="w-4 h-4 text-indigo-600 shrink-0" strokeWidth={1.75} />
+              <span>{lang === "gu" ? "સ્ટોક એડજસ્ટ કરો" : "Adjust Stock"}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onBarcode();
+            }}
+            className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2.5 cursor-pointer font-medium transition-colors"
+          >
+            <Tag className="w-4 h-4 text-slate-500 shrink-0" strokeWidth={1.75} />
+            <span>{lang === "gu" ? "બારકોડ સ્ટીકર" : "Barcode Sticker"}</span>
+          </button>
+        </div>
+        {canDelete && (
+          <div className="py-1">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onDelete();
+              }}
+              className="w-full text-left h-9 px-3 hover:bg-rose-50 text-rose-600 flex items-center gap-2.5 cursor-pointer font-medium transition-colors"
+            >
+              <Trash2 className="w-4 h-4 text-rose-500 shrink-0" strokeWidth={1.75} />
+              <span>{lang === "gu" ? "કાઢી નાખો" : "Delete"}</span>
+            </button>
+          </div>
+        )}
+      </div>
+    ) : null;
 
   return (
     <div
@@ -161,71 +232,9 @@ function ItemActionMenu({
         ⋮
       </button>
 
-      {isOpen && (
-        <div
-          className={`absolute right-0 ${
-            openUpward
-              ? "bottom-full mb-1 origin-bottom-right"
-              : "top-full mt-1 origin-top-right"
-          } w-44 bg-white border border-slate-200 rounded-xl shadow-xl z-50 py-1 text-xs divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100`}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="py-1">
-            {canEdit && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onEdit();
-                }}
-                className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2.5 cursor-pointer font-medium transition-colors"
-              >
-                <Pencil className="w-4 h-4 text-slate-500 shrink-0" strokeWidth={1.75} />
-                <span>{lang === "gu" ? "સુધારો (Edit)" : "Edit Item"}</span>
-              </button>
-            )}
-            {canAdjustStock && item.type === "PRODUCT" && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onAdjustStock();
-                }}
-                className="w-full text-left h-9 px-3 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 flex items-center gap-2.5 cursor-pointer font-medium transition-colors"
-              >
-                <SlidersHorizontal className="w-4 h-4 text-indigo-600 shrink-0" strokeWidth={1.75} />
-                <span>{lang === "gu" ? "સ્ટોક એડજસ્ટ કરો" : "Adjust Stock"}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                onClose();
-                onBarcode();
-              }}
-              className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2.5 cursor-pointer font-medium transition-colors"
-            >
-              <Tag className="w-4 h-4 text-slate-500 shrink-0" strokeWidth={1.75} />
-              <span>{lang === "gu" ? "બારકોડ સ્ટીકર" : "Barcode Sticker"}</span>
-            </button>
-          </div>
-          {canDelete && (
-            <div className="py-1">
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onDelete();
-                }}
-                className="w-full text-left h-9 px-3 hover:bg-rose-50 text-rose-600 flex items-center gap-2.5 cursor-pointer font-medium transition-colors"
-              >
-                <Trash2 className="w-4 h-4 text-rose-500 shrink-0" strokeWidth={1.75} />
-                <span>{lang === "gu" ? "કાઢી નાખો" : "Delete"}</span>
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      {typeof document !== "undefined" && dropdownContent
+        ? createPortal(dropdownContent, document.body)
+        : dropdownContent}
     </div>
   );
 }
@@ -289,7 +298,13 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [adjustStockItem, setAdjustStockItem] = useState<Item | null>(null);
   const [barcodeModalItem, setBarcodeModalItem] = useState<Item | null>(null);
-  const [activeActionMenu, setActiveActionMenu] = useState<{ id: string; openUp: boolean } | null>(null);
+  const [activeActionMenu, setActiveActionMenu] = useState<{
+    id: string;
+    openUp: boolean;
+    top?: number;
+    bottom?: number;
+    right: number;
+  } | null>(null);
 
   // Multi-Selection State
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -314,8 +329,15 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       setActiveActionMenu(null);
       setIsBulkMenuOpen(false);
     };
+    const handleScroll = () => {
+      setActiveActionMenu(null);
+    };
     window.addEventListener("click", handleClickOutside);
-    return () => window.removeEventListener("click", handleClickOutside);
+    window.addEventListener("scroll", handleScroll, true);
+    return () => {
+      window.removeEventListener("click", handleClickOutside);
+      window.removeEventListener("scroll", handleScroll, true);
+    };
   }, []);
 
   useEffect(() => {
@@ -826,16 +848,13 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         className: "w-12 text-center",
         cell: (it) => {
           const isOpen = activeActionMenu?.id === it.id;
-          const openUpward = Boolean(isOpen && activeActionMenu?.openUp);
           return (
             <ItemActionMenu
               item={it}
               isOpen={isOpen}
-              openUpward={openUpward}
-              onToggle={(shouldOpenUp) =>
-                setActiveActionMenu(
-                  isOpen ? null : { id: it.id, openUp: shouldOpenUp }
-                )
+              menuPosition={isOpen ? activeActionMenu : null}
+              onToggle={(pos) =>
+                setActiveActionMenu(isOpen ? null : { id: it.id, ...pos })
               }
               onClose={() => setActiveActionMenu(null)}
               lang={lang}
