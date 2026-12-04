@@ -193,7 +193,7 @@ export default function InvoiceDetailPage() {
         description: it.description || "",
         hsn: it.hsnCode || "",
         quantity: String(it.quantity),
-        unit: (it as any).unit || "Pcs",
+        unit: (it as any).unit || (it as any).item?.primaryUom?.symbol || "PCS",
         rate: Number(it.unitPrice) || 0,
         discount: Number(it.discountPercent) || 0,
         taxPercent: Number(it.taxRate) || 0,

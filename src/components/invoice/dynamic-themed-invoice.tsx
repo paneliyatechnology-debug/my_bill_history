@@ -861,7 +861,7 @@ export function DynamicThemedInvoice({
                           )}
                           {settings.showQuantity && (
                             <td className="py-1.5 px-2 border-r border-black text-center font-mono font-bold text-slate-950 align-top whitespace-nowrap">
-                              {item.quantity} {item.unit || "PCS"}
+                              {item.quantity} {item.unit || (item as any).uom || (item as any).item?.primaryUom?.symbol || "PCS"}
                             </td>
                           )}
                           {settings.showBatchNo && (
@@ -1253,7 +1253,7 @@ export function DynamicThemedInvoice({
                       )}
                     </td>
                     {settings.showHsn && <td className="p-2 text-center font-mono border-r border-amber-200 whitespace-nowrap">{it.hsnCode || "-"}</td>}
-                    <td className="p-2 text-center font-mono font-bold border-r border-amber-200 whitespace-nowrap">{it.quantity} {it.unit || "PCS"}</td>
+                    <td className="p-2 text-center font-mono font-bold border-r border-amber-200 whitespace-nowrap">{it.quantity} {it.unit || (it as any).uom || (it as any).item?.primaryUom?.symbol || "PCS"}</td>
                     <td className="p-2 text-right font-mono border-r border-amber-200 whitespace-nowrap">₹{Number(it.unitPrice || 0).toFixed(2)}</td>
                     {settings.showTax && <td className="p-2 text-right font-mono border-r border-amber-200 whitespace-nowrap">{it.taxRate || 0}%</td>}
                     <td className="p-2 text-right font-mono font-bold whitespace-nowrap">₹{Number(it.totalAmount || 0).toFixed(2)}</td>
@@ -1514,7 +1514,7 @@ export function DynamicThemedInvoice({
                           )}
                         </td>
                         {settings.showHsn && <td className="py-1.5 px-2 border-r border-black text-center font-mono text-slate-700 whitespace-nowrap">{it.hsnCode || "-"}</td>}
-                        {settings.showQuantity && <td className="py-1.5 px-2 border-r border-black text-center font-mono font-bold text-slate-900 whitespace-nowrap">{lineQty} {it.unit || "PCS"}</td>}
+                        {settings.showQuantity && <td className="py-1.5 px-2 border-r border-black text-center font-mono font-bold text-slate-900 whitespace-nowrap">{lineQty} {it.unit || (it as any).uom || (it as any).item?.primaryUom?.symbol || "PCS"}</td>}
                         {settings.showPricePerItem && <td className="py-1.5 px-2 border-r border-black text-right font-mono text-slate-900 whitespace-nowrap">{lineRate.toFixed(2)}</td>}
                         {settings.showTax && <td className="py-1.5 px-2 border-r border-black text-right font-mono text-slate-600 whitespace-nowrap">{lineTaxRate}%</td>}
                         <td className="py-1.5 px-2.5 text-right font-mono font-bold text-slate-950 whitespace-nowrap">{lineAmt.toFixed(2)}</td>
@@ -1793,7 +1793,7 @@ export function DynamicThemedInvoice({
                   )}
                 </td>
                 {settings.showHsn && <td className="p-2.5 text-center font-mono border-r border-slate-200 whitespace-nowrap">{it.hsnCode || "-"}</td>}
-                <td className="p-2.5 text-center font-mono font-bold border-r border-slate-200 whitespace-nowrap">{it.quantity} {it.unit || "PCS"}</td>
+                <td className="p-2.5 text-center font-mono font-bold border-r border-slate-200 whitespace-nowrap">{it.quantity} {it.unit || (it as any).uom || (it as any).item?.primaryUom?.symbol || "PCS"}</td>
                 <td className="p-2.5 text-right font-mono border-r border-slate-200 whitespace-nowrap">₹{Number(it.unitPrice || 0).toFixed(2)}</td>
                 {settings.showTax && <td className="p-2.5 text-right font-mono border-r border-slate-200 whitespace-nowrap">{it.taxRate || 0}%</td>}
                 <td className="p-2.5 text-right font-mono font-bold whitespace-nowrap">₹{Number(it.totalAmount || 0).toFixed(2)}</td>

@@ -361,7 +361,7 @@ function PurchaseInvoiceDetailContent() {
       sgstAmount: Number(row.sgstAmount),
       igstAmount: Number(row.igstAmount),
       totalAmount: Number(row.totalAmount),
-      unit: row.item?.primaryUom?.symbol,
+      unit: (row as any).unit || row.item?.primaryUom?.symbol || row.item?.primaryUom?.name,
       item: { name: row.item?.name, nameGujarati: row.item?.nameGujarati, sku: row.item?.sku },
     })),
   };

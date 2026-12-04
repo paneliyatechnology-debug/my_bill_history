@@ -306,7 +306,7 @@ export default function CreateDeliveryChallanPage() {
             itemId: val,
             itemName: item?.name || "",
             hsnCode: item?.hsnCode || "1001",
-            unit: item?.primaryUom?.symbol || "PCS",
+            unit: item?.primaryUom?.symbol || (item as any)?.unit || "PCS",
             unitPrice: item?.retailPrice || 0,
             taxRate: item?.taxRate ?? 18,
           };
@@ -337,7 +337,7 @@ export default function CreateDeliveryChallanPage() {
           itemName: matched.name,
           hsnCode: matched.hsnCode || "1001",
           quantity: 1,
-          unit: matched.primaryUom?.symbol || "PCS",
+          unit: matched.primaryUom?.symbol || (matched as any).unit || "PCS",
           unitPrice: matched.retailPrice || 0,
           discountPercent: 0,
           taxRate: matched.taxRate ?? 18,
@@ -1230,7 +1230,7 @@ export default function CreateDeliveryChallanPage() {
           taxRate: i.taxRate,
           purchasePrice: Number((i as any).purchaseRate ?? (i as any).purchasePrice ?? 0) || undefined,
           stockQuantity: Number((i as any).currentStock ?? i.stockQuantity ?? 0),
-          unit: i.primaryUom?.symbol || "PCS",
+          unit: i.primaryUom?.symbol || (i as any).unit || "PCS",
         }))}
       />
 
