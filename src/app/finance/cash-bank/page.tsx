@@ -801,6 +801,45 @@ export default function CashAndBankPage() {
             targetLink = `/accounting/vouchers?search=${encodeURIComponent(v.voucherNumber)}`;
           }
 
+          const counterpartEntry =
+            (v.journalEntries || []).find(
+              (j: any) => j.accountId !== accId && j.account?.isPartyLedger
+            ) ||
+            (v.journalEntries || []).find(
+              (j: any) => j.accountId !== accId && j.account?.name
+            );
+          const bankEntry = (v.journalEntries || []).find(
+            (j: any) => j.account?.isBankLedger
+          );
+          const bankName =
+            bankEntry?.account?.name ||
+            (isSelectedAccountBank ? selectedAccount?.name : undefined);
+          let descriptionText =
+            v.narration || matchingLine.lineNarration || "";
+          if (
+            bankName &&
+            !descriptionText.toLowerCase().includes(bankName.toLowerCase())
+          ) {
+            const bankLabel =
+              credit > 0
+                ? `Debited from ${bankName}`
+                : debit > 0
+                ? `Credited to ${bankName}`
+                : `Bank: ${bankName}`;
+            descriptionText = descriptionText
+              ? `${descriptionText} (${bankLabel})`
+              : bankLabel;
+          }
+          const rawMode = String(v.paymentMode || "").trim();
+          const formattedMode = rawMode
+            ? rawMode
+                .replace(/_/g, " ")
+                .toLowerCase()
+                .replace(/\b\w/g, (c) => c.toUpperCase())
+            : isSelectedAccountBank
+            ? "Bank Transfer"
+            : "Cash";
+
           filtered.push({
             id: v.id,
             date: v.voucherDate
@@ -808,12 +847,16 @@ export default function CashAndBankPage() {
               : toDate,
             type: typeStr,
             txnNo: v.voucherNumber || "-",
-            partyName: v.referenceNo || v.narration || "General Transaction",
-            mode: isSelectedAccountBank ? "Bank Transfer" : "Cash",
+            partyName:
+              counterpartEntry?.account?.name ||
+              v.referenceNo ||
+              v.narration ||
+              "General Transaction",
+            mode: formattedMode,
             paid: credit,
             received: debit,
             balance: runningBal,
-            narration: v.narration,
+            narration: descriptionText,
             link: targetLink,
           });
         }
@@ -2072,7 +2115,7 @@ export default function CashAndBankPage() {
                             <td className="py-2.5 px-3 text-slate-800 font-normal">
                               <div className="font-medium text-slate-900">{t.partyName}</div>
                               {t.narration && t.narration !== t.partyName && (
-                                <div className="text-[11px] text-slate-400 truncate max-w-[240px]">
+                                <div className="text-[11px] text-slate-500 max-w-[360px] whitespace-normal leading-snug mt-0.5">
                                   {t.narration}
                                 </div>
                               )}

@@ -65,6 +65,10 @@ export function DocumentInfoStrip({ fields }: DocumentInfoStripProps) {
                   onChange={(val) => field.onChange?.(val)}
                   placeholder={field.placeholder || "DD/MM/YYYY"}
                   triggerClassName="rounded-xl border-slate-200 bg-white h-8.5"
+                  enforceFinancialYear={Boolean(
+                    (field as any).enforceFinancialYear ||
+                      ["invoiceDate", "returnDate"].includes(field.id)
+                  )}
                 />
               )
             ) : field.readOnly ? (

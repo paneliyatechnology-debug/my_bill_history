@@ -965,8 +965,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       ...tenantContext,
       financialYearId,
     };
-    setBranches([]);
-    setFinancialYears([]);
     clearSessionWorkspace();
     setTenantContext(updated);
     if (typeof window !== "undefined") {

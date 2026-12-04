@@ -2,8 +2,9 @@
 
 import React, { useState, useRef, useEffect, useCallback, useMemo } from "react";
 import { createPortal } from "react-dom";
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X, AlertCircle } from "lucide-react";
 import { formatDate, formatDateForInput, parseDateSafe } from "@/lib/date-utils";
+import { useAuth } from "@/context/auth-context";
 
 export interface CustomDatePickerProps {
   value?: string; // Format: "YYYY-MM-DD"
@@ -18,6 +19,7 @@ export interface CustomDatePickerProps {
   minDate?: string;
   maxDate?: string;
   clearable?: boolean;
+  enforceFinancialYear?: boolean;
   id?: string;
   name?: string;
 }
@@ -109,15 +111,36 @@ export function CustomDatePicker({
   minDate,
   maxDate,
   clearable = true,
+  enforceFinancialYear = false,
   id,
   name,
 }: CustomDatePickerProps) {
+  const { financialYears, tenantContext, lang } = useAuth();
+  const currentFinancialYear = useMemo(
+    () =>
+      financialYears.find((f) => f.id === tenantContext?.financialYearId) ||
+      financialYears.find((f) => f.isCurrent) ||
+      financialYears[0] ||
+      null,
+    [financialYears, tenantContext?.financialYearId]
+  );
   const [isOpen, setIsOpen] = useState(false);
   const [inputText, setInputText] = useState<string>(() => formatDisplayDate(value));
   const [isFocused, setIsFocused] = useState(false);
+  const [fyError, setFyError] = useState<string | null>(null);
   const triggerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
+
+  const fyBounds = useMemo(() => {
+    if (!enforceFinancialYear || !currentFinancialYear?.startDate || !currentFinancialYear?.endDate) {
+      return null;
+    }
+    const startIso = formatDateToIso(new Date(currentFinancialYear.startDate));
+    const endIso = formatDateToIso(new Date(currentFinancialYear.endDate));
+    if (!startIso || !endIso) return null;
+    return { startIso, endIso, name: currentFinancialYear.name };
+  }, [enforceFinancialYear, currentFinancialYear]);
 
   // Selected date parsed
   const selectedDate = useMemo(() => parseDate(value), [value]);
@@ -256,11 +279,40 @@ export function CustomDatePicker({
     }
   };
 
+  const isIsoWithinBounds = useCallback(
+    (iso: string) => {
+      if (minDate && iso < minDate) return false;
+      if (maxDate && iso > maxDate) return false;
+      if (fyBounds && (iso < fyBounds.startIso || iso > fyBounds.endIso)) return false;
+      return true;
+    },
+    [minDate, maxDate, fyBounds]
+  );
+
+  const getFyRejectionMessage = useCallback(
+    (iso: string) => {
+      if (!fyBounds) return null;
+      if (iso < fyBounds.startIso || iso > fyBounds.endIso) {
+        return lang === "gu"
+          ? `આ તારીખ (${formatDisplayDate(iso)}) બીજા નાણાકીય વર્ષની છે. હાલ ${fyBounds.name} (${formatDisplayDate(fyBounds.startIso)} થી ${formatDisplayDate(fyBounds.endIso)}) પસંદ છે — જૂના વર્ષની એન્ટ્રી માટે ઉપરથી FY બદલો.`
+          : `Date (${formatDisplayDate(iso)}) belongs to another Financial Year. Current FY is ${fyBounds.name} (${formatDisplayDate(fyBounds.startIso)} to ${formatDisplayDate(fyBounds.endIso)}). Switch FY from top bar to enter old-year records.`;
+      }
+      return null;
+    },
+    [fyBounds, lang]
+  );
+
   // Quick Select Today
   const handleSelectToday = (e: React.MouseEvent) => {
     e.stopPropagation();
     const today = new Date();
     const iso = formatDateToIso(today);
+    const rej = getFyRejectionMessage(iso);
+    if (rej) {
+      setFyError(rej);
+      return;
+    }
+    setFyError(null);
     setInputText(formatDisplayDate(iso));
     onChange?.(iso);
     setViewYear(today.getFullYear());
@@ -268,18 +320,10 @@ export function CustomDatePicker({
     setIsOpen(false);
   };
 
-  const isIsoWithinBounds = useCallback(
-    (iso: string) => {
-      if (minDate && iso < minDate) return false;
-      if (maxDate && iso > maxDate) return false;
-      return true;
-    },
-    [minDate, maxDate]
-  );
-
   // Clear Date
   const handleClear = (e: React.MouseEvent) => {
     e.stopPropagation();
+    setFyError(null);
     setInputText("");
     onChange?.("");
     setIsOpen(false);
@@ -289,6 +333,12 @@ export function CustomDatePicker({
   const handleSelectDay = (day: number) => {
     const selected = new Date(viewYear, viewMonth, day);
     const iso = formatDateToIso(selected);
+    const rej = getFyRejectionMessage(iso);
+    if (rej) {
+      setFyError(rej);
+      return;
+    }
+    setFyError(null);
     setInputText(formatDisplayDate(iso));
     onChange?.(iso);
     setIsOpen(false);
@@ -321,14 +371,22 @@ export function CustomDatePicker({
     }
 
     const parsedIso = parseTypedDateToIso(next);
-    if (parsedIso && isIsoWithinBounds(parsedIso)) {
-      const parsedDate = parseDate(parsedIso);
-      if (parsedDate) {
-        setViewYear(parsedDate.getFullYear());
-        setViewMonth(parsedDate.getMonth());
+    if (parsedIso) {
+      const rej = getFyRejectionMessage(parsedIso);
+      if (rej) {
+        setFyError(rej);
+        return;
       }
-      if (parsedIso !== value) {
-        onChange?.(parsedIso);
+      if (isIsoWithinBounds(parsedIso)) {
+        setFyError(null);
+        const parsedDate = parseDate(parsedIso);
+        if (parsedDate) {
+          setViewYear(parsedDate.getFullYear());
+          setViewMonth(parsedDate.getMonth());
+        }
+        if (parsedIso !== value) {
+          onChange?.(parsedIso);
+        }
       }
     }
   };
@@ -336,6 +394,7 @@ export function CustomDatePicker({
   const commitTypedInput = () => {
     const trimmed = inputText.trim();
     if (!trimmed) {
+      setFyError(null);
       if (clearable && value) {
         onChange?.("");
       } else {
@@ -345,20 +404,29 @@ export function CustomDatePicker({
     }
 
     const parsedIso = parseTypedDateToIso(trimmed);
-    if (parsedIso && isIsoWithinBounds(parsedIso)) {
-      setInputText(formatDisplayDate(parsedIso));
-      const parsedDate = parseDate(parsedIso);
-      if (parsedDate) {
-        setViewYear(parsedDate.getFullYear());
-        setViewMonth(parsedDate.getMonth());
+    if (parsedIso) {
+      const rej = getFyRejectionMessage(parsedIso);
+      if (rej) {
+        setFyError(rej);
+        setInputText(formatDisplayDate(value));
+        return;
       }
-      if (parsedIso !== value) {
-        onChange?.(parsedIso);
+      if (isIsoWithinBounds(parsedIso)) {
+        setFyError(null);
+        setInputText(formatDisplayDate(parsedIso));
+        const parsedDate = parseDate(parsedIso);
+        if (parsedDate) {
+          setViewYear(parsedDate.getFullYear());
+          setViewMonth(parsedDate.getMonth());
+        }
+        if (parsedIso !== value) {
+          onChange?.(parsedIso);
+        }
+        return;
       }
-    } else {
-      // Revert invalid or out-of-range manual entry
-      setInputText(formatDisplayDate(value));
     }
+    // Revert invalid or out-of-range manual entry
+    setInputText(formatDisplayDate(value));
   };
 
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -644,6 +712,20 @@ export function CustomDatePicker({
           </div>,
           document.body
         )}
+
+      {fyError && (
+        <div className="mt-1.5 flex items-start gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-medium text-rose-700">
+          <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+          <span className="flex-1 leading-snug">{fyError}</span>
+          <button
+            type="button"
+            onClick={() => setFyError(null)}
+            className="text-rose-400 hover:text-rose-700 shrink-0 cursor-pointer"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

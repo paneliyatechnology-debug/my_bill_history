@@ -1004,6 +1004,7 @@ function CreatePaymentOutForm() {
                   </label>
                   <CustomDatePicker
                     value={voucherDate}
+                    enforceFinancialYear
                     onChange={(val) => setVoucherDate(val)}
                   />
                 </div>

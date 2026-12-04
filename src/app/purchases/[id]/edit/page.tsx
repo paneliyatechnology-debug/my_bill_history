@@ -464,7 +464,7 @@ export default function EditPurchaseInvoicePage() {
           <label className="block text-[11px] font-semibold text-slate-600 uppercase tracking-wider mb-1.5">
             {lang === "gu" ? "બિલ તારીખ" : "Bill Date"}
           </label>
-          <CustomDatePicker value={invoiceDate} onChange={setInvoiceDate} />
+          <CustomDatePicker value={invoiceDate} onChange={setInvoiceDate} enforceFinancialYear />
         </div>
 
         <div>

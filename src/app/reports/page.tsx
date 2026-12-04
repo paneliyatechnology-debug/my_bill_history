@@ -211,12 +211,20 @@ export default function ReportsPage({
       }
     }
   }, []);
-  const [startDate, setStartDate] = useState(() => {
+  const getEffectiveFyRange = () => {
+    const todayStr = getTodayDate();
     const now = new Date();
-    const year = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
-    return `${year}-04-01`;
-  });
-  const [endDate, setEndDate] = useState(() => getTodayDate());
+    const fallbackYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+    const fyStart = currentFY?.startDate
+      ? currentFY.startDate.split("T")[0]
+      : `${fallbackYear}-04-01`;
+    const fyEnd = currentFY?.endDate ? currentFY.endDate.split("T")[0] : todayStr;
+    const effectiveEnd = fyEnd < todayStr ? fyEnd : todayStr;
+    return { fyStart, effectiveEnd };
+  };
+
+  const [startDate, setStartDate] = useState(() => getEffectiveFyRange().fyStart);
+  const [endDate, setEndDate] = useState(() => getEffectiveFyRange().effectiveEnd);
 
   // Reset pagination whenever report filters or tab changes
   useEffect(() => {
@@ -339,8 +347,9 @@ export default function ReportsPage({
       setStartDate(`${yyyy}-${String(qMonth).padStart(2, "0")}-01`);
       setEndDate(todayStr);
     } else if (preset === "This FY") {
-      setStartDate(currentFY?.startDate ? currentFY.startDate.split("T")[0] : "2026-04-01");
-      setEndDate(todayStr);
+      const { fyStart, effectiveEnd } = getEffectiveFyRange();
+      setStartDate(fyStart);
+      setEndDate(effectiveEnd);
     } else if (preset === "Last FY") {
       const start = currentFY?.startDate ? new Date(currentFY.startDate) : new Date(yyyy, 3, 1);
       const lastStart = new Date(start);
@@ -545,9 +554,11 @@ export default function ReportsPage({
 
   useEffect(() => {
     if (selectedDatePreset === "This FY" && currentFY?.startDate) {
-      setStartDate(currentFY.startDate.split("T")[0]);
+      const { fyStart, effectiveEnd } = getEffectiveFyRange();
+      setStartDate(fyStart);
+      setEndDate(effectiveEnd);
     }
-  }, [currentFY?.startDate, selectedDatePreset]);
+  }, [currentFY?.id, currentFY?.startDate, currentFY?.endDate, selectedDatePreset]);
 
   // Fetch parties if on party-ledger tab
   useEffect(() => {
@@ -714,7 +725,7 @@ export default function ReportsPage({
     } finally {
       setIsLoading(false);
     }
-  }, [activeTab, startDate, endDate, selectedPartyId, outstandingPartyFilter, lang]);
+  }, [activeTab, startDate, endDate, selectedPartyId, outstandingPartyFilter, lang, tenantContext.financialYearId]);
 
   useEffect(() => {
     if (tenantContext.companyId && viewMode === "report") {
@@ -3588,6 +3599,12 @@ export default function ReportsPage({
                   </div>
                 ) : (() => {
                   const rawTxns = reportData?.transactions || reportData?.entries || [];
+                  const openingAmt = Number(
+                    reportData?.openingBalance?.amount ??
+                      reportData?.summary?.openingBalance ??
+                      0
+                  );
+                  const openingType = reportData?.openingBalance?.type || "DR";
                   const q = (filterPartyQuery || "").trim().toLowerCase();
                   const txns = rawTxns.filter((t: any) => {
                     if (!q) return true;
@@ -3597,7 +3614,7 @@ export default function ReportsPage({
                     return narr.includes(q) || vType.includes(q) || vNo.includes(q);
                   });
 
-                  if (txns.length === 0) {
+                  if (txns.length === 0 && openingAmt <= 0) {
                     return (
                       <div className="py-16 text-center text-xs text-slate-400 italic bg-white border border-[#E2E8F0] rounded-xl">
                         {rawTxns.length === 0
@@ -3607,6 +3624,7 @@ export default function ReportsPage({
                     );
                   }
                   const { paginatedList, safePage, totalEntries } = paginateList(txns);
+                  const showOpeningRow = safePage === 1 && !q;
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
@@ -3624,6 +3642,35 @@ export default function ReportsPage({
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#E2E8F0]">
+                            {showOpeningRow && (
+                              <tr className="bg-amber-50/40 font-medium">
+                                <td className="py-2.5 px-3 tabular-nums text-[#64748B]">
+                                  {reportData?.period?.fromDate || "—"}
+                                </td>
+                                <td className="py-2.5 px-3 font-semibold text-amber-800">
+                                  OPENING
+                                </td>
+                                <td className="py-2.5 px-3 tabular-nums text-slate-500">—</td>
+                                <td className="py-2.5 px-3 text-slate-700">
+                                  {lang === "gu"
+                                    ? "શરૂઆતની બાકી (ગયા વર્ષની બાકી)"
+                                    : "Opening Balance (Carried forward from previous year)"}
+                                </td>
+                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium">
+                                  {openingType === "DR"
+                                    ? `₹ ${Math.abs(openingAmt).toLocaleString("en-IN")}`
+                                    : "—"}
+                                </td>
+                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium">
+                                  {openingType === "CR"
+                                    ? `₹ ${Math.abs(openingAmt).toLocaleString("en-IN")}`
+                                    : "—"}
+                                </td>
+                                <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">
+                                  ₹ {Math.abs(openingAmt).toLocaleString("en-IN")} {openingType}
+                                </td>
+                              </tr>
+                            )}
                             {paginatedList.map((t: any, idx: number) => (
                               <tr key={t.id || `txn-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
                                 <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{t.date || t.voucherDate}</td>

@@ -2775,6 +2775,7 @@ function NewPurchaseInvoiceContent() {
                       </label>
                       <CustomDatePicker
                         value={invoiceDate}
+                        enforceFinancialYear
                         onChange={(val) => {
                           setInvoiceDate(val);
                           if (!dueDateManuallyEdited && selectedSupplier?.creditDays && selectedSupplier.creditDays > 0) {

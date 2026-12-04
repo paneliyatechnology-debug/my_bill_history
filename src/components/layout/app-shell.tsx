@@ -1823,7 +1823,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               </div>
             ) : (
-              children
+              <React.Fragment key={`${currentCompany?.id || "none"}-${currentFY?.id || "none"}`}>
+                {children}
+              </React.Fragment>
             )}
           </div>
         </main>
