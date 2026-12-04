@@ -149,7 +149,7 @@ function CreditNoteListPage() {
   const [statusFilter, setStatusFilter] = useState<"ALL" | "OPEN" | "SETTLED" | "CANCELLED">("ALL");
   const [categoryFilter, setCategoryFilter] = useState<"ALL" | "SECTION_34" | "COMMERCIAL">("ALL");
 
-  const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset>("LAST_365_DAYS");
+  const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset>("ALL");
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");

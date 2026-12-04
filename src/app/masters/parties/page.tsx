@@ -72,6 +72,8 @@ interface Party {
   creditLimit?: number;
   creditDays?: number;
   balance?: number;
+  openingBalance?: number;
+  openingType?: "DR" | "CR";
   isActive: boolean;
   billingAddress?: {
     line1: string;
@@ -172,6 +174,8 @@ export default function PartiesPage() {
     stateCode: "",
     creditLimit: 0,
     creditDays: 0,
+    openingBalance: 0,
+    openingType: "DR" as "DR" | "CR",
     line1: "",
     city: "",
     pincode: "",
@@ -201,6 +205,8 @@ export default function PartiesPage() {
     stateCode: "",
     creditLimit: 0,
     creditDays: 0,
+    openingBalance: 0,
+    openingType: "DR" as "DR" | "CR",
     line1: "",
     city: "",
     pincode: "",
@@ -476,6 +482,8 @@ export default function PartiesPage() {
                 ...curr,
                 creditLimit: detail.creditLimit !== undefined ? Number(detail.creditLimit) : curr.creditLimit,
                 creditDays: detail.creditDays !== undefined ? Number(detail.creditDays) : curr.creditDays,
+                openingBalance: detail.openingBalance !== undefined ? Number(detail.openingBalance) : curr.openingBalance,
+                openingType: detail.openingType || curr.openingType,
               }
             : curr
         );
@@ -721,6 +729,8 @@ export default function PartiesPage() {
       stateCode: "",
       creditLimit: 0,
       creditDays: 0,
+      openingBalance: 0,
+      openingType: "DR",
       line1: "",
       city: "",
       pincode: "",
@@ -749,6 +759,8 @@ export default function PartiesPage() {
         stateCode: derivedStateCode,
         creditLimit: Number(formData.creditLimit) || 0,
         creditDays: Number(formData.creditDays) || 0,
+        openingBalance: Number(formData.openingBalance) || 0,
+        openingType: formData.openingType,
         billingAddress: {
           line1: formData.line1?.trim() || "",
           city: formData.city?.trim() || "",
@@ -789,6 +801,8 @@ export default function PartiesPage() {
       stateCode: party.stateCode || "",
       creditLimit: Number(party.creditLimit) || 0,
       creditDays: Number(party.creditDays) || 0,
+      openingBalance: Number(party.openingBalance) || 0,
+      openingType: party.openingType || (party.type === "SUPPLIER" ? "CR" : "DR"),
       line1: party.billingAddress?.line1 || "",
       city: party.billingAddress?.city || "",
       pincode: party.billingAddress?.pincode || "",
@@ -820,6 +834,8 @@ export default function PartiesPage() {
         stateCode: derivedStateCode,
         creditLimit: Number(editFormData.creditLimit) || 0,
         creditDays: Number(editFormData.creditDays) || 0,
+        openingBalance: Number(editFormData.openingBalance) || 0,
+        openingType: editFormData.openingType,
         isActive: Boolean(editFormData.isActive),
         billingAddress: {
           line1: editFormData.line1?.trim() || "",
@@ -842,6 +858,8 @@ export default function PartiesPage() {
         stateCode: derivedStateCode,
         creditLimit: Number(editFormData.creditLimit) || 0,
         creditDays: Number(editFormData.creditDays) || 0,
+        openingBalance: Number(editFormData.openingBalance) || 0,
+        openingType: editFormData.openingType,
         isActive: Boolean(editFormData.isActive),
         billingAddress: {
           line1: editFormData.line1?.trim() || "",
@@ -2894,6 +2912,62 @@ export default function PartiesPage() {
             </div>
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-[12px] font-medium text-slate-700 uppercase">
+                  {lang === "gu" ? "શરૂઆતની બાકી (Opening Balance ₹)" : "Opening Balance (₹)"}
+                </label>
+                <span className="text-[10px] text-slate-500">
+                  {lang === "gu" ? "ગયા વર્ષની બાકી" : "Previous Year Pending"}
+                </span>
+              </div>
+              <input
+                type="number"
+                min={0}
+                step="any"
+                value={formData.openingBalance === 0 ? "" : formData.openingBalance}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    openingBalance: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)),
+                  })
+                }
+                placeholder="0.00"
+                className="w-full text-[13px] p-2 bg-slate-50 border border-slate-300 rounded tabular-nums focus:bg-white focus:ring-1 focus:ring-[#1677E8] h-10"
+              />
+            </div>
+            <div>
+              <label className="block text-[12px] font-medium text-slate-700 uppercase mb-1">
+                {lang === "gu" ? "બાકી પ્રકાર (Balance Type)" : "Balance Type"}
+              </label>
+              <div className="grid grid-cols-2 gap-2 h-10">
+                <button
+                  type="button"
+                  onClick={() => setFormData({ ...formData, openingType: "DR" })}
+                  className={`rounded border text-xs font-semibold transition-colors ${
+                    formData.openingType === "DR"
+                      ? "bg-blue-50 border-[#1677E8] text-[#1677E8]"
+                      : "bg-slate-50 border-slate-300 text-slate-600"
+                  }`}
+                >
+                  {lang === "gu" ? "લેવાના (DR)" : "To Collect (DR)"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFormData({ ...formData, openingType: "CR" })}
+                  className={`rounded border text-xs font-semibold transition-colors ${
+                    formData.openingType === "CR"
+                      ? "bg-amber-50 border-amber-500 text-amber-700"
+                      : "bg-slate-50 border-slate-300 text-slate-600"
+                  }`}
+                >
+                  {lang === "gu" ? "આપવાના (CR)" : "To Pay (CR)"}
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div className="flex justify-end gap-3 pt-4 border-t border-slate-100">
             <button
               type="button"
@@ -3333,6 +3407,62 @@ export default function PartiesPage() {
                 placeholder={lang === "gu" ? "દા.ત. 30 દિવસ" : "e.g. 30 days"}
                 className="w-full text-[13px] p-2 bg-slate-50 border border-slate-300 rounded tabular-nums focus:bg-white focus:ring-1 focus:ring-[#1677E8] h-10"
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <label className="block text-[12px] font-medium text-slate-700 uppercase">
+                  {lang === "gu" ? "શરૂઆતની બાકી (Opening Balance ₹)" : "Opening Balance (₹)"}
+                </label>
+                <span className="text-[10px] text-slate-500">
+                  {lang === "gu" ? "ગયા વર્ષની બાકી" : "Previous Year Pending"}
+                </span>
+              </div>
+              <input
+                type="number"
+                min={0}
+                step="any"
+                value={editFormData.openingBalance === 0 ? "" : editFormData.openingBalance}
+                onChange={(e) =>
+                  setEditFormData({
+                    ...editFormData,
+                    openingBalance: e.target.value === "" ? 0 : Math.max(0, Number(e.target.value)),
+                  })
+                }
+                placeholder="0.00"
+                className="w-full text-[13px] p-2 bg-slate-50 border border-slate-300 rounded tabular-nums focus:bg-white focus:ring-1 focus:ring-[#1677E8] h-10"
+              />
+            </div>
+            <div>
+              <label className="block text-[12px] font-medium text-slate-700 uppercase mb-1">
+                {lang === "gu" ? "બાકી પ્રકાર (Balance Type)" : "Balance Type"}
+              </label>
+              <div className="grid grid-cols-2 gap-2 h-10">
+                <button
+                  type="button"
+                  onClick={() => setEditFormData({ ...editFormData, openingType: "DR" })}
+                  className={`rounded border text-xs font-semibold transition-colors ${
+                    editFormData.openingType === "DR"
+                      ? "bg-blue-50 border-[#1677E8] text-[#1677E8]"
+                      : "bg-slate-50 border-slate-300 text-slate-600"
+                  }`}
+                >
+                  {lang === "gu" ? "લેવાના (DR)" : "To Collect (DR)"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditFormData({ ...editFormData, openingType: "CR" })}
+                  className={`rounded border text-xs font-semibold transition-colors ${
+                    editFormData.openingType === "CR"
+                      ? "bg-amber-50 border-amber-500 text-amber-700"
+                      : "bg-slate-50 border-slate-300 text-slate-600"
+                  }`}
+                >
+                  {lang === "gu" ? "આપવાના (CR)" : "To Pay (CR)"}
+                </button>
+              </div>
             </div>
           </div>
 

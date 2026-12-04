@@ -149,7 +149,7 @@ export default function PurchaseReturnsPage() {
 
   // Filters & State
   const [searchQuery, setSearchQuery] = useState("");
-  const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset>("LAST_365_DAYS");
+  const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset>("ALL");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);

@@ -3679,7 +3679,14 @@ export default function ReportsPage({
                                 <td className="py-2.5 px-3 text-[#64748B]">{t.narration || "—"}</td>
                                 <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium">{t.debit ? `₹ ${Number(t.debit).toLocaleString("en-IN")}` : "—"}</td>
                                 <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium">{t.credit ? `₹ ${Number(t.credit).toLocaleString("en-IN")}` : "—"}</td>
-                                <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹ {Number(t.balance || t.runningBalance || 0).toLocaleString("en-IN")}</td>
+                                <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">
+                                  ₹ {Number(t.balance || t.runningBalance || 0).toLocaleString("en-IN")}
+                                  {t.balanceType ? (
+                                    <span className={`ml-1 text-[10px] font-semibold ${t.balanceType === "CR" ? "text-emerald-700" : "text-slate-600"}`}>
+                                      {t.balanceType}
+                                    </span>
+                                  ) : null}
+                                </td>
                               </tr>
                             ))}
                           </tbody>

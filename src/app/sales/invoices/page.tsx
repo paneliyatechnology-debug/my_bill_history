@@ -163,7 +163,7 @@ export default function SalesInvoicesDashboardPage() {
       setStatusFilter(statusParam as "ALL" | "PAID" | "UNPAID" | "DRAFT" | "CANCELLED");
     }
   }, [searchParams]);
-  const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset>("LAST_365_DAYS");
+  const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset>("ALL");
   const [customStartDate, setCustomStartDate] = useState("");
   const [customEndDate, setCustomEndDate] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -971,7 +971,7 @@ export default function SalesInvoicesDashboardPage() {
         </div>
 
         {/* Active Filters Summary line if filters are applied */}
-        {(statusFilter !== "ALL" || dateRangePreset !== "LAST_365_DAYS" || searchQuery) && (
+        {(statusFilter !== "ALL" || dateRangePreset !== "ALL" || searchQuery) && (
           <div className="flex items-center gap-2 pt-1 border-t border-slate-100 text-xs text-slate-500">
             <span className="typo-label text-[#5A6B66] uppercase tracking-wider">
               {lang === "gu" ? "સક્રિય ફિલ્ટર્સ:" : "Active Filters:"}
@@ -982,10 +982,10 @@ export default function SalesInvoicesDashboardPage() {
                 <button type="button" onClick={() => setStatusFilter("ALL")} className="text-slate-400 hover:text-slate-600"><X className="w-3 h-3" /></button>
               </span>
             )}
-            {dateRangePreset !== "LAST_365_DAYS" && (
+            {dateRangePreset !== "ALL" && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium text-[11px]">
                 Range: {DATE_PRESET_LABELS[dateRangePreset][lang === "gu" ? "gu" : "en"]}
-                <button type="button" onClick={() => setDateRangePreset("LAST_365_DAYS")} className="text-slate-400 hover:text-slate-600"><X className="w-3 h-3" /></button>
+                <button type="button" onClick={() => setDateRangePreset("ALL")} className="text-slate-400 hover:text-slate-600"><X className="w-3 h-3" /></button>
               </span>
             )}
             {searchQuery && (
@@ -998,7 +998,7 @@ export default function SalesInvoicesDashboardPage() {
               type="button"
               onClick={() => {
                 setStatusFilter("ALL");
-                setDateRangePreset("LAST_365_DAYS");
+                setDateRangePreset("ALL");
                 setSearchQuery("");
               }}
               className="text-[11px] font-bold text-rose-600 hover:underline ml-auto cursor-pointer"
@@ -1066,7 +1066,7 @@ export default function SalesInvoicesDashboardPage() {
                           type="button"
                           onClick={() => {
                             setStatusFilter("ALL");
-                            setDateRangePreset("LAST_365_DAYS");
+                            setDateRangePreset("ALL");
                             setSearchQuery("");
                           }}
                           className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl typo-btn-secondary transition-colors cursor-pointer"

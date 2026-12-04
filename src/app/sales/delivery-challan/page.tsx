@@ -89,7 +89,7 @@ export default function DeliveryChallanListingPage() {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
-  const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset>("LAST_365_DAYS");
+  const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset>("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "OPEN" | "CLOSED" | "CANCELLED">("ALL");
 
   // Actions dropdown
