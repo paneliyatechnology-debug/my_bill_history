@@ -22,6 +22,7 @@ import { INDIAN_STATES, resolvePartyStateCode, getStateDisplayName } from "@bill
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { computeDueDateFromCreditDays, formatDueDaysBadge } from "@/lib/date-utils";
+import { isEditableEventTarget } from "@/lib/keyboard-utils";
 import {
   ItemStepModal,
   ItemFormData,
@@ -1959,14 +1960,32 @@ function NewPurchaseInvoiceContent() {
         handleSubmit(false);
         return;
       }
+      // Esc: Close open popups
+      if (e.key === "Escape") {
+        setShowPartyDropdown(false);
+        setIsQuickSettingsOpen(false);
+        setIsShortcutsOpen(false);
+        setIsAddItemsCatalogOpen(false);
+        return;
+      }
+      // F2: Add item catalog
+      if (e.key === "F2") {
+        e.preventDefault();
+        setIsAddItemsCatalogOpen(true);
+        return;
+      }
+      // Never hijack Shift+<letter> while typing inside inputs/textareas/selects
+      if (isEditableEventTarget(e.target)) {
+        return;
+      }
       // Shift+N: Save & New
       if (e.shiftKey && e.key.toUpperCase() === "N") {
         e.preventDefault();
         handleSubmit(true);
         return;
       }
-      // F2 or Shift+I: Add item catalog
-      if (e.key === "F2" || (e.shiftKey && e.key.toUpperCase() === "I")) {
+      // Shift+I: Add item catalog
+      if (e.shiftKey && e.key.toUpperCase() === "I") {
         e.preventDefault();
         setIsAddItemsCatalogOpen(true);
         return;
@@ -1993,14 +2012,6 @@ function NewPurchaseInvoiceContent() {
       if (e.shiftKey && e.key.toUpperCase() === "M") {
         e.preventDefault();
         setActiveMode((prev) => (prev === "EDIT" ? "PREVIEW" : "EDIT"));
-        return;
-      }
-      // Esc: Close open popups
-      if (e.key === "Escape") {
-        setShowPartyDropdown(false);
-        setIsQuickSettingsOpen(false);
-        setIsShortcutsOpen(false);
-        setIsAddItemsCatalogOpen(false);
         return;
       }
     };

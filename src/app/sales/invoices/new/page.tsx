@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "../../../../context/auth-context";
 import { apiClient, extractList } from "../../../../lib/api-client";
 import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
+import { isEditableEventTarget } from "@/lib/keyboard-utils";
 import { DynamicThemedInvoice } from "@/components/invoice/dynamic-themed-invoice";
 import { InvoiceLivePreviewModal } from "@/components/invoice/invoice-live-preview-modal";
 import { ConfettiCanvas } from "@/components/invoice/confetti-canvas";
@@ -1670,37 +1671,40 @@ export default function NewInvoicePage() {
         handleSubmit(false, false);
         return;
       }
-      if (e.shiftKey && e.key === "S") {
+      if (isEditableEventTarget(e.target)) {
+        return;
+      }
+      if (e.shiftKey && e.key.toUpperCase() === "S") {
         e.preventDefault();
         handleSubmit(false, false);
         return;
       }
-      if (e.shiftKey && e.key === "N") {
+      if (e.shiftKey && e.key.toUpperCase() === "N") {
         e.preventDefault();
         handleSubmit(false, true);
         return;
       }
-      if (e.shiftKey && e.key === "I") {
+      if (e.shiftKey && e.key.toUpperCase() === "I") {
         e.preventDefault();
         setIsAddItemsModalOpen(true);
         return;
       }
-      if (e.shiftKey && e.key === "P") {
+      if (e.shiftKey && e.key.toUpperCase() === "P") {
         e.preventDefault();
         setIsPartyDropdownOpen((prev) => !prev);
         return;
       }
-      if (e.shiftKey && e.key === "D") {
+      if (e.shiftKey && e.key.toUpperCase() === "D") {
         e.preventDefault();
         setShowOverallDiscount((prev) => !prev);
         return;
       }
-      if (e.shiftKey && e.key === "R") {
+      if (e.shiftKey && e.key.toUpperCase() === "R") {
         e.preventDefault();
         setAutoRoundOff((prev) => !prev);
         return;
       }
-      if (e.shiftKey && e.key === "M") {
+      if (e.shiftKey && e.key.toUpperCase() === "M") {
         e.preventDefault();
         setViewMode((prev) => (prev === "edit" ? "preview" : "edit"));
         return;
