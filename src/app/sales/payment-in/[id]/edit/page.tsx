@@ -530,6 +530,7 @@ export default function EditPaymentInPage() {
                   <CustomDatePicker
                     value={voucherDate}
                     onChange={(val) => setVoucherDate(val)}
+                    enforceFinancialYear
                   />
                 </div>
 

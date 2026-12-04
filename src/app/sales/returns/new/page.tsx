@@ -754,6 +754,7 @@ function CreateSalesReturnForm() {
             <CustomDatePicker
               value={returnDate}
               onChange={(val) => setReturnDate(val)}
+              enforceFinancialYear
             />
           </div>
 

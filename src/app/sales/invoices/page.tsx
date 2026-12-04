@@ -1635,6 +1635,7 @@ export default function SalesInvoicesDashboardPage() {
                   <CustomDatePicker
                     value={paymentDate}
                     onChange={(val) => setPaymentDate(val)}
+                    enforceFinancialYear
                   />
                 </div>
               </div>

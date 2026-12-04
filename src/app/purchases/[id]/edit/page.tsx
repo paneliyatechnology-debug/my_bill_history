@@ -473,7 +473,7 @@ export default function EditPurchaseInvoicePage() {
           </label>
           <div className="flex items-center gap-2">
             <div className="flex-1 min-w-0">
-              <CustomDatePicker value={dueDate} onChange={setDueDate} />
+              <CustomDatePicker value={dueDate} onChange={setDueDate} enforceFinancialYear />
             </div>
             <div className="flex items-center gap-1 h-10 px-2.5 bg-blue-50 border border-blue-200 rounded-xl shrink-0">
               <input

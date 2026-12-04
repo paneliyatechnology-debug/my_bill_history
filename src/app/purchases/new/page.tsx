@@ -2807,6 +2807,7 @@ function NewPurchaseInvoiceContent() {
                             placeholder="DD/MM/YYYY"
                             size="md"
                             triggerClassName="rounded-xl border-slate-200 h-10"
+                            enforceFinancialYear
                           />
                         </div>
                         {formatDueDaysBadge(invoiceDate, dueDate) && (

@@ -1027,6 +1027,7 @@ function CreateExpenseForm() {
                 <CustomDatePicker
                   value={voucherDate}
                   onChange={(val) => setVoucherDate(val)}
+                  enforceFinancialYear
                 />
               </div>
             </div>

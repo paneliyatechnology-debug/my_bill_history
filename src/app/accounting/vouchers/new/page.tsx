@@ -719,6 +719,7 @@ function NewVoucherForm() {
             <CustomDatePicker
               value={voucherDate}
               onChange={(val) => setVoucherDate(val)}
+              enforceFinancialYear
             />
           </div>
 

@@ -596,6 +596,7 @@ export default function EditInvoicePage() {
               }}
               placeholder="DD/MM/YYYY"
               triggerClassName="rounded-lg border-slate-300 h-10"
+              enforceFinancialYear
             />
           </div>
 
@@ -613,6 +614,7 @@ export default function EditInvoicePage() {
                   }}
                   placeholder="DD/MM/YYYY"
                   triggerClassName="rounded-lg border-slate-300 h-10"
+                  enforceFinancialYear
                 />
               </div>
               {formatDueDaysBadge(invoiceDate, dueDate) && (

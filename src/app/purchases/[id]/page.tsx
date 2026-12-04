@@ -645,6 +645,7 @@ function PurchaseInvoiceDetailContent() {
                 <CustomDatePicker
                   value={payDate}
                   onChange={(val) => setPayDate(val)}
+                  enforceFinancialYear
                 />
               </div>
 

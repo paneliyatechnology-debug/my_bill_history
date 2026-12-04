@@ -1639,6 +1639,7 @@ export default function PurchasesPage() {
                 <CustomDatePicker
                   value={payDate}
                   onChange={(val) => setPayDate(val)}
+                  enforceFinancialYear
                 />
               </div>
 
