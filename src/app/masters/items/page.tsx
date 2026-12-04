@@ -805,7 +805,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         cell: (it) => (
           <StockQuantityDisplay
             quantity={it.currentStock}
-            uom={it.primaryUom?.code || it.primaryUom?.symbol || "PCS"}
+            uom={it.primaryUom?.code || it.primaryUom?.symbol || (it as any).unit || "PCS"}
             minStockLevel={it.minStockLevel}
             isService={it.type === "SERVICE"}
             lang={lang}
@@ -1263,7 +1263,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
                 </span>
                 <StockQuantityDisplay
                   quantity={it.currentStock}
-                  uom={it.primaryUom?.code || it.primaryUom?.symbol || "PCS"}
+                  uom={it.primaryUom?.code || it.primaryUom?.symbol || (it as any).unit || "PCS"}
                   minStockLevel={it.minStockLevel}
                   isService={it.type === "SERVICE"}
                   layout="compact"

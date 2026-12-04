@@ -252,6 +252,7 @@ export function ItemDetailView({
     item.primaryUom?.uqcCode ||
     item.primaryUom?.symbol ||
     item.primaryUom?.name ||
+    (item as any).unit ||
     "PCS";
 
   const secondaryUomLabel =
@@ -390,6 +391,7 @@ export function ItemDetailView({
                 it.primaryUom?.code ||
                 it.primaryUom?.uqcCode ||
                 it.primaryUom?.symbol ||
+                (it as any).unit ||
                 "PCS";
               return (
                 <div

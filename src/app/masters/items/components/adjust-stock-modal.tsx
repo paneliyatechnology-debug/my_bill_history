@@ -62,7 +62,7 @@ export function AdjustStockModal({
   }, [isOpen, item, warehouses]);
 
   const currentStock = Number(item?.currentStock || 0);
-  const uom = item?.primaryUom?.code || item?.primaryUom?.symbol || "PCS";
+  const uom = item?.primaryUom?.code || item?.primaryUom?.symbol || (item as any)?.unit || "PCS";
   const numQty = Math.abs(Number(quantity) || 0);
 
   const finalStock = useMemo(() => {

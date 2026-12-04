@@ -641,7 +641,7 @@ function NewPurchaseInvoiceContent() {
       itemName: item.name,
       hsnCode: item.hsnCode || "1001",
       mrp: item.retailPrice !== undefined && item.retailPrice !== null ? item.retailPrice : "",
-      unit: item.primaryUom?.symbol || updated[idx].unit || "PCS",
+      unit: item.primaryUom?.symbol || (item as any).unit || updated[idx].unit || "PCS",
       unitPrice:
         item.purchasePrice !== undefined && item.purchasePrice !== null && item.purchasePrice > 0
           ? item.purchasePrice
@@ -1613,7 +1613,7 @@ function NewPurchaseInvoiceContent() {
 
       setItems((prev) => [itemForState, ...prev]);
 
-      const unitSymbol = itemForState.primaryUom?.symbol || itemForState.primaryUom?.name || "PCS";
+      const unitSymbol = itemForState.primaryUom?.symbol || (itemForState as any).unit || itemForState.primaryUom?.name || "PCS";
       const rate = itemForState.purchasePrice || itemForState.retailPrice || 0;
 
       setIsDirty(true);
@@ -3982,7 +3982,7 @@ function NewPurchaseInvoiceContent() {
                         description: "",
                         hsnCode: matched.hsnCode,
                         mrp: matched.retailPrice ?? 0,
-                        unit: matched.primaryUom?.symbol || "PCS",
+                        unit: matched.primaryUom?.symbol || (matched as any).unit || "PCS",
                         quantity: 1,
                         freeQuantity: 0,
                         showFreeQty: false,
@@ -4061,7 +4061,7 @@ function NewPurchaseInvoiceContent() {
             retailPrice: it.retailPrice ?? it.purchasePrice ?? 0,
             purchasePrice: Number((it as any).purchaseRate ?? it.purchasePrice ?? it.retailPrice ?? 0),
             stockQuantity: Number((it as any).currentStock ?? it.stockQuantity ?? 0),
-            unit: it.primaryUom?.symbol || "PCS",
+            unit: it.primaryUom?.symbol || (it as any).unit || "PCS",
           }))}
           onAddSelectedItems={(selectedList) => {
             setRows((prev) => {
