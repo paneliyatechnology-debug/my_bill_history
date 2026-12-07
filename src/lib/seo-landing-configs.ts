@@ -7,7 +7,7 @@ function buildJsonLd(
   breadcrumbLabel: string,
   applicationCategory = "BusinessApplication",
 ) {
-  const url = `https://myownbillbook.com/${slug}`;
+  const url = `https://www.myownbillbook.com/${slug}`;
   return {
     "@context": "https://schema.org",
     "@graph": [
@@ -17,7 +17,7 @@ function buildJsonLd(
         url,
         name: title,
         description,
-        isPartOf: { "@id": "https://myownbillbook.com/#website" },
+        isPartOf: { "@id": "https://www.myownbillbook.com/#website" },
         inLanguage: "en-IN",
       },
       {
@@ -28,7 +28,7 @@ function buildJsonLd(
             "@type": "ListItem",
             position: 1,
             name: "Home",
-            item: "https://myownbillbook.com/",
+            item: "https://www.myownbillbook.com/",
           },
           {
             "@type": "ListItem",
@@ -46,7 +46,7 @@ function buildJsonLd(
         operatingSystem: "Web, Windows, Android, iOS",
         url,
         description,
-        publisher: { "@id": "https://myownbillbook.com/#organization" },
+        publisher: { "@id": "https://www.myownbillbook.com/#organization" },
       },
     ],
   };
@@ -633,6 +633,511 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
       "Delivery Challan Software India | MyOwnBillBook",
       "Create GST delivery challans for dispatches, job work, and godown transfers and convert them to invoices.",
       "Delivery Challan Software",
+    ),
+  },
+
+  "free-billing-software": {
+    slug: "free-billing-software",
+    breadcrumbLabel: "Free Billing Software",
+    badge: "Free Trial & Starter",
+    h1: "Free Billing Software for Small Businesses & Shops in India",
+    subtitle:
+      "Start creating GST and non-GST bills, managing customer balances, and sharing PDF invoices on WhatsApp without upfront setup fees.",
+    directAnswerTitle: "What can you do with MyOwnBillBook Free Billing Software?",
+    directAnswer:
+      "MyOwnBillBook lets Indian retailers, freelancers, and growing businesses start billing immediately with GST-ready invoice templates, UPI QR payment links, party khata tracking, and multi-device cloud access—plus free public tools like our GST Calculator and Invoice Generator.",
+    screenshot: {
+      src: "/themes/dashboard-current.png",
+      alt: "MyOwnBillBook Free Billing Software Dashboard",
+      aspectClass: "aspect-[1024/592]",
+    },
+    highlights: [
+      "GST & non-GST invoice templates",
+      "WhatsApp PDF & UPI QR sharing",
+      "Party ledger & payment reminders",
+      "English & Gujarati billing UI",
+    ],
+    capabilitiesHeading: "Everything You Need to Start Billing",
+    capabilities: [
+      {
+        title: "Zero-Friction Invoice Creation",
+        description:
+          "Create professional A4, A5, or thermal invoices in seconds with automatic tax calculation and item-level discounts.",
+      },
+      {
+        title: "Instant Payment Links",
+        description:
+          "Print dynamic UPI QR codes directly on your bills so customers can scan and pay at the counter or from home.",
+      },
+      {
+        title: "Built-In Khata & Stock Tracking",
+        description:
+          "Every bill automatically updates customer receivables and reduces item stock without manual spreadsheet entry.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Can I use MyOwnBillBook billing tools without creating an account?",
+        a: "Yes. Our public GST Calculator, Invoice Generator, Profit Calculator, and Inventory Calculator work directly in your browser without mandatory registration.",
+      },
+      {
+        q: "Does it support both GST and non-GST bills?",
+        a: "Yes. You can issue full GST tax invoices with HSN codes as well as simple non-GST estimates and cash memos.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/invoice-generator", label: "Free Invoice Generator" },
+      { href: "/gst-calculator", label: "Free GST Calculator" },
+      { href: "/gst-billing-software", label: "GST Billing Software" },
+      { href: "/online-billing-software", label: "Online Billing Software" },
+    ],
+    jsonLd: buildJsonLd(
+      "free-billing-software",
+      "Free Billing Software for Small Business India | MyOwnBillBook",
+      "Create GST and non-GST bills, track party balances, and share PDF invoices on WhatsApp with MyOwnBillBook.",
+      "Free Billing Software",
+    ),
+  },
+
+  "online-billing-software": {
+    slug: "online-billing-software",
+    breadcrumbLabel: "Online Billing Software",
+    badge: "Cloud Billing",
+    h1: "Online Billing Software – Bill From Desktop, Mobile & POS",
+    subtitle:
+      "Access your invoices, stock levels, and financial reports from anywhere with real-time cloud synchronization and role-based team permissions.",
+    directAnswerTitle: "Why switch to cloud-based online billing software?",
+    directAnswer:
+      "Unlike desktop-only billing tools tied to a single PC, MyOwnBillBook online billing software syncs invoices, payments, and warehouse stock across your shop counter, office laptop, and mobile browser in real time.",
+    screenshot: {
+      src: "/themes/invoices-current.png",
+      alt: "MyOwnBillBook Online Cloud Billing Software",
+      aspectClass: "aspect-[1024/592]",
+    },
+    highlights: [
+      "Real-time multi-device cloud sync",
+      "Role-based staff & CA access",
+      "Automated cloud backups",
+      "Works on Windows, Mac & mobile",
+    ],
+    capabilitiesHeading: "Cloud Billing Built for Growing Teams",
+    capabilities: [
+      {
+        title: "Multi-User Staff Permissions",
+        description:
+          "Grant cashiers POS-only access, accountants ledger access, and owners full financial visibility with audit logs.",
+      },
+      {
+        title: "Anywhere Invoice Sharing",
+        description:
+          "Generate and email or WhatsApp tax invoices from the field, warehouse, or office without waiting to return to a counter PC.",
+      },
+      {
+        title: "Always Up-to-Date Tax Rules",
+        description:
+          "GST formats, HSN summaries, and e-Invoice schemas stay current automatically with zero manual software patches.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Can multiple staff members bill at the same time?",
+        a: "Yes. Multiple users can create invoices, record payments, and check stock simultaneously with role-based permissions.",
+      },
+      {
+        q: "Is my billing data backed up?",
+        a: "Yes. All invoices, ledgers, and inventory records are stored securely in the cloud with automated backups.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/online-invoicing-software", label: "Online Invoicing Software" },
+      { href: "/pos-billing-software", label: "POS Billing Software" },
+      { href: "/gst-billing-software", label: "GST Billing Software" },
+      { href: "/accounting-software", label: "Accounting Software" },
+    ],
+    jsonLd: buildJsonLd(
+      "online-billing-software",
+      "Online Billing Software India – Cloud GST Billing | MyOwnBillBook",
+      "Cloud-based online billing software for Indian businesses with multi-user access, GST invoicing, and real-time sync.",
+      "Online Billing Software",
+    ),
+  },
+
+  "gst-invoice-generator": {
+    slug: "gst-invoice-generator",
+    breadcrumbLabel: "GST Invoice Generator",
+    badge: "Free GST Tool",
+    h1: "GST Invoice Generator – Create CGST, SGST & IGST Invoices Online",
+    subtitle:
+      "Build compliant Indian GST tax invoices with HSN/SAC codes, automatic intra-state or inter-state tax splits, and instant print or PDF export.",
+    directAnswerTitle: "How to generate a compliant GST tax invoice online",
+    directAnswer:
+      "Enter your seller GSTIN, customer details, item HSN codes, quantities, and GST slab rates. The GST Invoice Generator automatically computes CGST + SGST (intra-state) or IGST (inter-state) and formats a clean, printable tax invoice.",
+    screenshot: {
+      src: "/themes/invoices-current.png",
+      alt: "MyOwnBillBook GST Invoice Generator Preview",
+      aspectClass: "aspect-[1024/592]",
+    },
+    highlights: [
+      "Automatic CGST / SGST / IGST split",
+      "HSN/SAC & GSTIN fields included",
+      "Instant print & PDF download",
+      "No mandatory signup required",
+    ],
+    capabilitiesHeading: "GST Invoice Generator Capabilities",
+    capabilities: [
+      {
+        title: "Statutory Tax Breakdown",
+        description:
+          "Supports 0%, 5%, 12%, 18%, and 28% GST slabs with accurate taxable value, tax split, and grand total rounding.",
+      },
+      {
+        title: "B2B & B2C Ready Format",
+        description:
+          "Include seller and buyer GSTINs, state codes, invoice numbers, and itemized HSN/SAC codes.",
+      },
+      {
+        title: "Upgrade to Full Automation",
+        description:
+          "Need e-Invoicing, e-Way Bills, and automatic GSTR-1 filing? Create a free MyOwnBillBook account anytime.",
+      },
+    ],
+    faqs: [
+      {
+        q: "What details are mandatory on an Indian GST tax invoice?",
+        a: "A valid GST invoice includes supplier name, address, GSTIN, consecutive invoice number, date, buyer details (and GSTIN for B2B), HSN/SAC code, taxable value, GST rate, CGST/SGST or IGST amounts, and total value.",
+      },
+      {
+        q: "Can I print or save the generated GST invoice as PDF?",
+        a: "Yes. Use the Print / Save PDF button in the tool below to export a clean, print-ready tax invoice directly from your browser.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/gst-calculator", label: "GST Calculator" },
+      { href: "/invoice-generator", label: "Invoice Generator" },
+      { href: "/gst-billing-software", label: "GST Billing Software" },
+      { href: "/blog", label: "GST Guides & Blog" },
+    ],
+    jsonLd: buildJsonLd(
+      "gst-invoice-generator",
+      "GST Invoice Generator Online – Free Tax Invoice Maker | MyOwnBillBook",
+      "Create and print Indian GST tax invoices online with automatic CGST, SGST, IGST calculation and HSN codes.",
+      "GST Invoice Generator",
+      "FinanceApplication",
+    ),
+  },
+
+  "restaurant-billing-software": {
+    slug: "restaurant-billing-software",
+    breadcrumbLabel: "Restaurant Billing Software",
+    badge: "POS & Food Service",
+    h1: "Restaurant Billing Software – Fast POS, KOT & GST Counter Billing",
+    subtitle:
+      "Speed up dine-in, takeaway, and counter service with keyboard-driven POS billing, thermal receipt printing, menu item modifiers, and daily cash reconciliation.",
+    directAnswerTitle: "How MyOwnBillBook helps restaurants, cafes, and bakeries",
+    directAnswer:
+      "MyOwnBillBook combines a fast thermal POS counter with 5% GST restaurant billing, raw material and packaged stock tracking, multiple payment modes (cash, UPI, card), and end-of-day Rojmel cash closing.",
+    screenshot: {
+      src: "/landing/pos-counter.jpg",
+      alt: "MyOwnBillBook Restaurant & Cafe POS Billing Counter",
+      aspectClass: "aspect-[4/3]",
+    },
+    highlights: [
+      "58mm & 80mm thermal receipt printing",
+      "Fast counter & takeaway checkout",
+      "Split cash, UPI & card payments",
+      "Daily shift & Rojmel cash closing",
+    ],
+    capabilitiesHeading: "Built for Fast Food & Hospitality Counters",
+    capabilities: [
+      {
+        title: "High-Speed Counter Checkout",
+        description:
+          "Search menu items by name or shortcut code, adjust quantities rapidly, and print crisp thermal customer bills.",
+      },
+      {
+        title: "Accurate 5% GST & Packaged Item Tax",
+        description:
+          "Configure item-wise GST rates for dine-in food, beverages, and packaged MRP items effortlessly.",
+      },
+      {
+        title: "Ingredient & Stock Control",
+        description:
+          "Track beverage bottles, dairy, packaging boxes, and kitchen supplies with low-stock alerts.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Does it work with 58mm and 80mm thermal printers?",
+        a: "Yes. MyOwnBillBook supports standard 58mm and 80mm thermal receipt printers as well as A4/A5 printers.",
+      },
+      {
+        q: "Can I accept split payments via UPI and cash?",
+        a: "Yes. Cashiers can record split payments across cash, UPI QR, and card on a single bill.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/pos-billing-software", label: "POS Billing Software" },
+      { href: "/retail-billing-software", label: "Retail Billing Software" },
+      { href: "/inventory-management-software", label: "Inventory Management" },
+      { href: "/expense-management-software", label: "Expense Management" },
+    ],
+    jsonLd: buildJsonLd(
+      "restaurant-billing-software",
+      "Restaurant Billing Software India – POS & Thermal Receipt | MyOwnBillBook",
+      "Fast restaurant and cafe POS billing software with 58mm/80mm thermal printing, GST billing, and daily cash closing.",
+      "Restaurant Billing Software",
+    ),
+  },
+
+  "small-business-accounting-software": {
+    slug: "small-business-accounting-software",
+    breadcrumbLabel: "Small Business Accounting Software",
+    badge: "SME Accounting",
+    h1: "Small Business Accounting Software – Ledgers, GST & Financial Reports",
+    subtitle:
+      "Automate double-entry bookkeeping, track receivables and payables, reconcile bank statements, and generate CA-ready Profit & Loss and Balance Sheets.",
+    directAnswerTitle: "Why small businesses choose MyOwnBillBook for accounting",
+    directAnswer:
+      "Every sales invoice, purchase bill, expense, and payment voucher automatically posts balanced debit and credit entries to your Chart of Accounts—giving small business owners real-time Trial Balance, P&L, and Balance Sheet reports without hiring full-time bookkeepers.",
+    screenshot: {
+      src: "/themes/accounting-current.png",
+      alt: "MyOwnBillBook Small Business Accounting Software Ledgers",
+      aspectClass: "aspect-[1024/592]",
+    },
+    highlights: [
+      "Automated double-entry bookkeeping",
+      "Daybook (Rojmel) & Cash/Bank books",
+      "Receivables & payables ageing",
+      "CA-ready Trial Balance & P&L",
+    ],
+    capabilitiesHeading: "Complete Accounting Without Complexity",
+    capabilities: [
+      {
+        title: "Zero Manual Journal Posting",
+        description:
+          "Create bills and record receipts as usual—MyOwnBillBook handles the underlying accounting entries automatically.",
+      },
+      {
+        title: "Cash, Bank & Expense Control",
+        description:
+          "Monitor petty cash, bank accounts, contra transfers, and categorized business expenses in one place.",
+      },
+      {
+        title: "Tax & Audit Readiness",
+        description:
+          "Export clean GSTR registers, party statements, and financial year reports directly for your Chartered Accountant.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Do I need accounting knowledge to use MyOwnBillBook?",
+        a: "No. The interface is built for business owners—you simply create invoices and record payments while double-entry ledgers update automatically.",
+      },
+      {
+        q: "Can my CA review the reports?",
+        a: "Yes. You can export Trial Balance, Profit & Loss, Balance Sheet, Daybook, and GST reports in Excel or PDF.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/accounting-software", label: "Accounting Software" },
+      { href: "/billing-software-for-small-business", label: "Small Business Billing" },
+      { href: "/expense-management-software", label: "Expense Management" },
+      { href: "/payment-tracking-software", label: "Payment Tracking" },
+    ],
+    jsonLd: buildJsonLd(
+      "small-business-accounting-software",
+      "Small Business Accounting Software India | MyOwnBillBook",
+      "Automated double-entry accounting software for small businesses with ledgers, Rojmel, P&L, Balance Sheet, and GST reports.",
+      "Small Business Accounting Software",
+    ),
+  },
+
+  "online-invoicing-software": {
+    slug: "online-invoicing-software",
+    breadcrumbLabel: "Online Invoicing Software",
+    badge: "Invoicing & Sharing",
+    h1: "Online Invoicing Software – Create, Share & Get Paid Faster",
+    subtitle:
+      "Send branded GST and non-GST invoices online with embedded UPI QR codes, automated due-date reminders, and real-time payment status tracking.",
+    directAnswerTitle: "How online invoicing speeds up customer payments",
+    directAnswer:
+      "MyOwnBillBook lets you create professional invoices in seconds, share PDF links directly on WhatsApp or email, embed scannable UPI QR payment codes, and automatically mark bills as Paid or Partial as collections arrive.",
+    screenshot: {
+      src: "/themes/invoices-current.png",
+      alt: "MyOwnBillBook Online Invoicing Software",
+      aspectClass: "aspect-[1024/592]",
+    },
+    highlights: [
+      "Customizable invoice themes",
+      "One-click WhatsApp & email PDF",
+      "Embedded UPI payment QR codes",
+      "Automated invoice numbering",
+    ],
+    capabilitiesHeading: "Professional Online Invoicing",
+    capabilities: [
+      {
+        title: "Branded Invoice Layouts",
+        description:
+          "Add your company logo, signature, bank details, terms, and choose clean A4, A5, or thermal layouts.",
+      },
+      {
+        title: "Quotations to Invoices",
+        description:
+          "Convert approved estimates, proforma invoices, and delivery challans into final tax invoices in one click.",
+      },
+      {
+        title: "Recurring & Automated Billing",
+        description:
+          "Schedule repeat invoices for retainers, subscriptions, and monthly service contracts.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Can I share invoices on WhatsApp directly?",
+        a: "Yes. Every invoice can be shared as a clean PDF or payment link via WhatsApp and email.",
+      },
+      {
+        q: "Does it support international currencies?",
+        a: "Yes. You can configure currency formatting and export invoices for both domestic Indian GST and international clients.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/invoice-generator", label: "Invoice Generator" },
+      { href: "/gst-invoice-generator", label: "GST Invoice Generator" },
+      { href: "/payment-tracking-software", label: "Payment Tracking Software" },
+      { href: "/quotation-software", label: "Quotation Software" },
+    ],
+    jsonLd: buildJsonLd(
+      "online-invoicing-software",
+      "Online Invoicing Software – Create & Share Invoices | MyOwnBillBook",
+      "Send professional GST and non-GST invoices online with WhatsApp sharing, UPI QR codes, and payment tracking.",
+      "Online Invoicing Software",
+    ),
+  },
+
+  "expense-management-software": {
+    slug: "expense-management-software",
+    breadcrumbLabel: "Expense Management Software",
+    badge: "Cost Control",
+    h1: "Expense Management Software – Track Business Spend & ITC",
+    subtitle:
+      "Record office rent, utilities, freight, salaries, and vendor expenses by category, attach bill references, and keep your Profit & Loss accurate every day.",
+    directAnswerTitle: "Why track business expenses inside your billing software?",
+    directAnswer:
+      "Tracking expenses alongside sales and purchases gives you true net profit visibility, prevents cash leakage from petty cash, and separates GST-eligible expenses for clean accounting.",
+    screenshot: {
+      src: "/themes/reports-current.png",
+      alt: "MyOwnBillBook Expense Management & Reports",
+      aspectClass: "aspect-[1024/592]",
+    },
+    highlights: [
+      "Category-wise expense tracking",
+      "Cash & bank payment mode tagging",
+      "GST & non-GST expense support",
+      "Expense category P&L reports",
+    ],
+    capabilitiesHeading: "Clear Visibility Into Every Rupee Spent",
+    capabilities: [
+      {
+        title: "Organized Expense Categories",
+        description:
+          "Classify rent, electricity, transport, marketing, packaging, and staff expenses cleanly for tax and management review.",
+      },
+      {
+        title: "Direct Cash & Bank Deduction",
+        description:
+          "Automatically update your cash-in-hand or bank ledger balance whenever an expense voucher is recorded.",
+      },
+      {
+        title: "Instant Profit & Loss Impact",
+        description:
+          "See how operating expenses affect monthly net profit using real-time Expense Category and P&L reports.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Can I track both cash and bank expenses?",
+        a: "Yes. Every expense can be linked to cash, bank, or UPI accounts so your balances always reconcile.",
+      },
+      {
+        q: "Do expenses appear in my Profit & Loss statement?",
+        a: "Yes. Recorded expenses automatically flow into your Expense Category report and Profit & Loss statement.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/accounting-software", label: "Accounting Software" },
+      { href: "/profit-calculator", label: "Free Profit Calculator" },
+      { href: "/small-business-accounting-software", label: "Small Business Accounting" },
+      { href: "/payment-tracking-software", label: "Payment Tracking" },
+    ],
+    jsonLd: buildJsonLd(
+      "expense-management-software",
+      "Expense Management Software for Small Business | MyOwnBillBook",
+      "Track business expenses by category, reconcile cash and bank balances, and monitor net profit in real time.",
+      "Expense Management Software",
+    ),
+  },
+
+  "payment-tracking-software": {
+    slug: "payment-tracking-software",
+    breadcrumbLabel: "Payment Tracking Software",
+    badge: "Receivables & Payables",
+    h1: "Payment Tracking Software – Collect Receivables Faster & Track Dues",
+    subtitle:
+      "Monitor unpaid customer invoices, vendor payables, partial settlements, and upcoming due dates—and send timely WhatsApp payment reminders.",
+    directAnswerTitle: "How MyOwnBillBook eliminates overdue invoices",
+    directAnswer:
+      "MyOwnBillBook tracks every rupee receivable and payable at the invoice level, highlights overdue bills on your dashboard, supports partial and advance payment allocations, and lets you send polite WhatsApp reminders in one click.",
+    screenshot: {
+      src: "/themes/dashboard-current.png",
+      alt: "MyOwnBillBook Payment Tracking & Upcoming Dues Dashboard",
+      aspectClass: "aspect-[1024/592]",
+    },
+    highlights: [
+      "Upcoming & overdue dues dashboard",
+      "Invoice-level payment allocation",
+      "One-click WhatsApp reminders",
+      "Customer & supplier ageing reports",
+    ],
+    capabilitiesHeading: "Stay on Top of Cash Flow",
+    capabilities: [
+      {
+        title: "Invoice-by-Invoice Settlement",
+        description:
+          "Record Payment In and Payment Out vouchers and allocate them against single or multiple pending bills.",
+      },
+      {
+        title: "Partial & Advance Payments",
+        description:
+          "Track paid vs. unpaid amounts accurately on every invoice, including customer advances and credit notes.",
+      },
+      {
+        title: "Actionable Dues Alerts",
+        description:
+          "View receivables and payables due in 3 days, 7 days, or overdue directly from your home dashboard.",
+      },
+    ],
+    faqs: [
+      {
+        q: "Can I record partial payments against an invoice?",
+        a: "Yes. Partial payments automatically update the invoice status to Partial and show the exact remaining unpaid balance.",
+      },
+      {
+        q: "Can I see all pending customer dues in one place?",
+        a: "Yes. The Upcoming Dues panel and Party Ageing reports show every pending receivable and payable.",
+      },
+    ],
+    relatedLinks: [
+      { href: "/online-invoicing-software", label: "Online Invoicing Software" },
+      { href: "/accounting-software", label: "Accounting Software" },
+      { href: "/expense-management-software", label: "Expense Management" },
+      { href: "/gst-billing-software", label: "GST Billing Software" },
+    ],
+    jsonLd: buildJsonLd(
+      "payment-tracking-software",
+      "Payment Tracking Software – Receivables & Dues | MyOwnBillBook",
+      "Track unpaid invoices, partial payments, vendor dues, and send WhatsApp payment reminders with MyOwnBillBook.",
+      "Payment Tracking Software",
     ),
   },
 };

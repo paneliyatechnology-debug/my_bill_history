@@ -9,13 +9,13 @@ export const metadata: Metadata = withDefaultSocialImages({
   description:
     "Generate statutory Indian GST invoices, manage multi-godown inventory, run barcode POS billing, and automate double-entry accounting in English & Gujarati.",
   alternates: {
-    canonical: "https://myownbillbook.com/",
+    canonical: "https://www.myownbillbook.com/",
   },
   openGraph: {
     title: "MyOwn BillBook — GST Billing, Inventory & Accounting Software",
     description:
       "Generate statutory Indian GST invoices, manage multi-godown inventory, run barcode POS billing, and automate double-entry accounting in English & Gujarati.",
-    url: "https://myownbillbook.com/",
+    url: "https://www.myownbillbook.com/",
     siteName: "MyOwn BillBook",
     locale: "en_IN",
     type: "website",
@@ -33,11 +33,11 @@ const homeStructuredData = {
   "@graph": [
     {
       "@type": "SoftwareApplication",
-      "@id": "https://myownbillbook.com/#software",
+      "@id": "https://www.myownbillbook.com/#software",
       name: "MyOwn BillBook",
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web, Windows, Android, iOS, Cloud",
-      url: "https://myownbillbook.com",
+      url: "https://www.myownbillbook.com",
       description:
         "Indian GST billing, multi-godown inventory management, barcode POS counter, and double-entry accounting software.",
       featureList: [
@@ -50,12 +50,12 @@ const homeStructuredData = {
         "Bilingual English & Gujarati Interface",
       ],
       author: {
-        "@id": "https://myownbillbook.com/#organization",
+        "@id": "https://www.myownbillbook.com/#organization",
       },
     },
     {
       "@type": "FAQPage",
-      "@id": "https://myownbillbook.com/#faq",
+      "@id": "https://www.myownbillbook.com/#faq",
       mainEntity: [
         {
           "@type": "Question",

@@ -1,6 +1,6 @@
 # MyOwn BillBook — Modern Indian GST Billing, Invoicing & Accounting Software
 > Official documentation & knowledge base for Large Language Models, AI Assistants, and Web Crawlers.
-> Website: https://myownbillbook.com
+> Website: https://www.myownbillbook.com
 
 ## Overview
 MyOwn BillBook is an Indian statutory GST billing, multi-godown inventory management, barcode POS counter, and double-entry accounting software designed for small to medium enterprises (SMEs), retailers, wholesalers, distributors, and manufacturers. It is available via modern web browsers and as a Progressive Web Application (PWA).
@@ -37,27 +37,27 @@ MyOwn BillBook is an Indian statutory GST billing, multi-godown inventory manage
 
 ## Pricing & Trial
 - A 30-day free trial is available for new businesses.
-- Current subscription plans and pricing in INR are published live on [myownbillbook.com/#pricing](https://myownbillbook.com/#pricing).
+- Current subscription plans and pricing in INR are published live on [myownbillbook.com/#pricing](https://www.myownbillbook.com/#pricing).
 
 ## Public Pages
-- [Home & Product Overview](https://myownbillbook.com/)
-- [Free Indian GST Calculator (CGST, SGST, IGST)](https://myownbillbook.com/gst-calculator)
-- [All Features & Modules](https://myownbillbook.com/features)
-- [GST Billing Software](https://myownbillbook.com/gst-billing-software)
-- [GST Invoice Generator](https://myownbillbook.com/invoice-generator)
-- [Inventory Management Software](https://myownbillbook.com/inventory-management-software)
-- [POS Billing Software](https://myownbillbook.com/pos-billing-software)
-- [Accounting Software](https://myownbillbook.com/accounting-software)
-- [Retail Billing Software](https://myownbillbook.com/retail-billing-software)
-- [Wholesale Billing Software](https://myownbillbook.com/wholesale-billing-software)
-- [Billing Software for Small Business](https://myownbillbook.com/billing-software-for-small-business)
-- [Quotation Software](https://myownbillbook.com/quotation-software)
-- [Delivery Challan Software](https://myownbillbook.com/delivery-challan)
+- [Home & Product Overview](https://www.myownbillbook.com/)
+- [Free Indian GST Calculator (CGST, SGST, IGST)](https://www.myownbillbook.com/gst-calculator)
+- [All Features & Modules](https://www.myownbillbook.com/features)
+- [GST Billing Software](https://www.myownbillbook.com/gst-billing-software)
+- [GST Invoice Generator](https://www.myownbillbook.com/invoice-generator)
+- [Inventory Management Software](https://www.myownbillbook.com/inventory-management-software)
+- [POS Billing Software](https://www.myownbillbook.com/pos-billing-software)
+- [Accounting Software](https://www.myownbillbook.com/accounting-software)
+- [Retail Billing Software](https://www.myownbillbook.com/retail-billing-software)
+- [Wholesale Billing Software](https://www.myownbillbook.com/wholesale-billing-software)
+- [Billing Software for Small Business](https://www.myownbillbook.com/billing-software-for-small-business)
+- [Quotation Software](https://www.myownbillbook.com/quotation-software)
+- [Delivery Challan Software](https://www.myownbillbook.com/delivery-challan)
 
 ## Contact & Corporate Identity
 - **Company**: Paneliya Technology
 - **Headquarters**: Ahmedabad, Gujarat, India
 - **Support Email**: support@myownbillbook.com
 - **Helpline**: +91 74001 99999 / +91 82388 78965
-- **Official Website**: https://myownbillbook.com
-- **Sitemap**: https://myownbillbook.com/sitemap.xml
+- **Official Website**: https://www.myownbillbook.com
+- **Sitemap**: https://www.myownbillbook.com/sitemap.xml

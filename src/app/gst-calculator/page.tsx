@@ -26,7 +26,7 @@ export const metadata: Metadata = withDefaultSocialImages({
     "GST calculator 28 percent",
   ],
   alternates: {
-    canonical: "https://myownbillbook.com/gst-calculator",
+    canonical: "https://www.myownbillbook.com/gst-calculator",
   },
   robots: {
     index: true,
@@ -37,7 +37,7 @@ export const metadata: Metadata = withDefaultSocialImages({
       "GST Calculator – Calculate GST, CGST, SGST & IGST Online | MyOwnBillBook",
     description:
       "Calculate GST instantly with our free GST calculator. Calculate inclusive and exclusive GST, CGST, SGST, IGST and total invoice value using Indian GST rates.",
-    url: "https://myownbillbook.com/gst-calculator",
+    url: "https://www.myownbillbook.com/gst-calculator",
     siteName: "MyOwn BillBook",
     locale: "en_IN",
     type: "website",
@@ -56,43 +56,43 @@ const gstCalculatorSchema = {
   "@graph": [
     {
       "@type": "WebPage",
-      "@id": "https://myownbillbook.com/gst-calculator#webpage",
-      url: "https://myownbillbook.com/gst-calculator",
+      "@id": "https://www.myownbillbook.com/gst-calculator#webpage",
+      url: "https://www.myownbillbook.com/gst-calculator",
       name: "GST Calculator – Calculate GST, CGST, SGST & IGST Online | MyOwnBillBook",
       description:
         "Free online Indian GST calculator for inclusive and exclusive GST, CGST, SGST, and IGST calculations.",
-      isPartOf: { "@id": "https://myownbillbook.com/#website" },
+      isPartOf: { "@id": "https://www.myownbillbook.com/#website" },
       inLanguage: "en-IN",
     },
     {
       "@type": "BreadcrumbList",
-      "@id": "https://myownbillbook.com/gst-calculator#breadcrumb",
+      "@id": "https://www.myownbillbook.com/gst-calculator#breadcrumb",
       itemListElement: [
         {
           "@type": "ListItem",
           position: 1,
           name: "Home",
-          item: "https://myownbillbook.com/",
+          item: "https://www.myownbillbook.com/",
         },
         {
           "@type": "ListItem",
           position: 2,
           name: "GST Calculator",
-          item: "https://myownbillbook.com/gst-calculator",
+          item: "https://www.myownbillbook.com/gst-calculator",
         },
       ],
     },
     {
       "@type": "WebApplication",
-      "@id": "https://myownbillbook.com/gst-calculator#app",
+      "@id": "https://www.myownbillbook.com/gst-calculator#app",
       name: "MyOwnBillBook Free GST Calculator",
-      url: "https://myownbillbook.com/gst-calculator",
+      url: "https://www.myownbillbook.com/gst-calculator",
       applicationCategory: "FinanceApplication",
       operatingSystem: "Any",
       browserRequirements: "Requires JavaScript for live interactive mode",
       description:
         "Online Indian GST calculator supporting 0%, 5%, 12%, 18%, and 28% GST rates in exclusive and inclusive modes with CGST, SGST, and IGST breakdown.",
-      publisher: { "@id": "https://myownbillbook.com/#organization" },
+      publisher: { "@id": "https://www.myownbillbook.com/#organization" },
     },
   ],
 };

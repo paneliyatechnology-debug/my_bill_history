@@ -10,14 +10,14 @@ export const metadata: Metadata = withDefaultSocialImages({
   description:
     "Simple GST billing, inventory, expense, and accounting software built for Indian small businesses in English & Gujarati. Start your 30-day free trial.",
   alternates: {
-    canonical: "https://myownbillbook.com/billing-software-for-small-business",
+    canonical: "https://www.myownbillbook.com/billing-software-for-small-business",
   },
   robots: { index: true, follow: true },
   openGraph: {
     title: "Billing Software for Small Business in India | MyOwnBillBook",
     description:
       "All-in-one GST billing, inventory, and accounting software for Indian SMEs.",
-    url: "https://myownbillbook.com/billing-software-for-small-business",
+    url: "https://www.myownbillbook.com/billing-software-for-small-business",
     siteName: "MyOwn BillBook",
     locale: "en_IN",
     type: "website",

@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 
-export const DEFAULT_OG_IMAGE_URL = "https://myownbillbook.com/opengraph-image";
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.myownbillbook.com"
+).replace(/\/+$/, "");
+export const SITE_NAME = "MyOwn BillBook";
+export const DEFAULT_OG_IMAGE_URL = `${SITE_URL}/opengraph-image`;
 
 export const DEFAULT_OG_IMAGE = {
   url: DEFAULT_OG_IMAGE_URL,
@@ -44,3 +48,66 @@ export function withDefaultSocialImages(metadata: Metadata): Metadata {
   };
 }
 
+export interface BuildSeoMetadataOptions {
+  title: string;
+  description: string;
+  path: string;
+  keywords?: string[];
+  locale?: string;
+  type?: "website" | "article";
+  publishedTime?: string;
+  modifiedTime?: string;
+  authors?: string[];
+  noIndex?: boolean;
+  languages?: Record<string, string>;
+}
+
+/**
+ * Builds standardized Next.js Metadata with canonical URL, Open Graph,
+ * Twitter Card, robots directives, and optional hreflang alternates.
+ */
+export function buildSeoMetadata({
+  title,
+  description,
+  path,
+  keywords,
+  locale = "en_IN",
+  type = "website",
+  publishedTime,
+  modifiedTime,
+  authors,
+  noIndex = false,
+  languages,
+}: BuildSeoMetadataOptions): Metadata {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const canonicalUrl = normalizedPath === "/" ? `${SITE_URL}/` : `${SITE_URL}${normalizedPath}`;
+
+  return withDefaultSocialImages({
+    title: { absolute: title },
+    description,
+    ...(keywords && keywords.length > 0 ? { keywords } : {}),
+    alternates: {
+      canonical: canonicalUrl,
+      ...(languages && Object.keys(languages).length > 0 ? { languages } : {}),
+    },
+    robots: noIndex
+      ? { index: false, follow: false }
+      : { index: true, follow: true },
+    openGraph: {
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: SITE_NAME,
+      locale,
+      type,
+      ...(type === "article" && publishedTime ? { publishedTime } : {}),
+      ...(type === "article" && modifiedTime ? { modifiedTime } : {}),
+      ...(type === "article" && authors ? { authors } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+  });
+}

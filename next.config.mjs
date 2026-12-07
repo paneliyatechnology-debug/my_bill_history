@@ -69,6 +69,20 @@ export default function (phase) {
         },
       ];
     },
+    async redirects() {
+      return [
+        {
+          source: '/Myownbillbook',
+          destination: '/',
+          permanent: true,
+        },
+        {
+          source: '/small-business-accounting',
+          destination: '/small-business-accounting-software',
+          permanent: true,
+        },
+      ];
+    },
     async headers() {
       const noIndexHeaders = [
         { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
@@ -86,6 +100,7 @@ export default function (phase) {
         '/reports/:path*',
         '/finance/:path*',
         '/app/:path*',
+        '/home/:path*',
         '/payroll',
         '/pos',
         '/expenses/:path*',

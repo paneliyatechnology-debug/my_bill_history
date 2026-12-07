@@ -234,6 +234,31 @@ export function Footer({ lang = "en", onToggleLang }: FooterProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/free-billing-software" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "મફત બિલિંગ સોફ્ટવેર" : "Free Billing Software"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/online-billing-software" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "ઓનલાઇન બિલિંગ સોફ્ટવેર" : "Online Billing Software"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/online-invoicing-software" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "ઓનલાઇન ઇન્વોઇસિંગ" : "Online Invoicing"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/expense-management-software" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "ખર્ચ મેનેજમેન્ટ" : "Expense Management"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/payment-tracking-software" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "પેમેન્ટ ટ્રેકિંગ" : "Payment Tracking"}
+                </Link>
+              </li>
+              <li>
                 <Link href="/features#purchases-bills" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "ખરીદી OCR સ્કેનર" : "Purchase OCR Scanner"}
                 </Link>
@@ -280,6 +305,26 @@ export function Footer({ lang = "en", onToggleLang }: FooterProps) {
                 </Link>
               </li>
               <li>
+                <Link href="/restaurant-billing-software" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "રેસ્ટોરન્ટ બિલિંગ" : "Restaurants & Cafes"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/small-business-accounting-software" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "નાના વેપાર એકાઉન્ટિંગ" : "SME Accounting"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/quotation-software" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "ક્વોટેશન સોફ્ટવેર" : "Quotation Software"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/delivery-challan" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "ડિલિવરી ચલણ" : "Delivery Challan"}
+                </Link>
+              </li>
+              <li>
                 <Link href="/#solutions" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "ઉત્પાદકો & વર્કશોપ" : "Manufacturers"}
                 </Link>
@@ -313,7 +358,27 @@ export function Footer({ lang = "en", onToggleLang }: FooterProps) {
               </li>
               <li>
                 <Link href="/invoice-generator" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "ઇન્વોઇસ જનરેટર" : "Invoice Generator"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/gst-invoice-generator" className="hover:text-[#2563EB] transition-colors">
                   {gu ? "GST ઇન્વોઇસ જનરેટર" : "GST Invoice Generator"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/profit-calculator" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "નફો કેલ્ક્યુલેટર" : "Profit Calculator"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/inventory-calculator" className="hover:text-[#2563EB] transition-colors">
+                  {gu ? "ઇન્વેન્ટરી કેલ્ક્યુલેટર" : "Inventory Calculator"}
+                </Link>
+              </li>
+              <li>
+                <Link href="/blog" className="hover:text-[#2563EB] transition-colors font-medium text-[#172033]">
+                  {gu ? "બ્લોગ & ગાઇડ્સ" : "Blog & Guides"}
                 </Link>
               </li>
               <li>
@@ -375,8 +440,15 @@ export function Footer({ lang = "en", onToggleLang }: FooterProps) {
           </div>
         </div>
 
-        {/* Bottom Bar: Copyright (Centered) */}
-        <div className="pt-8 border-t border-[#E5EAF1] flex flex-col items-center justify-center text-center gap-4 text-xs text-[#667085]">
+        {/* Bottom Bar: Regions & Copyright */}
+        <div className="pt-8 border-t border-[#E5EAF1] flex flex-col items-center justify-center text-center gap-3 text-xs text-[#667085]">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <span>Regions:</span>
+            <Link href="/in" className="hover:text-[#2563EB]">India (INR)</Link>
+            <Link href="/us" className="hover:text-[#2563EB]">United States (USD)</Link>
+            <Link href="/uk" className="hover:text-[#2563EB]">United Kingdom (GBP)</Link>
+            <Link href="/ae" className="hover:text-[#2563EB]">UAE (AED)</Link>
+          </div>
           <p>
             © {currentYear} MyOwnBillBook by Paneliya Technology. All rights reserved.
           </p>

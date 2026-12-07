@@ -34,7 +34,13 @@ export interface SeoLandingConfig {
   jsonLd: Record<string, unknown>;
 }
 
-export function SeoLandingPageTemplate({ config }: { config: SeoLandingConfig }) {
+export function SeoLandingPageTemplate({
+  config,
+  toolSlot,
+}: {
+  config: SeoLandingConfig;
+  toolSlot?: React.ReactNode;
+}) {
   return (
     <PublicSeoShell>
       <script
@@ -117,6 +123,8 @@ export function SeoLandingPageTemplate({ config }: { config: SeoLandingConfig })
             </div>
           )}
         </header>
+
+        {toolSlot}
 
         {/* Concise Direct Answer for AI Search & Quick Readers */}
         <section className="rounded-2xl bg-white border border-[#E5EAF1] p-6 sm:p-8 shadow-2xs space-y-2">

@@ -9,13 +9,13 @@ export const metadata: Metadata = withDefaultSocialImages({
   title: { absolute: "GST Billing Software in India | MyOwnBillBook" },
   description:
     "Best GST billing software in India for B2B & B2C invoices, automatic CGST/SGST/IGST calculation, e-Invoicing, e-Way Bills, and GSTR-1 / GSTR-3B reports.",
-  alternates: { canonical: "https://myownbillbook.com/gst-billing-software" },
+  alternates: { canonical: "https://www.myownbillbook.com/gst-billing-software" },
   robots: { index: true, follow: true },
   openGraph: {
     title: "GST Billing Software in India | MyOwnBillBook",
     description:
       "Create compliant B2B & B2C GST invoices with automatic CGST/SGST/IGST splits and GSTR reports.",
-    url: "https://myownbillbook.com/gst-billing-software",
+    url: "https://www.myownbillbook.com/gst-billing-software",
     siteName: "MyOwn BillBook",
     locale: "en_IN",
     type: "website",

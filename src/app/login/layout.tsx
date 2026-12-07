@@ -4,7 +4,7 @@ export const metadata: Metadata = {
   title: "Login & Sign Up",
   description: "Sign in or create your MyOwn BillBook business account.",
   alternates: {
-    canonical: "https://myownbillbook.com/login",
+    canonical: "https://www.myownbillbook.com/login",
   },
   robots: {
     index: false,

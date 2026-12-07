@@ -6,19 +6,19 @@ export const metadata: Metadata = {
   description:
     "Explore all MyOwn BillBook modules: GST invoicing, e-invoicing, e-way bills, barcode POS counter, multi-godown inventory, AI bill scanner, and double-entry accounting.",
   alternates: {
-    canonical: "https://myownbillbook.com/features",
+    canonical: "https://www.myownbillbook.com/features",
   },
   openGraph: {
     title: "Features — GST Billing, Inventory, POS & Accounting | MyOwn BillBook",
     description:
       "Explore all MyOwn BillBook modules: GST invoicing, e-invoicing, e-way bills, barcode POS counter, multi-godown inventory, AI bill scanner, and double-entry accounting.",
-    url: "https://myownbillbook.com/features",
+    url: "https://www.myownbillbook.com/features",
     siteName: "MyOwn BillBook",
     locale: "en_IN",
     type: "website",
     images: [
       {
-        url: "https://myownbillbook.com/opengraph-image",
+        url: "https://www.myownbillbook.com/opengraph-image",
         width: 1200,
         height: 630,
         alt: "MyOwn BillBook — GST Billing, Inventory & Accounting Software",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     title: "Features — GST Billing, Inventory, POS & Accounting | MyOwn BillBook",
     description:
       "Explore all MyOwn BillBook modules: GST invoicing, e-invoicing, e-way bills, barcode POS counter, multi-godown inventory, AI bill scanner, and double-entry accounting.",
-    images: ["https://myownbillbook.com/opengraph-image"],
+    images: ["https://www.myownbillbook.com/opengraph-image"],
   },
 };
 
@@ -42,13 +42,13 @@ const featuresBreadcrumbSchema = {
       "@type": "ListItem",
       position: 1,
       name: "Home",
-      item: "https://myownbillbook.com",
+      item: "https://www.myownbillbook.com",
     },
     {
       "@type": "ListItem",
       position: 2,
       name: "Features",
-      item: "https://myownbillbook.com/features",
+      item: "https://www.myownbillbook.com/features",
     },
   ],
 };

@@ -7,7 +7,7 @@ export const metadata: Metadata = withDefaultSocialImages({
   description:
     "Explore GST billing, multi-godown inventory, POS counter, e-invoicing and accounting features built for Indian SMEs.",
   alternates: {
-    canonical: "https://myownbillbook.com/",
+    canonical: "https://www.myownbillbook.com/",
   },
   robots: {
     index: false,
@@ -17,7 +17,7 @@ export const metadata: Metadata = withDefaultSocialImages({
     title: "Features & Tour | MyOwn BillBook",
     description:
       "Explore GST billing, multi-godown inventory, POS counter, e-invoicing and accounting features built for Indian SMEs.",
-    url: "https://myownbillbook.com",
+    url: "https://www.myownbillbook.com",
     siteName: "MyOwn BillBook",
     locale: "en_IN",
     type: "website",

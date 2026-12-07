@@ -9,13 +9,13 @@ export const metadata: Metadata = withDefaultSocialImages({
   title: { absolute: "Delivery Challan Software – Dispatch & Convert to Invoice | MyOwnBillBook" },
   description:
     "Generate GST-compliant delivery challans with transport, vehicle, and e-Way Bill details, track warehouse dispatches, and convert to tax invoices.",
-  alternates: { canonical: "https://myownbillbook.com/delivery-challan" },
+  alternates: { canonical: "https://www.myownbillbook.com/delivery-challan" },
   robots: { index: true, follow: true },
   openGraph: {
     title: "Delivery Challan Software | MyOwnBillBook",
     description:
       "Track goods dispatches and godown transfers with GST delivery challans.",
-    url: "https://myownbillbook.com/delivery-challan",
+    url: "https://www.myownbillbook.com/delivery-challan",
     siteName: "MyOwn BillBook",
     locale: "en_IN",
     type: "website",

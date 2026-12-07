@@ -45,35 +45,35 @@ export function Navbar({ lang = "en", onToggleLang, onOpenDemo, onOpenLogin }: N
 
   const navLinks = [
     {
-      title: gu ? "શા માટે MyOwnBillBook" : "Why MyOwnBillBook",
-      href: "#why-us",
-    },
-    {
       title: gu ? "ફીચર્સ" : "Features",
-      href: "#features",
+      href: "/features",
     },
     {
-      title: gu ? "સોલ્યુશન્સ" : "Solutions",
-      href: "#solutions",
+      title: gu ? "GST બિલિંગ" : "GST Billing",
+      href: "/gst-billing-software",
+    },
+    {
+      title: gu ? "મફત ટૂલ્સ" : "Free Tools",
+      href: "/gst-calculator",
     },
     {
       title: gu ? "કિંમત & પ્લાન્સ" : "Pricing",
-      href: "#pricing",
+      href: "/#pricing",
     },
     {
-      title: gu ? "સહાય & પ્રશ્નો" : "Resources",
-      href: "#faq",
+      title: gu ? "બ્લોગ" : "Blog",
+      href: "/blog",
     },
   ];
 
-  // Offset-aware smooth scrolling to anchors
+  // Offset-aware smooth scrolling to anchors when on the homepage
   const handleNavClick = useCallback(
     (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-      if (href.startsWith("#")) {
-        e.preventDefault();
-        const targetId = href.substring(1);
+      if (href.startsWith("#") || href.startsWith("/#")) {
+        const targetId = href.replace(/^\/?#/, "");
         const targetEl = document.getElementById(targetId);
         if (targetEl) {
+          e.preventDefault();
           const navHeight = 80;
           const rect = targetEl.getBoundingClientRect();
           const currentScroll =
@@ -86,11 +86,13 @@ export function Navbar({ lang = "en", onToggleLang, onOpenDemo, onOpenLogin }: N
           });
 
           if (window.history && window.history.pushState) {
-            window.history.pushState(null, "", href);
+            window.history.pushState(null, "", `#${targetId}`);
           }
         }
         setMobileMenuOpen(false);
+        return;
       }
+      setMobileMenuOpen(false);
     },
     []
   );

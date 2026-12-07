@@ -54,7 +54,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://myownbillbook.com"),
+  metadataBase: new URL("https://www.myownbillbook.com"),
   title: {
     default: "MyOwn BillBook — GST Billing & Accounting Software",
     template: "%s | MyOwn BillBook",
@@ -62,7 +62,7 @@ export const metadata: Metadata = {
   description:
     "Fast, statutory Indian GST billing, inventory, POS counter, e-invoicing & accounting software in English & Gujarati. Start free trial today.",
   applicationName: "MyOwn BillBook",
-  authors: [{ name: "Paneliya Technology", url: "https://myownbillbook.com" }],
+  authors: [{ name: "Paneliya Technology", url: "https://www.myownbillbook.com" }],
   generator: "Next.js",
   keywords: [
     "GST Billing Software",
@@ -91,7 +91,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     siteName: "MyOwn BillBook",
-    url: "https://myownbillbook.com",
+    url: "https://www.myownbillbook.com",
     images: [DEFAULT_OG_IMAGE],
   },
   twitter: {
@@ -126,24 +126,24 @@ const structuredSchema = {
   "@graph": [
     {
       "@type": "WebSite",
-      "@id": "https://myownbillbook.com/#website",
-      url: "https://myownbillbook.com",
+      "@id": "https://www.myownbillbook.com/#website",
+      url: "https://www.myownbillbook.com",
       name: "MyOwn BillBook",
       description:
         "Indian GST billing, invoicing, inventory management & double-entry accounting software.",
       publisher: {
-        "@id": "https://myownbillbook.com/#organization",
+        "@id": "https://www.myownbillbook.com/#organization",
       },
       inLanguage: ["en-IN", "gu-IN"],
     },
     {
       "@type": "Organization",
-      "@id": "https://myownbillbook.com/#organization",
+      "@id": "https://www.myownbillbook.com/#organization",
       name: "Paneliya Technology",
-      url: "https://myownbillbook.com",
+      url: "https://www.myownbillbook.com",
       logo: {
         "@type": "ImageObject",
-        url: "https://myownbillbook.com/logo-full.png",
+        url: "https://www.myownbillbook.com/logo-full.png",
         width: 818,
         height: 192,
       },

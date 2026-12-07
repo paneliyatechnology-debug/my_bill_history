@@ -9,13 +9,13 @@ export const metadata: Metadata = withDefaultSocialImages({
   title: { absolute: "Inventory Management Software – Multi-Godown & Batch | MyOwnBillBook" },
   description:
     "Indian inventory management software with multi-godown stock tracking, batch & expiry alerts, FIFO valuation, and barcode SKU management.",
-  alternates: { canonical: "https://myownbillbook.com/inventory-management-software" },
+  alternates: { canonical: "https://www.myownbillbook.com/inventory-management-software" },
   robots: { index: true, follow: true },
   openGraph: {
     title: "Inventory Management Software – Multi-Godown & Batch | MyOwnBillBook",
     description:
       "Track live stock across godowns with batch/expiry alerts and stock transfers.",
-    url: "https://myownbillbook.com/inventory-management-software",
+    url: "https://www.myownbillbook.com/inventory-management-software",
     siteName: "MyOwn BillBook",
     locale: "en_IN",
     type: "website",
