@@ -185,6 +185,11 @@ export default function RootLayout({
     >
       <head>
         <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{if(window.location.pathname==="/"&&localStorage.getItem("billing_auth_token")){document.documentElement.classList.add("mob-has-session");}}catch(e){}})();`,
+          }}
+        />
+        <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredSchema) }}
         />

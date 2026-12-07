@@ -7,13 +7,7 @@ import {
   MapPin,
   Mail,
   Phone,
-  Globe,
-  ShieldCheck,
-  Lock,
-  Zap,
-  Clock,
   MessageSquare,
-  Heart,
   ArrowUpRight,
 } from "lucide-react";
 
@@ -22,78 +16,17 @@ export interface FooterProps {
   onToggleLang?: () => void;
 }
 
-export function Footer({ lang = "en", onToggleLang }: FooterProps) {
+export function Footer({ lang = "en", onToggleLang: _onToggleLang }: FooterProps) {
   const gu = lang === "gu";
   const currentYear = new Date().getFullYear();
 
   return (
     <footer className="bg-white text-[#172033] border-t border-[#E5EAF1] pt-12 pb-10 text-xs sm:text-[13px]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
-        {/* Top Trust & Statutory Reassurance Strip */}
-        <div className="bg-[#F7F9FC] border border-[#E5EAF1] rounded-2xl p-4 sm:p-5 shadow-2xs">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-            {/* 1. Statutory GST */}
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-[#E5EAF1] flex items-center justify-center text-[#2563EB] shrink-0 shadow-2xs">
-                <ShieldCheck className="w-4 h-4" strokeWidth={1.75} />
-              </div>
-              <div className="min-w-0">
-                <h4
-                  className="text-xs sm:text-sm font-semibold text-[#172033] truncate"
-                  style={{ fontFamily: "var(--font-manrope)" }}
-                >
-                  {gu ? "૧૦૦% કાયદેસર GST" : "100% Statutory GST"}
-                </h4>
-                <p className="text-[11px] text-[#667085] truncate font-normal">
-                  {gu ? "B2B, B2C & ઇ-વે બિલ તૈયાર" : "B2B, B2C & E-Way Bill Ready"}
-                </p>
-              </div>
-            </div>
-
-         
-
-            {/* 3. High Uptime */}
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-[#E5EAF1] flex items-center justify-center text-[#2563EB] shrink-0 shadow-2xs">
-                <Zap className="w-4 h-4" strokeWidth={1.75} />
-              </div>
-              <div className="min-w-0">
-                <h4
-                  className="text-xs sm:text-sm font-semibold text-[#172033] truncate"
-                  style={{ fontFamily: "var(--font-manrope)" }}
-                >
-                  {gu ? "૯૯.૯% ક્લાઉડ અપટાઇમ" : "99.9% Cloud Uptime"}
-                </h4>
-                <p className="text-[11px] text-[#667085] truncate font-normal">
-                  {gu ? "અતિ-ઝડપી કાઉન્ટર બિલિંગ" : "Fast Uninterrupted Billing"}
-                </p>
-              </div>
-            </div>
-
-            {/* 4. Local Priority Support */}
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-white border border-[#E5EAF1] flex items-center justify-center text-[#2563EB] shrink-0 shadow-2xs">
-                <Clock className="w-4 h-4" strokeWidth={1.75} />
-              </div>
-              <div className="min-w-0">
-                <h4
-                  className="text-xs sm:text-sm font-semibold text-[#172033] truncate"
-                  style={{ fontFamily: "var(--font-manrope)" }}
-                >
-                  {gu ? "ડેડિકેટેડ હેલ્પડેસ્ક" : "Dedicated Support Desk"}
-                </h4>
-                <p className="text-[11px] text-[#667085] truncate font-normal">
-                  {gu ? "સોમ-શનિ ૯:૦૦ થી ૨૦:૦૦" : "Mon-Sat 9AM-8PM IST"}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Main 5-Column Navigation Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-6 gap-8 sm:gap-10">
-          {/* Brand & Identity Column (2 cols on md/lg) */}
-          <div className="md:col-span-2 space-y-3.5">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
+        {/* Main Centered 6-Column Navigation Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-8 lg:gap-10">
+          {/* Brand & Identity Column (2 cols on lg) */}
+          <div className="sm:col-span-2 space-y-3.5">
             <BrandLogo size="md" showSubtitle subtitle="Paneliya Technology" href="/" />
 
             <p className="text-xs text-[#667085] leading-relaxed max-w-sm font-normal">

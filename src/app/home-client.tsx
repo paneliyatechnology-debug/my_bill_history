@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useLayoutEffect } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useAuth } from "../context/auth-context";
@@ -16,15 +16,27 @@ export function HomePageClient() {
   const [showTimeoutFallback, setShowTimeoutFallback] = useState(false);
   const [hasSessionHint, setHasSessionHint] = useState(false);
 
-  useEffect(() => {
+  const useIsomorphicLayoutEffect =
+    typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+  useIsomorphicLayoutEffect(() => {
     try {
-      if (localStorage.getItem("billing_auth_token")) {
+      const hasToken = Boolean(localStorage.getItem("billing_auth_token"));
+      if (hasToken) {
         setHasSessionHint(true);
+      } else {
+        document.documentElement.classList.remove("mob-has-session");
       }
     } catch {
       // Ignore storage access errors
     }
   }, []);
+
+  useEffect(() => {
+    if (!isLoading && !isAuthenticated) {
+      document.documentElement.classList.remove("mob-has-session");
+    }
+  }, [isLoading, isAuthenticated]);
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -79,7 +91,11 @@ export function HomePageClient() {
 
   // If visitor is unauthenticated, show the rich introduction / landing page
   if (!isAuthenticated) {
-    return <IntroductionPage />;
+    return (
+      <div id="mob-landing-root">
+        <IntroductionPage />
+      </div>
+    );
   }
 
   // If authenticated, render executive business operational dashboard

@@ -1535,3 +1535,8 @@ input[class*="border-0"]:focus,
 }
 
 
+
+/* Prevent marketing landing page flash on refresh for authenticated users */
+html.mob-has-session #mob-landing-root {
+  display: none;
+}
