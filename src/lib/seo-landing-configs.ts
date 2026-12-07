@@ -891,14 +891,14 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
 
   "small-business-accounting-software": {
     slug: "small-business-accounting-software",
-    breadcrumbLabel: "Small Business Accounting Software",
-    badge: "SME Accounting",
-    h1: "Small Business Accounting Software – Ledgers, GST & Financial Reports",
+    breadcrumbLabel: "Small Business Bookkeeping",
+    badge: "No-Jargon SME Bookkeeping",
+    h1: "Small Business Accounting Software – Automated Bookkeeping Without Jargon",
     subtitle:
-      "Automate double-entry bookkeeping, track receivables and payables, reconcile bank statements, and generate CA-ready Profit & Loss and Balance Sheets.",
-    directAnswerTitle: "Why small businesses choose MyOwnBillBook for accounting",
+      "Built for small business owners—not just accountants. Track daily cash & bank flows, customer udhaar, vendor bills, and monthly profit automatically.",
+    directAnswerTitle: "How MyOwnBillBook simplifies bookkeeping for small business owners",
     directAnswer:
-      "Every sales invoice, purchase bill, expense, and payment voucher automatically posts balanced debit and credit entries to your Chart of Accounts—giving small business owners real-time Trial Balance, P&L, and Balance Sheet reports without hiring full-time bookkeepers.",
+      "Instead of forcing shopkeepers and founders to pass manual debit/credit journal entries, MyOwnBillBook turns everyday sales bills, purchases, and expenses into clean cashbooks, party statements, and profit summaries—while still giving your CA full double-entry exports.",
     screenshot: {
       src: "/themes/accounting-current.png",
       alt: "MyOwnBillBook Small Business Accounting Software Ledgers",

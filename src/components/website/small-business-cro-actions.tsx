@@ -30,10 +30,6 @@ export function TrackedTrialLink({
           page: "/billing-software-for-small-business",
           location,
         });
-        trackSeoEvent("free_trial_started", {
-          page: "/billing-software-for-small-business",
-          location,
-        });
       }}
       className={
         className ||

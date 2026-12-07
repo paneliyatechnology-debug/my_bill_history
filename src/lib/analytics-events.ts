@@ -9,11 +9,22 @@ export type SeoEventName =
   | "tool_usage"
   | "demo_request_click";
 
+const CONSENT_STORAGE_KEY = "mob_analytics_consent";
+
+export function hasAnalyticsConsent(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return localStorage.getItem(CONSENT_STORAGE_KEY) === "granted";
+  } catch {
+    return false;
+  }
+}
+
 export function trackSeoEvent(
   eventName: SeoEventName,
   params?: Record<string, string | number | boolean>,
 ) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !hasAnalyticsConsent()) return;
   const w = window as Window & {
     gtag?: (...args: unknown[]) => void;
     dataLayer?: unknown[];
@@ -21,8 +32,7 @@ export function trackSeoEvent(
   };
   if (typeof w.gtag === "function") {
     w.gtag("event", eventName, params || {});
-  }
-  if (Array.isArray(w.dataLayer)) {
+  } else if (Array.isArray(w.dataLayer)) {
     w.dataLayer.push({ event: eventName, ...(params || {}) });
   }
   if (typeof w.clarity === "function") {

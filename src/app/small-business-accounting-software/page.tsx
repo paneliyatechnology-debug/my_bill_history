@@ -6,9 +6,9 @@ import { buildSeoMetadata } from "@/lib/seo-metadata";
 const config = SEO_LANDING_PAGES["small-business-accounting-software"];
 
 export const metadata: Metadata = buildSeoMetadata({
-  title: "Small Business Accounting Software India | MyOwnBillBook",
+  title: "Small Business Accounting & Bookkeeping Software India | MyOwnBillBook",
   description:
-    "Automated double-entry accounting software for small businesses with ledgers, Rojmel, P&L, Balance Sheet, and GST reports.",
+    "Simple bookkeeping for Indian small business owners. Track daily cash & bank flows, party udhaar, expenses, and monthly profit without accounting jargon.",
   path: "/small-business-accounting-software",
 });
 

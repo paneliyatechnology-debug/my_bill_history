@@ -22,7 +22,6 @@ interface TransactionItem {
   unpaidAmount: number;
   status: "Paid" | "Partial" | "Unpaid" | "Completed" | "Cancelled" | "Issued";
   date: string;
-  rawDate: number;
   link: string;
   hasSharedLedgerBadge?: boolean;
 }

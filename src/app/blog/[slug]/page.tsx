@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { PublicSeoShell } from "@/components/website/public-seo-shell";
 import {
@@ -178,9 +179,26 @@ export default async function BlogArticlePage({
             )}
             <span>Published: <time dateTime={post.publishedAt}>{post.publishedAt}</time></span>
             <span>Updated: <time dateTime={post.updatedAt}>{post.updatedAt}</time></span>
+            {post.lastReviewed && (
+              <span>Last Reviewed: <time dateTime={post.lastReviewed}>{post.lastReviewed}</time></span>
+            )}
             <span>{post.readingMinutes} min read</span>
           </div>
         </header>
+
+        {post.screenshot && (
+          <div className="rounded-2xl border border-[#E5EAF1] bg-white p-3 shadow-xs">
+            <div className="relative rounded-xl border border-[#E5EAF1] overflow-hidden aspect-[1024/592]">
+              <Image
+                src={post.screenshot.src}
+                alt={post.screenshot.alt}
+                fill
+                sizes="(min-width: 1024px) 840px, 100vw"
+                className="object-cover object-top"
+              />
+            </div>
+          </div>
+        )}
 
         <div className="space-y-8">
           {post.sections.map((section) => (
@@ -206,6 +224,26 @@ export default async function BlogArticlePage({
             </section>
           ))}
         </div>
+
+        {post.sources && post.sources.length > 0 && (
+          <section className="rounded-xl bg-[#F7F9FC] border border-[#E5EAF1] p-4 space-y-2 text-xs text-[#475569]">
+            <h3 className="font-semibold text-[#172033]">Authoritative Primary Sources</h3>
+            <ul className="list-disc pl-5 space-y-1">
+              {post.sources.map((s) => (
+                <li key={s.url}>
+                  <a
+                    href={s.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[#2563EB] hover:underline"
+                  >
+                    {s.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {post.relatedTool && (
           <div className="rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
