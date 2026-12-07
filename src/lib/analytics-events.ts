@@ -1,10 +1,13 @@
 export type SeoEventName =
   | "landing_page_view"
   | "signup_click"
+  | "signup_complete"
   | "registration_complete"
   | "trial_start"
+  | "free_trial_started"
   | "pricing_view"
-  | "tool_usage";
+  | "tool_usage"
+  | "demo_request_click";
 
 export function trackSeoEvent(
   eventName: SeoEventName,
