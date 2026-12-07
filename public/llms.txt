@@ -57,7 +57,7 @@ MyOwn BillBook is an Indian statutory GST billing, multi-godown inventory manage
 ## Contact & Corporate Identity
 - **Company**: Paneliya Technology
 - **Headquarters**: Ahmedabad, Gujarat, India
-- **Support Email**: support@myownbillbook.com
-- **Helpline**: +91 74001 99999 / +91 82388 78965
+- **Support Email**: [EMAIL_ADDRESS]
+- **Helpline**: +91 88492 18118
 - **Official Website**: https://www.myownbillbook.com
 - **Sitemap**: https://www.myownbillbook.com/sitemap.xml

@@ -514,8 +514,8 @@ export default function BillingSoftwareSmallBusinessPage() {
               </div>
               <div className="flex items-center gap-2 rounded-xl bg-[#F7F9FC] border border-[#E5EAF1] p-3">
                 <Phone className="w-4 h-4 text-[#2563EB] shrink-0" aria-hidden="true" />
-                <a href="tel:+917400199999" className="font-medium hover:text-[#2563EB]">
-                  +91 74001 99999
+                <a href="tel:+918849218118" className="font-medium hover:text-[#2563EB]">
+                  +91 88492 18118 
                 </a>
               </div>
               <div className="flex items-center gap-2 rounded-xl bg-[#F7F9FC] border border-[#E5EAF1] p-3">

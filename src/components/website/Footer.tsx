@@ -113,23 +113,23 @@ export function Footer({ lang = "en", onToggleLang }: FooterProps) {
                   href="mailto:support@myownbillbook.com"
                   className="hover:text-[#2563EB] transition-colors"
                 >
-                  support@myownbillbook.com
+                  info@paneliyatechnology.com
                 </a>
               </div>
               <div className="flex items-center gap-2">
                 <Phone className="w-3.5 h-3.5 text-[#2563EB] shrink-0" strokeWidth={1.75} />
                 <a
-                  href="tel:+917400199999"
+                  href="tel:+918849218118"
                   className="hover:text-[#2563EB] transition-colors font-medium text-[#172033]"
                 >
-                  +91 74001 99999
+                  +91 88492 18118
                 </a>
               </div>
             </div>
 
             <div className="pt-2 flex items-center gap-2">
               <a
-                href="https://wa.me/917400199999?text=Hello%20MyOwnBillBook%2C%20I%20want%20to%20know%20more"
+                href="https://wa.me/918849218118?text=Hello%20MyOwnBillBook%2C%20I%20want%20to%20know%20more"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#159B72] text-xs font-medium border border-emerald-200 transition-colors shadow-2xs"
