@@ -9,6 +9,8 @@ interface DraggableReportTableProps {
 }
 
 const STORAGE_PREFIX = "report-table-col-order:";
+const WIDTH_STORAGE_PREFIX = "report-table-col-widths:";
+const MIN_COL_WIDTH = 60;
 
 function isValidOrder(order: unknown, colCount: number): order is number[] {
   if (!Array.isArray(order) || order.length !== colCount) return false;
@@ -33,9 +35,12 @@ export function DraggableReportTable({
 }: DraggableReportTableProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const orderRef = useRef<number[] | null>(null);
+  const widthsRef = useRef<Record<number, number>>({});
   const dragSrcOrigIdxRef = useRef<number | null>(null);
+  const isResizingRef = useRef(false);
   const isApplyingRef = useRef(false);
   const [isCustomOrder, setIsCustomOrder] = useState(false);
+  const [isCustomWidths, setIsCustomWidths] = useState(false);
 
   const applyOrderToTable = useCallback((table: HTMLTableElement, order: number[]) => {
     const colCount = order.length;
@@ -123,14 +128,73 @@ export function DraggableReportTable({
 
       applyOrderToTable(table, orderRef.current);
 
-      // Ensure drag handlers & cursor styling on headers
+      // Load saved column widths once
+      if (Object.keys(widthsRef.current).length === 0) {
+        try {
+          const savedWidths = localStorage.getItem(`${WIDTH_STORAGE_PREFIX}${storageKey}`);
+          if (savedWidths) {
+            const parsed = JSON.parse(savedWidths);
+            if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+              const clean: Record<number, number> = {};
+              for (const [k, v] of Object.entries(parsed)) {
+                const idx = Number(k);
+                const w = Number(v);
+                if (Number.isInteger(idx) && idx >= 0 && idx < colCount && Number.isFinite(w) && w >= MIN_COL_WIDTH) {
+                  clean[idx] = Math.round(w);
+                }
+              }
+              if (Object.keys(clean).length > 0) {
+                widthsRef.current = clean;
+                setIsCustomWidths(true);
+              }
+            }
+          }
+        } catch {
+          // Ignore storage read errors
+        }
+      }
+
+      const hasCustomWidths = Object.keys(widthsRef.current).length > 0;
+      if (hasCustomWidths) {
+        table.style.tableLayout = "fixed";
+      }
+
+      // Ensure drag handlers, resize handles & cursor styling on headers
       const currentHeaders = Array.from(headerRow.children) as HTMLTableCellElement[];
       currentHeaders.forEach((th) => {
         if (th.colSpan > 1) return;
-        th.draggable = true;
+        th.draggable = !isResizingRef.current;
         th.style.cursor = "grab";
         if (!th.title) {
-          th.title = "Drag to reorder column";
+          th.title = "Drag to reorder column; drag right edge to resize";
+        }
+
+        const origIdx = Number(th.getAttribute("data-col-orig-idx"));
+        const savedWidth = !Number.isNaN(origIdx) ? widthsRef.current[origIdx] : undefined;
+        if (savedWidth) {
+          th.style.width = `${savedWidth}px`;
+          th.style.minWidth = `${savedWidth}px`;
+        } else if (hasCustomWidths && !th.style.width) {
+          th.style.width = `${Math.max(MIN_COL_WIDTH, Math.round(th.getBoundingClientRect().width))}px`;
+        }
+
+        if (getComputedStyle(th).position === "static") {
+          th.style.position = "relative";
+        }
+        if (!th.querySelector("[data-col-resize-handle]")) {
+          const handle = document.createElement("span");
+          handle.setAttribute("data-col-resize-handle", "true");
+          handle.title = "Drag to resize column";
+          handle.style.position = "absolute";
+          handle.style.top = "0";
+          handle.style.right = "0";
+          handle.style.bottom = "0";
+          handle.style.width = "8px";
+          handle.style.cursor = "col-resize";
+          handle.style.userSelect = "none";
+          handle.style.touchAction = "none";
+          handle.className = "hover:bg-blue-400/40 active:bg-blue-500/60 transition-colors print:hidden";
+          th.appendChild(handle);
         }
       });
     } finally {
@@ -172,6 +236,10 @@ export function DraggableReportTable({
     };
 
     const handleDragStart = (e: DragEvent) => {
+      if (isResizingRef.current) {
+        e.preventDefault();
+        return;
+      }
       const th = getHeaderCell(e.target);
       if (!th) return;
       const origAttr = th.getAttribute("data-col-orig-idx");
@@ -251,6 +319,70 @@ export function DraggableReportTable({
       });
     };
 
+    const handleMouseDown = (e: MouseEvent) => {
+      const target = e.target;
+      if (!(target instanceof HTMLElement) || !target.hasAttribute("data-col-resize-handle")) {
+        return;
+      }
+      const th = getHeaderCell(target);
+      if (!th) return;
+      const table = th.closest("table");
+      if (!table) return;
+      const origAttr = th.getAttribute("data-col-orig-idx");
+      if (origAttr === null) return;
+      const origIdx = Number(origAttr);
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      isResizingRef.current = true;
+      th.draggable = false;
+
+      // Snapshot current widths before switching to fixed layout so columns don't jump
+      const headerRow = table.querySelector<HTMLTableRowElement>("thead > tr");
+      if (headerRow) {
+        const allHeaders = Array.from(headerRow.children) as HTMLTableCellElement[];
+        allHeaders.forEach((h) => {
+          if (!h.style.width) {
+            const w = Math.max(MIN_COL_WIDTH, Math.round(h.getBoundingClientRect().width));
+            h.style.width = `${w}px`;
+          }
+        });
+      }
+      table.style.tableLayout = "fixed";
+
+      const startX = e.clientX;
+      const startWidth = th.getBoundingClientRect().width;
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+
+      const onMouseMove = (moveEvent: MouseEvent) => {
+        const nextWidth = Math.max(MIN_COL_WIDTH, Math.round(startWidth + (moveEvent.clientX - startX)));
+        th.style.width = `${nextWidth}px`;
+        th.style.minWidth = `${nextWidth}px`;
+        widthsRef.current = { ...widthsRef.current, [origIdx]: nextWidth };
+      };
+
+      const onMouseUp = () => {
+        window.removeEventListener("mousemove", onMouseMove);
+        window.removeEventListener("mouseup", onMouseUp);
+        isResizingRef.current = false;
+        th.draggable = true;
+        document.body.style.cursor = "";
+        document.body.style.userSelect = "";
+        setIsCustomWidths(Object.keys(widthsRef.current).length > 0);
+        try {
+          localStorage.setItem(`${WIDTH_STORAGE_PREFIX}${storageKey}`, JSON.stringify(widthsRef.current));
+        } catch {
+          // Ignore storage write errors
+        }
+      };
+
+      window.addEventListener("mousemove", onMouseMove);
+      window.addEventListener("mouseup", onMouseUp);
+    };
+
+    container.addEventListener("mousedown", handleMouseDown);
     container.addEventListener("dragstart", handleDragStart);
     container.addEventListener("dragover", handleDragOver);
     container.addEventListener("dragleave", handleDragLeave);
@@ -258,6 +390,7 @@ export function DraggableReportTable({
     container.addEventListener("dragend", handleDragEnd);
 
     return () => {
+      container.removeEventListener("mousedown", handleMouseDown);
       container.removeEventListener("dragstart", handleDragStart);
       container.removeEventListener("dragover", handleDragOver);
       container.removeEventListener("dragleave", handleDragLeave);
@@ -268,12 +401,26 @@ export function DraggableReportTable({
 
   const handleReset = () => {
     const current = orderRef.current;
-    if (!current) return;
-    const defaultOrder = Array.from({ length: current.length }, (_, i) => i);
-    orderRef.current = defaultOrder;
+    if (current) {
+      const defaultOrder = Array.from({ length: current.length }, (_, i) => i);
+      orderRef.current = defaultOrder;
+    }
+    widthsRef.current = {};
     setIsCustomOrder(false);
+    setIsCustomWidths(false);
+
+    const table = containerRef.current?.querySelector("table");
+    if (table) {
+      table.style.tableLayout = "";
+      table.querySelectorAll<HTMLTableCellElement>("thead th").forEach((th) => {
+        th.style.width = "";
+        th.style.minWidth = "";
+      });
+    }
+
     try {
       localStorage.removeItem(`${STORAGE_PREFIX}${storageKey}`);
+      localStorage.removeItem(`${WIDTH_STORAGE_PREFIX}${storageKey}`);
     } catch {
       // Ignore storage errors
     }
@@ -282,14 +429,14 @@ export function DraggableReportTable({
 
   return (
     <div ref={containerRef} className={className}>
-      {isCustomOrder && (
+      {(isCustomOrder || isCustomWidths) && (
         <div className="flex justify-end px-3 py-1.5 border-b border-slate-100 bg-slate-50/50 print:hidden">
           <button
             type="button"
             onClick={handleReset}
             className="text-[11px] font-medium text-slate-500 hover:text-slate-800 underline underline-offset-2"
           >
-            Reset column order
+            Reset columns
           </button>
         </div>
       )}

@@ -3576,12 +3576,17 @@ function NewPurchaseInvoiceContent() {
                         value={paymentMode}
                         onChange={(val: any) => {
                           setPaymentMode(val);
-                          if (cashBankAccounts.length > 0) {
+                          if (val === "BANK_TRANSFER" && paymentStatus === "UNPAID_CREDIT") {
+                            setPaymentStatus("PAID_FULL");
+                            setPaidAmount(totals.grandTotal);
+                          }
+                          const activeAccounts = cashBankAccounts.filter((a: any) => a.isActive !== false);
+                          if (activeAccounts.length > 0) {
                             if (val === "CASH") {
-                              const cashAcc = cashBankAccounts.find((a: any) => a.isCashLedger || /cash/i.test(a.name || ""));
+                              const cashAcc = activeAccounts.find((a: any) => a.isCashLedger || /cash/i.test(a.name || ""));
                               if (cashAcc) setPayAccountId(cashAcc.id);
                             } else {
-                              const bankAcc = cashBankAccounts.find((a: any) => a.isBankLedger || /bank/i.test(a.name || ""));
+                              const bankAcc = activeAccounts.find((a: any) => a.isBankLedger || (/bank|upi/i.test(a.name || "") && !a.isCashLedger));
                               if (bankAcc) setPayAccountId(bankAcc.id);
                             }
                           }

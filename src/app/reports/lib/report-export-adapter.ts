@@ -21,6 +21,45 @@ export interface ReportExportParams {
 }
 
 /**
+ * Formats Party Ledger narration so PURCHASE vouchers always surface the
+ * Purchase Invoice No. (referenceNo / vendorInvoiceNumber) in Narration.
+ */
+export function formatPartyLedgerNarration(t: {
+  narration?: string | null;
+  voucherType?: string | null;
+  type?: string | null;
+  referenceNo?: string | null;
+  refNo?: string | null;
+  vendorInvoiceNumber?: string | null;
+  bankName?: string | null;
+}): string {
+  let result = (t.narration || "").trim();
+  const vType = (t.voucherType || t.type || "").toUpperCase();
+  const purchaseInvNo = (
+    t.vendorInvoiceNumber ||
+    (vType === "PURCHASE" ? t.referenceNo || t.refNo : "") ||
+    ""
+  ).trim();
+
+  if (
+    vType === "PURCHASE" &&
+    purchaseInvNo &&
+    !result.toLowerCase().includes(purchaseInvNo.toLowerCase())
+  ) {
+    result = result
+      ? `${result} (Purchase Invoice No: ${purchaseInvNo})`
+      : `Purchase Invoice No: ${purchaseInvNo}`;
+  }
+
+  const bankName = (t.bankName || "").trim();
+  if (bankName && !result.toLowerCase().includes(bankName.toLowerCase())) {
+    result = result ? `${result} (Bank: ${bankName})` : `Bank: ${bankName}`;
+  }
+
+  return result;
+}
+
+/**
  * Normalizes numbers safely
  */
 function num(val: any): number {
@@ -671,7 +710,11 @@ export async function exportReportData(params: ReportExportParams): Promise<void
         format: (_, r) => r.bankCashAccount || r.bankLedgerName || "-",
         type: "string",
       },
-      { header: "Narration", key: "narration", type: "string" },
+      {
+        header: "Narration",
+        format: (_, r) => formatPartyLedgerNarration(r) || "—",
+        type: "string",
+      },
       {
         header: "Amount",
         format: (_, r) => r.totalAmount || r.amount || "0.00",
@@ -743,7 +786,27 @@ export async function exportReportData(params: ReportExportParams): Promise<void
 
   // 14. PARTY STATEMENT (KHATA LEDGER)
   if (tab === "party-ledger") {
-    const entries: any[] = reportData.entries || reportData.transactions || [];
+    const rawEntries: any[] = reportData.entries || reportData.transactions || [];
+    const openingAmt = Math.abs(
+      num(reportData?.openingBalance?.amount ?? reportData?.summary?.openingBalance ?? 0),
+    );
+    const openingType = reportData?.openingBalance?.type || (num(reportData?.summary?.openingBalance) < 0 ? "CR" : "DR");
+    const entries: any[] =
+      openingAmt > 0
+        ? [
+            {
+              date: reportData?.period?.fromDate || startDate,
+              voucherNumber: "—",
+              voucherType: "OPENING",
+              narration: "Opening Balance (Carried forward from previous year)",
+              debit: openingType === "DR" ? openingAmt.toFixed(2) : "0.00",
+              credit: openingType === "CR" ? openingAmt.toFixed(2) : "0.00",
+              runningBalance: openingAmt.toFixed(2),
+              balanceType: openingType,
+            },
+            ...rawEntries,
+          ]
+        : rawEntries;
     const partyName = reportData.party?.name || "Party";
     const columns: ExportColumn[] = [
       {
@@ -761,32 +824,43 @@ export async function exportReportData(params: ReportExportParams): Promise<void
         format: (_, r) => r.voucherType || r.type || "",
         type: "string",
       },
-      { header: "Narration", key: "narration", type: "string" },
+      {
+        header: "Narration",
+        format: (_, r) => formatPartyLedgerNarration(r) || "—",
+        type: "string",
+      },
       { header: "Debit (Dr)", key: "debit", type: "currency", align: "right" },
       { header: "Credit (Cr)", key: "credit", type: "currency", align: "right" },
       {
         header: "Running Balance",
-        format: (_, r) => r.balance || r.runningBalance || "0.00",
-        type: "currency",
+        format: (_, r) => {
+          const bal = inr(r.balance || r.runningBalance || "0.00");
+          return r.balanceType ? `${bal} ${r.balanceType}` : bal;
+        },
+        type: "string",
         align: "right",
       },
     ];
 
     const sum = reportData.summary || {};
+    const closingAmt = Math.abs(
+      num(reportData?.closingBalance?.amount ?? sum.closingBalance ?? 0),
+    );
+    const closingType = reportData?.closingBalance?.type || sum.closingBalanceType || "DR";
     const metadata: ExportMetadata = {
       ...baseMetadata,
       title: `Party Statement (Khata Ledger) - ${partyName}`,
       fileName: `Party_Statement_${partyName.replace(/\s+/g, "_")}_${startDate}_to_${endDate}`,
       summaryCards: [
-        { label: "Opening Balance", value: `₹${inr(sum.openingBalance)}` },
+        { label: "Opening Balance", value: `₹${inr(openingAmt)} ${openingType}` },
         { label: "Total Debit (Udhar)", value: `₹${inr(sum.totalDebits)}`, color: "danger" },
         { label: "Total Credit (Jama)", value: `₹${inr(sum.totalCredits)}`, color: "success" },
-        { label: "Closing Balance", value: `₹${inr(sum.closingBalance)}` },
+        { label: "Closing Balance", value: `₹${inr(closingAmt)} ${closingType}` },
       ],
       totals: {
         "Debit (Dr)": sum.totalDebits,
         "Credit (Cr)": sum.totalCredits,
-        "Running Balance": sum.closingBalance,
+        "Running Balance": `${inr(closingAmt)} ${closingType}`,
       },
     };
 
@@ -1540,7 +1614,11 @@ export async function exportReportData(params: ReportExportParams): Promise<void
     const columns: ExportColumn[] = [
       { header: "Voucher No", key: "voucherNumber", type: "string" },
       { header: "Voucher Type", key: "voucherType", type: "string" },
-      { header: "Narration", key: "narration", type: "string" },
+      {
+        header: "Narration",
+        format: (_, r) => formatPartyLedgerNarration(r) || "—",
+        type: "string",
+      },
       { header: "Debit (Udhar)", key: "debit", type: "currency", align: "right" },
       { header: "Credit (Jama)", key: "credit", type: "currency", align: "right" },
       { header: "Type", key: "type", type: "string", align: "center" },

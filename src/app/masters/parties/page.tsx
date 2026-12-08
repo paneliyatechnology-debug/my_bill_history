@@ -2041,14 +2041,37 @@ export default function PartiesPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100 tabular-nums">
-                          <tr className="bg-slate-50/40 font-semibold text-slate-600">
-                            <td className="p-3">—</td>
-                            <td className="p-3 font-sans">Opening Balance</td>
-                            <td className="p-3">—</td>
-                            <td className="p-3 text-right">0.00</td>
-                            <td className="p-3 text-right">0.00</td>
-                            <td className="p-3 text-right">0.00</td>
-                          </tr>
+                          {(() => {
+                            const opAmt = Math.abs(Number(selectedParty?.openingBalance || 0));
+                            const opType =
+                              selectedParty?.openingType === "CR" || selectedParty?.openingType === "DR"
+                                ? selectedParty.openingType
+                                : selectedParty?.type === "SUPPLIER"
+                                  ? "CR"
+                                  : "DR";
+                            return (
+                              <tr className="bg-slate-50/40 font-semibold text-slate-600">
+                                <td className="p-3">—</td>
+                                <td className="p-3 font-sans">Opening Balance</td>
+                                <td className="p-3">—</td>
+                                <td className="p-3 text-right">
+                                  {opType === "DR" && opAmt > 0
+                                    ? opAmt.toLocaleString("en-IN", { minimumFractionDigits: 2 })
+                                    : "0.00"}
+                                </td>
+                                <td className="p-3 text-right">
+                                  {opType === "CR" && opAmt > 0
+                                    ? opAmt.toLocaleString("en-IN", { minimumFractionDigits: 2 })
+                                    : "0.00"}
+                                </td>
+                                <td className="p-3 text-right">
+                                  {opAmt > 0
+                                    ? `₹ ${opAmt.toLocaleString("en-IN", { minimumFractionDigits: 2 })} ${opType}`
+                                    : "0.00"}
+                                </td>
+                              </tr>
+                            );
+                          })()}
                           {partyTransactions.map((txn) => {
                             const isDebit = txn.type === "Sales Invoices";
                             return (

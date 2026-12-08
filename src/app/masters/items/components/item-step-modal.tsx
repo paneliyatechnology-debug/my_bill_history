@@ -61,6 +61,7 @@ export interface ItemFormData {
   wholesalePrice?: number | string;
   minWholesaleQty?: number | string;
   openingStock: number | string;
+  openingStockValue?: number | string;
   asOfDate?: string;
   warehouseId: string;
   minStockLevel: number | string;
@@ -265,6 +266,7 @@ export function ItemStepModal({
     wholesalePrice: "",
     minWholesaleQty: "",
     openingStock: "",
+    openingStockValue: "",
     asOfDate: todayFormatted,
     warehouseId: defaultWh,
     minStockLevel: 10,
@@ -307,6 +309,7 @@ export function ItemStepModal({
           wholesalePrice: initialData.wholesalePrice ?? "",
           minWholesaleQty: initialData.minWholesaleQty ?? "",
           openingStock: initialData.openingStock ?? "",
+          openingStockValue: initialData.openingStockValue ?? "",
           asOfDate: initialData.asOfDate || todayFormatted,
           warehouseId: initialData.warehouseId || defaultWh,
           minStockLevel: initialData.minStockLevel ?? 10,
@@ -354,6 +357,7 @@ export function ItemStepModal({
           wholesalePrice: "",
           minWholesaleQty: "",
           openingStock: "",
+          openingStockValue: "",
           asOfDate: todayFormatted,
           warehouseId: defaultWh,
           minStockLevel: 10,
@@ -452,6 +456,7 @@ export function ItemStepModal({
         taxRate: form.taxRate === "" ? 0 : Number(form.taxRate) || 0,
         conversionFactor: form.conversionFactor === "" ? 1 : Number(form.conversionFactor) || 1,
         openingStock: form.type === "SERVICE" ? "0" : form.openingStock,
+        openingStockValue: form.type === "SERVICE" ? "0" : form.openingStockValue,
         minStockLevel: form.type === "SERVICE" ? 0 : form.minStockLevel,
       });
       onClose();
@@ -996,13 +1001,47 @@ export function ItemStepModal({
                               type="number"
                               step="any"
                               value={form.openingStock}
-                              onChange={(e) => setForm({ ...form, openingStock: e.target.value })}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                const qty = Number(val);
+                                const rate = Number(form.purchaseRate);
+                                setForm((prev) => ({
+                                  ...prev,
+                                  openingStock: val,
+                                  openingStockValue:
+                                    prev.openingStockValue === "" || Number(prev.openingStockValue) === Number(prev.openingStock || 0) * (Number(prev.purchaseRate) || 0)
+                                      ? val && qty > 0 && rate > 0
+                                        ? (qty * rate).toFixed(2)
+                                        : ""
+                                      : prev.openingStockValue,
+                                }));
+                              }}
                               placeholder="ex: 150"
                               className="flex-1 text-[13px] p-2.5 bg-transparent focus:outline-none font-normal text-slate-900 h-10"
                             />
                             <span className="px-3 py-2 text-xs font-bold text-slate-600 bg-slate-100 border-l border-slate-300 flex items-center">
                               {uomCode}
                             </span>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[12px] font-medium text-slate-700 mb-1.5 uppercase tracking-wide">
+                            {lang === "gu" ? "પ્રારંભિક સ્ટોક મૂલ્ય (Opening Stock Value)" : "Opening Stock Value"}
+                          </label>
+                          <div className="flex rounded-xl border border-slate-300 bg-slate-50 overflow-hidden focus-within:ring-2 focus-within:ring-purple-500 focus-within:bg-white">
+                            <span className="px-3 py-2 text-xs font-bold text-slate-600 bg-slate-100 border-r border-slate-300 flex items-center">
+                              ₹
+                            </span>
+                            <input
+                              type="number"
+                              step="any"
+                              min="0"
+                              value={form.openingStockValue ?? ""}
+                              onChange={(e) => setForm({ ...form, openingStockValue: e.target.value })}
+                              placeholder="ex: 15000"
+                              className="flex-1 text-[13px] p-2.5 bg-transparent focus:outline-none font-normal text-slate-900 h-10"
+                            />
                           </div>
                         </div>
                       </div>
@@ -1273,13 +1312,47 @@ export function ItemStepModal({
                                 type="number"
                                 step="any"
                                 value={form.openingStock}
-                                onChange={(e) => setForm({ ...form, openingStock: e.target.value })}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  const qty = Number(val);
+                                  const rate = Number(form.purchaseRate);
+                                  setForm((prev) => ({
+                                    ...prev,
+                                    openingStock: val,
+                                    openingStockValue:
+                                      prev.openingStockValue === "" || Number(prev.openingStockValue) === Number(prev.openingStock || 0) * (Number(prev.purchaseRate) || 0)
+                                        ? val && qty > 0 && rate > 0
+                                          ? (qty * rate).toFixed(2)
+                                          : ""
+                                        : prev.openingStockValue,
+                                  }));
+                                }}
                                 placeholder="ex: 150 PCS"
                                 className="flex-1 text-[13px] p-2 focus:outline-none font-normal text-slate-900 h-10"
                               />
                               <span className="px-2.5 py-1.5 text-xs font-bold text-slate-500 bg-slate-100 border-l border-slate-300 flex items-center">
                                 {uomCode}
                               </span>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-medium text-slate-600 mb-1 uppercase">
+                              {lang === "gu" ? "પ્રારંભિક સ્ટોક મૂલ્ય (₹)" : "Opening Stock Value (₹)"}
+                            </label>
+                            <div className="flex rounded-lg border border-slate-300 bg-white overflow-hidden">
+                              <span className="px-2.5 py-1.5 text-xs font-bold text-slate-500 bg-slate-100 border-r border-slate-300 flex items-center">
+                                ₹
+                              </span>
+                              <input
+                                type="number"
+                                step="any"
+                                min="0"
+                                value={form.openingStockValue ?? ""}
+                                onChange={(e) => setForm({ ...form, openingStockValue: e.target.value })}
+                                placeholder="ex: 15000"
+                                className="flex-1 text-[13px] p-2 focus:outline-none font-normal text-slate-900 h-10"
+                              />
                             </div>
                           </div>
 

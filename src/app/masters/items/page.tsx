@@ -431,6 +431,10 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       wholesalePrice: data.wholesalePrice ? Number(data.wholesalePrice) : undefined,
       minStockLevel: data.enableLowStockWarning ? (Number(data.minStockLevel) || 0) : 0,
       openingStock: data.type === "PRODUCT" ? Number(data.openingStock) || 0 : 0,
+      openingStockValue:
+        data.type === "PRODUCT" && data.openingStockValue !== "" && data.openingStockValue !== undefined
+          ? Number(data.openingStockValue)
+          : undefined,
       openingStockDate: data.asOfDate || undefined,
       warehouseId: data.warehouseId || undefined,
       openingBatchNumber: data.openingBatchNumber ? data.openingBatchNumber.trim() : undefined,
@@ -542,6 +546,10 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       openingStock:
         data.openingStock !== undefined && data.openingStock !== ""
           ? Number(data.openingStock)
+          : undefined,
+      openingStockValue:
+        data.type === "PRODUCT" && data.openingStockValue !== "" && data.openingStockValue !== undefined
+          ? Number(data.openingStockValue)
           : undefined,
       openingStockDate: data.asOfDate || undefined,
       warehouseId: data.warehouseId || undefined,

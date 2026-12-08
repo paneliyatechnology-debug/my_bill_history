@@ -13,7 +13,10 @@ import { CaSharingModal } from "./components/ca-sharing-modal";
 import { EmailExcelModal } from "./components/email-excel-modal";
 import { ExportDropdown } from "../../components/ui/export-dropdown";
 import { ExportFormat } from "../../lib/export/export-types";
-import { exportReportData } from "./lib/report-export-adapter";
+import {
+  exportReportData,
+  formatPartyLedgerNarration,
+} from "./lib/report-export-adapter";
 import { DataTablePagination } from "../../components/ui/data-table-pagination";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { formatDate, formatDateForInput, getTodayDate } from "@/lib/date-utils";
@@ -3524,17 +3527,37 @@ export default function ReportsPage({
                   <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
                     <span className="text-[11px] text-[#64748B] font-semibold uppercase flex items-center gap-1.5">
                       <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Total Receivable</span>
+                      <span>
+                        {reportData?.closingBalance?.type === "CR"
+                          ? "Total Payable (Cr)"
+                          : "Total Receivable (Dr)"}
+                      </span>
                     </span>
                     <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">
                       {selectedPartyId
-                        ? `₹ ${Number(
-                            reportData?.summary?.totalReceivable ??
-                            (reportData?.closingBalance?.type === "DR" ? reportData?.closingBalance?.amount : reportData?.closingBalance) ??
-                            0
-                          ).toLocaleString("en-IN")}`
+                        ? `₹ ${Math.abs(
+                            Number(
+                              reportData?.closingBalance?.amount ??
+                                reportData?.summary?.closingBalance ??
+                                reportData?.summary?.totalReceivable ??
+                                0
+                            )
+                          ).toLocaleString("en-IN")} ${reportData?.closingBalance?.type || "DR"}`
                         : "—"}
                     </p>
+                    {selectedPartyId && (
+                      <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+                        Opening: ₹{" "}
+                        {Math.abs(
+                          Number(
+                            reportData?.openingBalance?.amount ??
+                              reportData?.summary?.openingBalance ??
+                              0
+                          )
+                        ).toLocaleString("en-IN")}{" "}
+                        {reportData?.openingBalance?.type || "DR"}
+                      </p>
+                    )}
                   </div>
 
                   <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
@@ -3608,7 +3631,7 @@ export default function ReportsPage({
                   const q = (filterPartyQuery || "").trim().toLowerCase();
                   const txns = rawTxns.filter((t: any) => {
                     if (!q) return true;
-                    const narr = (t.narration || "").toLowerCase();
+                    const narr = formatPartyLedgerNarration(t).toLowerCase();
                     const vType = (t.voucherType || t.type || "").toLowerCase();
                     const vNo = (t.refNo || t.voucherNumber || "").toLowerCase();
                     return narr.includes(q) || vType.includes(q) || vNo.includes(q);
@@ -3676,7 +3699,7 @@ export default function ReportsPage({
                                 <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{t.date || t.voucherDate}</td>
                                 <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{t.voucherType || t.type}</td>
                                 <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A]">{t.refNo || t.voucherNumber}</td>
-                                <td className="py-2.5 px-3 text-[#64748B]">{t.narration || "—"}</td>
+                                <td className="py-2.5 px-3 text-[#64748B]">{formatPartyLedgerNarration(t) || "—"}</td>
                                 <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium">{t.debit ? `₹ ${Number(t.debit).toLocaleString("en-IN")}` : "—"}</td>
                                 <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium">{t.credit ? `₹ ${Number(t.credit).toLocaleString("en-IN")}` : "—"}</td>
                                 <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">

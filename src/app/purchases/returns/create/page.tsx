@@ -335,20 +335,7 @@ export default function CreatePurchaseReturnPage() {
       })
       .catch(() => { });
 
-    // Preload recent purchase invoices available for return
-    setIsLoadingInvoices(true);
-    apiClient
-      .get("/purchases/invoices", { limit: 100, availableForReturnOnly: true })
-      .then((res: any) => {
-        const list = extractList<any>(res).filter(
-          (inv: any) =>
-            !inv.isFullyReturned &&
-            (inv.totalRemainingQty === undefined || inv.totalRemainingQty > 0.0001),
-        );
-        setInvoices(list);
-      })
-      .catch(() => { })
-      .finally(() => setIsLoadingInvoices(false));
+    // Do not preload all suppliers' bills; bills load when a Supplier is selected
 
     // Load persisted Bank & Payment QR from company profile / localStorage
     if (typeof window !== "undefined") {
@@ -495,6 +482,7 @@ export default function CreatePurchaseReturnPage() {
     setIsPartySearchOpen(false);
     setSelectedInvoiceId("");
     setInvoiceSearchQuery("");
+    setInvoices([]);
     setIsLoadingInvoices(true);
 
     try {
@@ -502,12 +490,23 @@ export default function CreatePurchaseReturnPage() {
         partyId: party.id,
         availableForReturnOnly: true,
       });
-      const list = extractList<any>(res).filter(
-        (inv: any) => !inv.isFullyReturned && (inv.totalRemainingQty === undefined || inv.totalRemainingQty > 0.0001),
-      );
+      const list = extractList<any>(res).filter((inv: any) => {
+        const invPartyId = inv.partyId || inv.party?.id;
+        if (invPartyId && invPartyId !== party.id) return false;
+        if (inv.isFullyReturned) return false;
+        if (inv.totalRemainingQty !== undefined && inv.totalRemainingQty <= 0.0001) return false;
+        const status = String(inv.status || "").toUpperCase();
+        if (status === "PAID" || status === "CANCELLED") return false;
+        const balance =
+          inv.balanceAmount !== undefined
+            ? Number(inv.balanceAmount)
+            : Math.max(0, Number(inv.grandTotal || 0) - Number(inv.paidAmount || 0));
+        return balance > 0.01;
+      });
       setInvoices(list);
     } catch (err) {
       console.error(err);
+      setInvoices([]);
     } finally {
       setIsLoadingInvoices(false);
     }
@@ -1338,14 +1337,14 @@ export default function CreatePurchaseReturnPage() {
                       onSelectParty={(id) => {
                         const p = parties.find((party) => party.id === id);
                         if (p) {
-                          setSelectedParty(p);
-                          const st = resolvePartyStateCode(p, currentCompany?.stateCode);
-                          if (st) setPlaceOfSupply(st);
-                          setIsPartySearchOpen(false);
+                          handleSelectParty(p);
                         }
                       }}
                       onClearParty={() => {
                         setSelectedParty(null);
+                        setSelectedInvoiceId("");
+                        setInvoiceSearchQuery("");
+                        setInvoices([]);
                         setPartySearchTerm("");
                         setPlaceOfSupply("");
                       }}
@@ -1384,29 +1383,51 @@ export default function CreatePurchaseReturnPage() {
                   },
                   options: [
                     { label: "Direct Return (No Ref)", value: "" },
-                    ...invoices.map((inv) => {
-                      const billNo =
-                        inv.vendorInvoiceNumber || inv.invoiceNumber || inv.id.slice(0, 8);
-                      const dateStr = formatDate(inv.invoiceDate || inv.createdAt);
-                      const itemNames = Array.isArray(inv.items)
-                        ? inv.items
-                            .map((it: any) => it.name || it.item?.name)
-                            .filter(Boolean)
-                        : [];
-                      const itemsSummary =
-                        itemNames.length > 0
-                          ? itemNames.length > 1
-                            ? ` • ${itemNames[0]} +${itemNames.length - 1} more`
-                            : ` • ${itemNames[0]}`
-                          : "";
-                      const amtStr = inv.grandTotal
-                        ? ` • ₹${Number(inv.grandTotal).toLocaleString("en-IN")}`
-                        : "";
-                      return {
-                        label: `${billNo} (${dateStr})${itemsSummary}${amtStr}`,
-                        value: inv.id,
-                      };
-                    }),
+                    ...(selectedParty
+                      ? invoices
+                          .filter((inv) => {
+                            const invPartyId = inv.partyId || inv.party?.id;
+                            if (invPartyId && invPartyId !== selectedParty.id) return false;
+                            if (inv.id === selectedInvoiceId) return true;
+                            const status = String(inv.status || "").toUpperCase();
+                            if (status === "PAID" || status === "CANCELLED") return false;
+                            const balance =
+                              inv.balanceAmount !== undefined
+                                ? Number(inv.balanceAmount)
+                                : Math.max(0, Number(inv.grandTotal || 0) - Number(inv.paidAmount || 0));
+                            return balance > 0.01;
+                          })
+                          .map((inv) => {
+                            const billNo =
+                              inv.vendorInvoiceNumber || inv.invoiceNumber || inv.id.slice(0, 8);
+                            const dateStr = formatDate(inv.invoiceDate || inv.createdAt);
+                            const itemNames = Array.isArray(inv.items)
+                              ? inv.items
+                                  .map((it: any) => it.name || it.item?.name)
+                                  .filter(Boolean)
+                              : [];
+                            const itemsSummary =
+                              itemNames.length > 0
+                                ? itemNames.length > 1
+                                  ? ` • ${itemNames[0]} +${itemNames.length - 1} more`
+                                  : ` • ${itemNames[0]}`
+                                : "";
+                            const dueVal =
+                              inv.balanceAmount !== undefined
+                                ? Number(inv.balanceAmount)
+                                : Math.max(0, Number(inv.grandTotal || 0) - Number(inv.paidAmount || 0));
+                            const amtStr =
+                              dueVal > 0
+                                ? ` • Due ₹${dueVal.toLocaleString("en-IN")}`
+                                : inv.grandTotal
+                                  ? ` • ₹${Number(inv.grandTotal).toLocaleString("en-IN")}`
+                                  : "";
+                            return {
+                              label: `${billNo} (${dateStr})${itemsSummary}${amtStr}`,
+                              value: inv.id,
+                            };
+                          })
+                      : []),
                   ],
                 },
                 {
