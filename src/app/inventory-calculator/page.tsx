@@ -10,7 +10,7 @@ import {
 } from "@/lib/seo-schema";
 
 export const metadata: Metadata = buildSeoMetadata({
-  title: "Inventory Calculator – EOQ, Reorder Point & Safety Stock | MyOwnBillBook",
+  title: "Inventory Calculator: EOQ & Reorder | MyOwnBillBook",
   description:
     "Calculate Economic Order Quantity (EOQ), Reorder Point (ROP), and Safety Stock levels to prevent stockouts and reduce holding costs.",
   path: "/inventory-calculator",

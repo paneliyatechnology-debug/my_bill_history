@@ -6,7 +6,7 @@ import { withDefaultSocialImages } from "@/lib/seo-metadata";
 const config = SEO_LANDING_PAGES["retail-billing-software"];
 
 export const metadata: Metadata = withDefaultSocialImages({
-  title: { absolute: "Retail Billing Software for Shops & Supermarkets | MyOwnBillBook" },
+  title: { absolute: "Retail Billing Software for Shops | MyOwnBillBook" },
   description:
     "Retail billing software for Indian shops and supermarkets with barcode POS checkout, thermal receipts, customer khata, and GST compliance.",
   alternates: { canonical: "https://www.myownbillbook.com/retail-billing-software" },

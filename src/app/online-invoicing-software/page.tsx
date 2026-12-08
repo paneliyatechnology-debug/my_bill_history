@@ -6,7 +6,7 @@ import { buildSeoMetadata } from "@/lib/seo-metadata";
 const config = SEO_LANDING_PAGES["online-invoicing-software"];
 
 export const metadata: Metadata = buildSeoMetadata({
-  title: "Online Invoicing Software – Create & Share Invoices | MyOwnBillBook",
+  title: "Online Invoicing Software India | MyOwnBillBook",
   description:
     "Send professional GST and non-GST invoices online with WhatsApp sharing, UPI QR codes, and payment tracking.",
   path: "/online-invoicing-software",

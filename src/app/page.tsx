@@ -40,6 +40,13 @@ const homeStructuredData = {
       url: "https://www.myownbillbook.com",
       description:
         "Indian GST billing, multi-godown inventory management, barcode POS counter, and double-entry accounting software.",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "INR",
+        availability: "https://schema.org/InStock",
+        url: "https://www.myownbillbook.com/#pricing",
+      },
       featureList: [
         "Statutory Indian GST Invoicing (B2B, B2C, SEZ)",
         "Automated E-Invoicing & E-Way Bill Generation",

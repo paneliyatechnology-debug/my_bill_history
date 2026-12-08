@@ -6,7 +6,7 @@ import { buildSeoMetadata } from "@/lib/seo-metadata";
 const config = SEO_LANDING_PAGES["online-billing-software"];
 
 export const metadata: Metadata = buildSeoMetadata({
-  title: "Online Billing Software India – Cloud GST Billing | MyOwnBillBook",
+  title: "Online Billing Software India (GST) | MyOwnBillBook",
   description:
     "Cloud-based online billing software for Indian businesses with multi-user access, GST invoicing, and real-time sync.",
   path: "/online-billing-software",

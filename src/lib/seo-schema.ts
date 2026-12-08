@@ -54,6 +54,13 @@ export function buildSoftwareApplicationSchema({
     url,
     description,
     featureList,
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "INR",
+      availability: "https://schema.org/InStock",
+      url: `${SITE_URL}/#pricing`,
+    },
     author: { "@id": `${SITE_URL}/#organization` },
   };
 }
@@ -79,6 +86,13 @@ export function buildWebApplicationSchema({
     operatingSystem: "Any",
     browserRequirements: "Requires JavaScript for interactive calculation",
     description,
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "INR",
+      availability: "https://schema.org/InStock",
+      url,
+    },
     publisher: { "@id": `${SITE_URL}/#organization` },
   };
 }

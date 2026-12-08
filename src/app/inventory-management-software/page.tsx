@@ -6,7 +6,7 @@ import { withDefaultSocialImages } from "@/lib/seo-metadata";
 const config = SEO_LANDING_PAGES["inventory-management-software"];
 
 export const metadata: Metadata = withDefaultSocialImages({
-  title: { absolute: "Inventory Management Software – Multi-Godown & Batch | MyOwnBillBook" },
+  title: { absolute: "Inventory Management Software India | MyOwnBillBook" },
   description:
     "Indian inventory management software with multi-godown stock tracking, batch & expiry alerts, FIFO valuation, and barcode SKU management.",
   alternates: { canonical: "https://www.myownbillbook.com/inventory-management-software" },

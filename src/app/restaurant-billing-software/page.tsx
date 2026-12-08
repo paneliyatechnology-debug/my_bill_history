@@ -6,7 +6,7 @@ import { buildSeoMetadata } from "@/lib/seo-metadata";
 const config = SEO_LANDING_PAGES["restaurant-billing-software"];
 
 export const metadata: Metadata = buildSeoMetadata({
-  title: "Restaurant Billing Software India – POS & Thermal Receipt | MyOwnBillBook",
+  title: "Restaurant Billing Software & POS India | MyOwnBillBook",
   description:
     "Fast restaurant and cafe POS billing software with 58mm/80mm thermal printing, GST billing, split payments, and daily cash closing.",
   path: "/restaurant-billing-software",

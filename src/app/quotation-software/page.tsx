@@ -6,7 +6,7 @@ import { withDefaultSocialImages } from "@/lib/seo-metadata";
 const config = SEO_LANDING_PAGES["quotation-software"];
 
 export const metadata: Metadata = withDefaultSocialImages({
-  title: { absolute: "Quotation & Estimate Software – Convert to GST Invoice | MyOwnBillBook" },
+  title: { absolute: "Quotation & Estimate Software India | MyOwnBillBook" },
   description:
     "Create itemized business quotations, estimates, and proforma invoices with GST calculations and convert them to tax invoices in one click.",
   alternates: { canonical: "https://www.myownbillbook.com/quotation-software" },

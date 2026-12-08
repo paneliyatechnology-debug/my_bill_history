@@ -38,7 +38,7 @@ export async function generateMetadata({
   }
   const author = BLOG_AUTHORS[post.authorSlug];
   return buildSeoMetadata({
-    title: `${post.title} | MyOwnBillBook`,
+    title: `${post.seoTitle ?? post.title} | MyOwnBillBook`,
     description: post.description,
     path: `/blog/${post.slug}`,
     keywords: post.keywords,

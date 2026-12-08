@@ -6,7 +6,7 @@ import { withDefaultSocialImages } from "@/lib/seo-metadata";
 const config = SEO_LANDING_PAGES["delivery-challan"];
 
 export const metadata: Metadata = withDefaultSocialImages({
-  title: { absolute: "Delivery Challan Software – Dispatch & Convert to Invoice | MyOwnBillBook" },
+  title: { absolute: "Delivery Challan & Dispatch Software | MyOwnBillBook" },
   description:
     "Generate GST-compliant delivery challans with transport, vehicle, and e-Way Bill details, track warehouse dispatches, and convert to tax invoices.",
   alternates: { canonical: "https://www.myownbillbook.com/delivery-challan" },

@@ -6,8 +6,7 @@ import { withDefaultSocialImages } from "@/lib/seo-metadata";
 
 export const metadata: Metadata = withDefaultSocialImages({
   title: {
-    absolute:
-      "GST Calculator – Calculate GST, CGST, SGST & IGST Online | MyOwnBillBook",
+    absolute: "Free GST Calculator India (CGST, SGST) | MyOwnBillBook",
   },
   description:
     "Calculate GST instantly with our free GST calculator. Calculate inclusive and exclusive GST, CGST, SGST, IGST and total invoice value using Indian GST rates.",
@@ -92,6 +91,13 @@ const gstCalculatorSchema = {
       browserRequirements: "Requires JavaScript for live interactive mode",
       description:
         "Online Indian GST calculator supporting 0%, 5%, 12%, 18%, and 28% GST rates in exclusive and inclusive modes with CGST, SGST, and IGST breakdown.",
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "INR",
+        availability: "https://schema.org/InStock",
+        url: "https://www.myownbillbook.com/gst-calculator",
+      },
       publisher: { "@id": "https://www.myownbillbook.com/#organization" },
     },
   ],

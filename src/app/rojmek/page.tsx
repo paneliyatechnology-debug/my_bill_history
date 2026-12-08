@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description:
     "Fast GST billing, POS counter, inventory management and double-entry accounting for retailers, wholesalers, and distributors.",
   alternates: {
-    canonical: "https://www.myownbillbook.com/",
+    canonical: "https://www.myownbillbook.com/rojmek",
   },
   robots: {
     index: false,

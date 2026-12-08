@@ -44,6 +44,8 @@ function formatRelativeTime(dateStr: string): string {
   return formatDate(new Date(dateStr));
 }
 
+let inFlightUnreadCount: Promise<{ unreadCount: number }> | null = null;
+
 export function NotificationCenter() {
   const router = useRouter();
   const pathname = usePathname();
@@ -89,7 +91,14 @@ export function NotificationCenter() {
       } catch {}
     }
     try {
-      const res = await apiClient.get<{ unreadCount: number }>("/api/v1/notifications/unread-count");
+      if (!inFlightUnreadCount || force) {
+        inFlightUnreadCount = apiClient
+          .get<{ unreadCount: number }>("/api/v1/notifications/unread-count")
+          .finally(() => {
+            inFlightUnreadCount = null;
+          });
+      }
+      const res = await inFlightUnreadCount;
       if (typeof res?.unreadCount === "number") {
         setUnreadCount(res.unreadCount);
         try {

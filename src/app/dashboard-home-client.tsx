@@ -22,13 +22,12 @@ import { DashboardScannerCard } from "@/components/dashboard/dashboard-scanner-c
 import { type DailySalesPoint } from "@/components/dashboard/dashboard-sales-chart";
 import { RecentActivityFeed } from "@/components/dashboard/recent-activity-feed";
 import { UpcomingDuesAlertCard } from "@/components/dashboard/upcoming-dues-alert-card";
-import { AuditAlertsCard } from "@/components/dashboard/audit-alerts-card";
 import { aggregateItemSalesByCategory, periodToRange } from "@/lib/sales-by-category";
 import { Calendar, RotateCcw, X, Gift } from "lucide-react";
 
 export function DashboardContent() {
   const router = useRouter();
-  const { lang, tenantContext, user, currentCompany, currentFY, hasPermission } = useAuth();
+  const { lang, tenantContext, user, currentCompany, currentFY, isMetadataLoading, hasPermission } = useAuth();
 
   // Metrics State
   const [toCollect, setToCollect] = useState<number>(0);
@@ -335,14 +334,14 @@ export function DashboardContent() {
   }, [fetchDashboardData, fetchSalesChart]);
 
   useEffect(() => {
-    if (!tenantContext.companyId) return;
+    if (!tenantContext.companyId || isMetadataLoading) return;
     fetchDashboardData();
-  }, [fetchDashboardData, tenantContext.companyId, tenantContext?.financialYearId, currentFY?.id]);
+  }, [fetchDashboardData, tenantContext.companyId, tenantContext?.financialYearId, currentFY?.id, isMetadataLoading]);
 
   useEffect(() => {
-    if (!tenantContext.companyId) return;
+    if (!tenantContext.companyId || isMetadataLoading) return;
     fetchSalesChart();
-  }, [fetchSalesChart, tenantContext.companyId, tenantContext?.financialYearId, currentFY?.id]);
+  }, [fetchSalesChart, tenantContext.companyId, tenantContext?.financialYearId, currentFY?.id, isMetadataLoading]);
 
   useEffect(() => {
     const handleFyChanged = () => {
@@ -498,7 +497,6 @@ export function DashboardContent() {
 
       {/* 3. UPCOMING DUES & AUDIT ALERTS */}
       <UpcomingDuesAlertCard />
-      <AuditAlertsCard />
 
       {/* 4. MAIN CONTENT ROW: RECENT TRANSACTIONS (9-col) | QUICK ACTIONS (3-col) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">

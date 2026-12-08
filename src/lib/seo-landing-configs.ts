@@ -46,6 +46,13 @@ function buildJsonLd(
         operatingSystem: "Web, Windows, Android, iOS",
         url,
         description,
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "INR",
+          availability: "https://schema.org/InStock",
+          url: "https://www.myownbillbook.com/#pricing",
+        },
         publisher: { "@id": "https://www.myownbillbook.com/#organization" },
       },
     ],

@@ -7,7 +7,7 @@ import { withDefaultSocialImages } from "@/lib/seo-metadata";
 const config = SEO_LANDING_PAGES["invoice-generator"];
 
 export const metadata: Metadata = withDefaultSocialImages({
-  title: { absolute: "GST Invoice Generator – Create & Print Tax Invoices | MyOwnBillBook" },
+  title: { absolute: "GST Invoice Generator & Print Maker | MyOwnBillBook" },
   description:
     "Generate professional A4, A5, and thermal GST invoices with UPI QR codes, HSN summaries, and instant PDF/WhatsApp sharing in English & Gujarati.",
   alternates: { canonical: "https://www.myownbillbook.com/invoice-generator" },

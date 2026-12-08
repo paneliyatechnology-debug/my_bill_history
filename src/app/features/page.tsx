@@ -2,16 +2,16 @@ import type { Metadata } from "next";
 import { FeaturesPageClient } from "./features-client";
 
 export const metadata: Metadata = {
-  title: "Features — GST Billing, Inventory, POS & Accounting",
+  title: "Features: GST Billing, Inventory & POS",
   description:
-    "Explore all MyOwn BillBook modules: GST invoicing, e-invoicing, e-way bills, barcode POS counter, multi-godown inventory, AI bill scanner, and double-entry accounting.",
+    "Explore MyOwn BillBook modules: GST invoicing, e-invoicing, e-way bills, barcode POS, multi-godown inventory, AI bill scanner, and double-entry accounting.",
   alternates: {
     canonical: "https://www.myownbillbook.com/features",
   },
   openGraph: {
-    title: "Features — GST Billing, Inventory, POS & Accounting | MyOwn BillBook",
+    title: "Features: GST Billing, Inventory & POS | MyOwn BillBook",
     description:
-      "Explore all MyOwn BillBook modules: GST invoicing, e-invoicing, e-way bills, barcode POS counter, multi-godown inventory, AI bill scanner, and double-entry accounting.",
+      "Explore MyOwn BillBook modules: GST invoicing, e-invoicing, e-way bills, barcode POS, multi-godown inventory, AI bill scanner, and double-entry accounting.",
     url: "https://www.myownbillbook.com/features",
     siteName: "MyOwn BillBook",
     locale: "en_IN",
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Features — GST Billing, Inventory, POS & Accounting | MyOwn BillBook",
     description:
-      "Explore all MyOwn BillBook modules: GST invoicing, e-invoicing, e-way bills, barcode POS counter, multi-godown inventory, AI bill scanner, and double-entry accounting.",
+      "Explore MyOwn BillBook modules: GST invoicing, e-invoicing, e-way bills, barcode POS, multi-godown inventory, AI bill scanner, and double-entry accounting.",
     images: ["https://www.myownbillbook.com/opengraph-image"],
   },
 };
@@ -42,7 +42,7 @@ const featuresBreadcrumbSchema = {
       "@type": "ListItem",
       position: 1,
       name: "Home",
-      item: "https://www.myownbillbook.com",
+      item: "https://www.myownbillbook.com/",
     },
     {
       "@type": "ListItem",

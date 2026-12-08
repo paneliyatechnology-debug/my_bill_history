@@ -7,7 +7,7 @@ import { buildSeoMetadata } from "@/lib/seo-metadata";
 const config = SEO_LANDING_PAGES["gst-invoice-generator"];
 
 export const metadata: Metadata = buildSeoMetadata({
-  title: "GST Invoice Generator Online – Free Tax Invoice Maker | MyOwnBillBook",
+  title: "Free GST Invoice Generator Online | MyOwnBillBook",
   description:
     "Create and print Indian GST tax invoices online with automatic CGST, SGST, IGST calculation and HSN/SAC codes—no signup required.",
   path: "/gst-invoice-generator",

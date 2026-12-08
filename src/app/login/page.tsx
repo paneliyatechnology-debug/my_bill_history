@@ -158,12 +158,12 @@ function LoginContent() {
     return trimmed;
   };
 
-  // If already logged in, redirect accordingly — but never if redirected due to expired session
+  // If already logged in (and not mid-login submission), redirect accordingly
   useEffect(() => {
-    if (!authLoading && isAuthenticated && user && !reasonParam) {
+    if (!authLoading && !isLoading && isAuthenticated && user && !reasonParam) {
       router.replace(getSafeRedirect(redirectParam));
     }
-  }, [authLoading, isAuthenticated, user, router, redirectParam, reasonParam]);
+  }, [authLoading, isLoading, isAuthenticated, user, router, redirectParam, reasonParam]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -183,9 +183,10 @@ function LoginContent() {
           refreshToken: res.refreshToken,
           user: res.user,
           defaultContext: res.defaultContext,
+          sseTicket: res.sseTicket,
         });
 
-        router.push(getSafeRedirect(redirectParam));
+        router.replace(getSafeRedirect(redirectParam));
       } else {
         setError(
           "Invalid response from authentication server."

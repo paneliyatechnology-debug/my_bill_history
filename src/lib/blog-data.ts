@@ -20,6 +20,7 @@ export interface BlogSection {
 export interface BlogPost {
   slug: string;
   title: string;
+  seoTitle?: string;
   description: string;
   category: string;
   authorSlug: string;
@@ -75,6 +76,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "gst-invoice-format-and-mandatory-fields-india",
     title: "GST Invoice Format in India: 10 Mandatory Fields Every Bill Must Have",
+    seoTitle: "GST Invoice Format India: 10 Key Fields",
     description:
       "Learn the statutory Indian GST tax invoice format, mandatory fields under Rule 46 of CGST Rules, HSN requirements, and how to generate compliant bills.",
     category: "gst-billing",
@@ -140,6 +142,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "how-to-calculate-cgst-sgst-and-igst",
     title: "How to Calculate CGST, SGST, and IGST Accurately (With Examples)",
+    seoTitle: "How to Calculate CGST, SGST & IGST",
     description:
       "Clear guide to Indian GST calculation formulas for inclusive and exclusive pricing, plus when to apply CGST + SGST vs IGST.",
     category: "gst-billing",
@@ -172,6 +175,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "multi-godown-inventory-management-best-practices",
     title: "Multi-Godown Inventory Management: Preventing Stockouts and Dead Stock",
+    seoTitle: "Multi-Godown Inventory Best Practices",
     description:
       "How wholesalers and multi-branch retailers track real-time stock across warehouses, set reorder points, and manage internal transfers.",
     category: "inventory",
@@ -208,6 +212,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "double-entry-accounting-and-rojmel-for-smes",
     title: "Double-Entry Accounting & Rojmel (Daybook) Explained for Indian SMEs",
+    seoTitle: "Double-Entry Accounting & Rojmel Guide",
     description:
       "Understand how modern billing software combines familiar daily Rojmel cashbooks with automated double-entry ledgers for CA-ready financials.",
     category: "accounting",
@@ -239,6 +244,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "how-to-reduce-overdue-payments-with-invoice-tracking",
     title: "5 Practical Ways to Reduce Overdue Customer Payments in B2B Trade",
+    seoTitle: "5 Ways to Reduce Overdue B2B Payments",
     description:
       "Improve working capital with invoice-level payment tracking, UPI QR codes on bills, credit limits, and timely WhatsApp reminders.",
     category: "accounting",
@@ -277,8 +283,9 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "how-to-generate-e-invoices-under-indian-gst-rules",
     title: "How to Generate E-Invoices Under Indian GST Rules (IRN & QR Guide)",
+    seoTitle: "How to Generate GST E-Invoices (IRN)",
     description:
-      "Step-by-step guide to Indian GST e-Invoicing: applicability thresholds, mandatory schema fields, IRN generation on the IRP portal, and printing QR-coded B2B invoices.",
+      "Step-by-step guide to Indian GST e-Invoicing: applicability thresholds, schema fields, IRN generation on the IRP portal, and printing QR-coded B2B invoices.",
     category: "gst-billing",
     authorSlug: "gst-compliance-desk",
     publishedAt: "2026-12-07",
@@ -342,6 +349,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "gstr-1-vs-gstr-3b-vs-gstr-2b-reconciliation-guide",
     title: "GSTR-1 vs GSTR-3B vs GSTR-2B Reconciliation Guide for Indian SMEs",
+    seoTitle: "GSTR-1 vs GSTR-3B vs GSTR-2B Guide",
     description:
       "Understand the exact difference between GSTR-1, GSTR-3B, and GSTR-2B, why mismatches happen, and how to reconcile sales and Input Tax Credit before filing.",
     category: "gst-billing",
@@ -386,6 +394,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "how-to-calculate-reorder-points-and-safety-stock",
     title: "How to Calculate Reorder Points and Safety Stock (With SME Examples)",
+    seoTitle: "Calculate Reorder Points & Safety Stock",
     description:
       "Learn the exact Reorder Point (ROP) and Safety Stock formulas to prevent stockouts and overstocking in retail shops and wholesale godowns.",
     category: "inventory",
@@ -424,6 +433,7 @@ export const BLOG_POSTS: BlogPost[] = [
   {
     slug: "barcode-billing-setup-guide-for-kirana-and-retail-stores",
     title: "Barcode Billing Setup Guide for Kirana and Retail Stores in India",
+    seoTitle: "Barcode Billing Setup for Retail Stores",
     description:
       "Practical checklist to set up barcode scanning, SKU masters, and 58mm/80mm thermal receipt printing for fast retail counter checkouts.",
     category: "inventory",

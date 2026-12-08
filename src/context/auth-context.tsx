@@ -226,6 +226,7 @@ interface AuthContextType {
     refreshToken?: string;
     user: UserProfile;
     defaultContext?: TenantContextState;
+    sseTicket?: string;
   }) => Promise<void>;
   logout: () => void;
   patchUser: (partial: Partial<UserProfile>) => void;
@@ -597,213 +598,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [token, tenantContext.companyId, refreshTenantMetadata]);
 
-  // One live event from the server. No polling.
-  // Suspended -> logout with the server reason.
-  // Licence ended -> subscription popup. Licence renewed -> popup closes and the session cache updates.
-  useEffect(() => {
-    if (!token || !user) return;
-    if (typeof window === "undefined") return;
-
-    let es: EventSource | null = null;
-    let retryTimer: number | null = null;
-    let stopped = false;
-    let retry = 0;
-
-    const applySubscription = (payload: any, openPopup: boolean) => {
-      const ends = payload?.subscriptionEnds ?? null;
-      const isExpired = Boolean(payload?.isExpired);
-      setEntitlements((prev) => {
-        const next: PlanEntitlementsInfo = {
-          tier: payload?.tier || prev?.tier || "TRIAL",
-          name: prev?.name || payload?.tier || "Plan",
-          nameGujarati: prev?.nameGujarati || prev?.name || "Plan",
-          maxCompanies: prev?.maxCompanies ?? 1,
-          currentCount: prev?.currentCount ?? 0,
-          canAddCompany: prev?.canAddCompany ?? false,
-          maxBranchesPerCompany: prev?.maxBranchesPerCompany ?? 1,
-          maxUsers: prev?.maxUsers ?? 1,
-          subscriptionEnds: ends,
-          isExpired,
-          daysRemaining: Number(payload?.daysRemaining ?? prev?.daysRemaining ?? 0),
-          isActive: !isExpired,
-          features: prev?.features || {
-            multiCompany: false,
-            multiBranch: false,
-            posCounter: false,
-            manufacturing: false,
-            distribution: false,
-            gstrReconciliation: false,
-            eInvoiceEWay: false,
-          },
-        };
-        const cached = readWorkspaceCache();
-        if (cached) {
-          writeWorkspaceCache({ ...cached, entitlements: next });
-        }
-        return next;
-      });
-      if (!openPopup || !isExpired) {
-        sessionStorage.removeItem(SUBSCRIPTION_DISMISS_KEY);
-        setSubscriptionNotice(null);
-        return;
-      }
-      setSubscriptionNotice({
-        message: payload?.message || "Your subscription has ended. Renew the plan to continue billing.",
-        messageGujarati: payload?.messageGujarati,
-        subscriptionEnds: ends,
-        daysRemaining: Number(payload?.daysRemaining ?? 0),
-        tier: payload?.tier,
-      });
-    };
-
-    const forceLogout = (condition: string, payload?: any) => {
-      if (stopped) return;
-      stopped = true;
-      try {
-        if (es) es.close();
-      } catch {
-        // ignore
-      }
-      try {
-        sessionStorage.setItem(
-          LOGOUT_NOTICE_KEY,
-          JSON.stringify({
-            reason: condition,
-            message: payload?.message || "Your session has ended.",
-            messageGujarati: payload?.messageGujarati || "",
-          }),
-        );
-      } catch {
-        // ignore
-      }
-      clearAuthStorage();
-      window.location.replace(`/login?reason=${encodeURIComponent(condition)}`);
-    };
-
-    const connect = async () => {
-      if (stopped) return;
-      try {
-        if (es) es.close();
-      } catch {
-        // ignore
-      }
-
-      let ticket = "";
-      try {
-        const ticketRes = await apiClient.post<{ ticket: string }>(
-          "/auth/sse-ticket",
-          {},
-          undefined,
-          undefined,
-          { skipAuthRedirect: true },
-        );
-        ticket = ticketRes?.ticket || "";
-      } catch {
-        if (stopped) return;
-        if (retry < 10) {
-          const delay = Math.min(30000, 1500 * 2 ** retry);
-          retry += 1;
-          retryTimer = window.setTimeout(connect, delay);
-        }
-        return;
-      }
-
-      if (stopped || !ticket) return;
-      const baseUrl = apiClient.getBaseUrl();
-      const orgId = tenantContext.organizationId || "";
-      const streamUrl = `${baseUrl}/auth/session-stream?ticket=${encodeURIComponent(ticket)}&organizationId=${encodeURIComponent(orgId)}`;
-      es = new EventSource(streamUrl);
-
-      es.onopen = () => {
-        retry = 0;
-      };
-
-      es.onmessage = (event) => {
-        try {
-          const payload = JSON.parse(event.data);
-          const condition = payload?.condition || payload?.type;
-          if (!condition || condition === "PING") return;
-
-          if (condition === "NOTIFICATION_RECEIVED" || condition === "NOTIFICATION_UPDATED") {
-            const sessionOrg = tenantContext.organizationId || "";
-            const eventOrg = payload?.organizationId || "";
-            if (eventOrg && sessionOrg && eventOrg !== sessionOrg) return;
-            if (payload?.userId && user?.id && payload.userId !== user.id) return;
-
-            window.dispatchEvent(
-              new CustomEvent("notification-received", { detail: payload }),
-            );
-            return;
-          }
-
-          if (condition === "TENANT_SUSPENDED" || condition === "SESSION_REVOKED") {
-            const sessionOrg = tenantContext.organizationId || "";
-            const eventOrg = payload?.organizationId || "";
-            const targetsThisAccount = Boolean(eventOrg && sessionOrg && eventOrg === sessionOrg);
-            if (!targetsThisAccount) return;
-            if (user?.role === "SUPER_ADMIN") {
-              try {
-                const raw = localStorage.getItem("billing_support_session");
-                const support = raw ? JSON.parse(raw) : null;
-                if (support?.originalToken) {
-                  localStorage.setItem("billing_auth_token", support.originalToken);
-                  localStorage.removeItem("billing_support_session");
-                  localStorage.removeItem("billing_tenant_context");
-                  window.location.replace("/");
-                }
-              } catch {
-                // The platform admin stays signed in either way.
-              }
-              return;
-            }
-            forceLogout(condition === "TENANT_SUSPENDED" ? "suspended" : "session_revoked", payload);
-            return;
-          }
-          if (condition === "SUBSCRIPTION_EXPIRED" || condition === "SUBSCRIPTION_ACTIVE" || condition === "TENANT_ACTIVATED") {
-            const sessionOrg = tenantContext.organizationId || "";
-            const eventOrg = payload?.organizationId || "";
-            if (eventOrg && sessionOrg && eventOrg !== sessionOrg) return;
-            if (user?.role === "SUPER_ADMIN") return;
-          }
-          if (condition === "SUBSCRIPTION_EXPIRED") {
-            applySubscription(payload, true);
-            refreshTenantMetadata().catch(() => {});
-            return;
-          }
-          if (condition === "SUBSCRIPTION_ACTIVE" || condition === "TENANT_ACTIVATED") {
-            applySubscription({ ...payload, isExpired: false }, false);
-            refreshTenantMetadata().catch(() => {});
-          }
-        } catch {
-          // Ignore malformed keep-alive frames
-        }
-      };
-
-      es.onerror = () => {
-        try {
-          es?.close();
-        } catch {
-          // ignore
-        }
-        if (stopped || retry >= 10) return;
-        const delay = Math.min(30000, 1500 * 2 ** retry);
-        retry += 1;
-        retryTimer = window.setTimeout(connect, delay);
-      };
-    };
-
-    connect();
-
-    return () => {
-      stopped = true;
-      if (retryTimer) window.clearTimeout(retryTimer);
-      try {
-        es?.close();
-      } catch {
-        // ignore
-      }
-    };
-  }, [token, user?.id, user?.role, tenantContext.organizationId]);
 
   const login = async (data: {
     accessToken: string;
@@ -829,7 +623,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     if (typeof window !== "undefined") {
       try {
-        sessionStorage.removeItem(ME_VALIDATED_AT_KEY);
+        sessionStorage.setItem(ME_VALIDATED_AT_KEY, String(Date.now()));
         localStorage.setItem("billing_auth_token", data.accessToken);
         if (data.refreshToken) {
           localStorage.setItem("billing_refresh_token", data.refreshToken);
@@ -1304,16 +1098,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (res.companies && Array.isArray(res.companies) && res.companies.length > 0) {
           setCompanies(res.companies);
         }
+        try {
+          sessionStorage.setItem(ME_VALIDATED_AT_KEY, String(Date.now()));
+        } catch {}
       }
     } catch {
       // Background refresh silent failover
     }
   }, []);
 
-  // Live Sync: Re-fetch latest permissions on window focus or custom update event
+  // Live Sync: Re-fetch latest permissions on explicit update event or throttled window focus (60s)
   useEffect(() => {
     if (!token) return;
     const handleSync = () => {
+      refreshUserProfile();
+    };
+    const handleFocus = () => {
+      try {
+        const lastCheck = Number(sessionStorage.getItem(ME_VALIDATED_AT_KEY) || 0);
+        if (lastCheck && Date.now() - lastCheck < 60_000) return;
+      } catch {}
       refreshUserProfile();
     };
     const handleStorage = (e: StorageEvent) => {
@@ -1321,21 +1125,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         refreshUserProfile();
       }
     };
-    window.addEventListener("focus", handleSync);
+    window.addEventListener("focus", handleFocus);
     window.addEventListener("user-permissions-updated", handleSync);
     window.addEventListener("storage", handleStorage);
     return () => {
-      window.removeEventListener("focus", handleSync);
+      window.removeEventListener("focus", handleFocus);
       window.removeEventListener("user-permissions-updated", handleSync);
       window.removeEventListener("storage", handleStorage);
     };
-  }, [token, refreshUserProfile]);
-
-  // Initial live sync on mount if token exists
-  useEffect(() => {
-    if (token) {
-      refreshUserProfile();
-    }
   }, [token, refreshUserProfile]);
 
   return (

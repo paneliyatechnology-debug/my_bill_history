@@ -6,7 +6,7 @@ import { withDefaultSocialImages } from "@/lib/seo-metadata";
 const config = SEO_LANDING_PAGES["accounting-software"];
 
 export const metadata: Metadata = withDefaultSocialImages({
-  title: { absolute: "Accounting Software for Indian Businesses – Rojmel & P&L | MyOwnBillBook" },
+  title: { absolute: "Accounting Software India – Rojmel & P&L | MyOwnBillBook" },
   description:
     "Double-entry accounting software for Indian businesses with automated Party Khatas, Rojmel daybook, bank reconciliation, Trial Balance, P&L, and Balance Sheet.",
   alternates: { canonical: "https://www.myownbillbook.com/accounting-software" },

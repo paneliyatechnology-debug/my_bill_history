@@ -31,10 +31,9 @@ import {
 } from "@/lib/seo-schema";
 
 const PAGE_PATH = "/billing-software-for-small-business";
-const PAGE_TITLE =
-  "Billing Software for Small Business in India – GST, POS & Accounting | MyOwnBillBook";
+const PAGE_TITLE = "Billing Software for Small Business India | MyOwnBillBook";
 const PAGE_DESC =
-  "All-in-one billing software for small businesses in India. Create GST invoices, track multi-godown inventory, run barcode POS, manage expenses & view P&L reports.";
+  "Billing software for small businesses in India. Create GST invoices, track multi-godown inventory, run barcode POS, manage expenses, and view P&L reports.";
 
 export const metadata: Metadata = buildSeoMetadata({
   title: PAGE_TITLE,
