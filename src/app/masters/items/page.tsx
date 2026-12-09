@@ -243,6 +243,48 @@ function ItemActionMenu({
 export default function ItemsPage({ initialItemId }: { initialItemId?: string } = {}) {
   const { lang, tenantContext, currentCompany, hasPermission } = useAuth();
   const [items, setItems] = useState<Item[]>([]);
+  const [openingStockValueCache, setOpeningStockValueCache] = useState<
+    Record<string, { qty: number; value: number }>
+  >({});
+
+  useEffect(() => {
+    if (!tenantContext.companyId || typeof window === "undefined") return;
+    try {
+      const raw = localStorage.getItem(
+        `item_opening_stock_val_${tenantContext.companyId}`
+      );
+      if (raw) {
+        setOpeningStockValueCache(JSON.parse(raw));
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [tenantContext.companyId]);
+
+  const persistOpeningStockValue = useCallback(
+    (itemId: string, qty: number, value: number | null) => {
+      setOpeningStockValueCache((prev) => {
+        const next = { ...prev };
+        if (value === null || Number.isNaN(value)) {
+          delete next[itemId];
+        } else {
+          next[itemId] = { qty, value };
+        }
+        if (tenantContext.companyId && typeof window !== "undefined") {
+          try {
+            localStorage.setItem(
+              `item_opening_stock_val_${tenantContext.companyId}`,
+              JSON.stringify(next)
+            );
+          } catch {
+            // ignore storage errors
+          }
+        }
+        return next;
+      });
+    },
+    [tenantContext.companyId]
+  );
   const [selectedItemId, setSelectedItemId] = useState<string | null>(initialItemId || null);
   const [directItem, setDirectItem] = useState<Item | null>(null);
   const [units, setUnits] = useState<Unit[]>([]);
@@ -448,6 +490,15 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
     });
 
     const createdItem = createdRes?.data || createdRes;
+    if (createdItem?.id && data.type === "PRODUCT") {
+      const hasVal =
+        data.openingStockValue !== "" && data.openingStockValue !== undefined;
+      persistOpeningStockValue(
+        createdItem.id,
+        Number(data.openingStock) || 0,
+        hasVal ? Number(data.openingStockValue) : null
+      );
+    }
     if (createdItem?.id && data.partyWisePrices && data.partyWisePrices.length > 0) {
       setItemPartyPrices(createdItem.id, data.partyWisePrices, data.name);
     }
@@ -486,6 +537,24 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
     const mfg = (editingItem.openingMfgDate || firstBatch?.mfgDate || "").split("T")[0];
     const exp = (editingItem.openingExpiryDate || firstBatch?.expiryDate || "").split("T")[0];
 
+    const openingQty =
+      editingItem.currentStock !== undefined
+        ? Number(editingItem.currentStock)
+        : 0;
+    const apiOpeningVal = (editingItem as any).openingStockValue;
+    const cachedOpening = openingStockValueCache[editingItem.id];
+    const purchaseRateVal = Number(
+      editingItem.purchaseRate ?? (editingItem as any).purchasePrice ?? 0
+    );
+    const resolvedOpeningStockValue =
+      apiOpeningVal !== undefined && apiOpeningVal !== null && apiOpeningVal !== ""
+        ? Number(apiOpeningVal)
+        : cachedOpening !== undefined
+          ? cachedOpening.value
+          : openingQty > 0 && purchaseRateVal > 0
+            ? Number((openingQty * purchaseRateVal).toFixed(2))
+            : "";
+
     return {
       id: editingItem.id,
       type: editingItem.type,
@@ -504,10 +573,8 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       mrp: Number(editingItem.mrp ?? editingItem.retailPrice ?? (editingItem as any).salesPrice ?? "") || "",
       purchaseRate: Number(editingItem.purchaseRate ?? (editingItem as any).purchasePrice ?? "") || "",
       wholesalePrice: Number(editingItem.wholesalePrice ?? "") || "",
-      openingStock:
-        editingItem.currentStock !== undefined
-          ? Number(editingItem.currentStock)
-          : 0,
+      openingStock: openingQty,
+      openingStockValue: resolvedOpeningStockValue,
       asOfDate: new Date().toISOString().split("T")[0],
       warehouseId: defaultWh,
       minStockLevel: Number(editingItem.minStockLevel ?? 10),
@@ -520,7 +587,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       isActive: editingItem.isActive !== false,
       partyWisePrices: getItemPartyPrices(editingItem.id),
     };
-  }, [editingItem, units, warehouses]);
+  }, [editingItem, units, warehouses, openingStockValueCache]);
 
   const handleUpdateItemStep = async (data: ItemFormData) => {
     if (!editingItem) return;
@@ -564,6 +631,16 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       trackSerialNo: Boolean(data.trackSerialNo),
       isActive: Boolean(data.isActive),
     });
+
+    if (data.type === "PRODUCT") {
+      const hasVal =
+        data.openingStockValue !== "" && data.openingStockValue !== undefined;
+      persistOpeningStockValue(
+        editingItem.id,
+        Number(data.openingStock) || 0,
+        hasVal ? Number(data.openingStockValue) : null
+      );
+    }
 
     if (data.partyWisePrices) {
       setItemPartyPrices(editingItem.id, data.partyWisePrices, editingItem.name);
@@ -673,6 +750,19 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
   const getItemStockValue = useCallback((it: Item): number => {
     if (it.type !== "PRODUCT") return 0;
     const qty = Number(it.currentStock || 0);
+    const apiVal = (it as any).openingStockValue;
+    if (
+      apiVal !== undefined &&
+      apiVal !== null &&
+      apiVal !== "" &&
+      qty === Number((it as any).openingStock ?? qty)
+    ) {
+      return Number(apiVal);
+    }
+    const cached = openingStockValueCache[it.id];
+    if (cached && qty === cached.qty) {
+      return cached.value;
+    }
     const rate = Number(
       it.purchaseRate ??
         (it as any).purchasePrice ??
@@ -682,7 +772,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         0
     );
     return qty * rate;
-  }, []);
+  }, [openingStockValueCache]);
 
   const totalStockValue = useMemo(() => {
     return items.reduce((acc, it) => acc + getItemStockValue(it), 0);
