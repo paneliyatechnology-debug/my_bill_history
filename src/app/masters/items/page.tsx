@@ -246,6 +246,12 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
   const [openingStockValueCache, setOpeningStockValueCache] = useState<
     Record<string, { qty: number; value: number }>
   >({});
+  const [openingStockMap, setOpeningStockMap] = useState<
+    Record<string, { qty: number; value: number }>
+  >({});
+  const [stockSummaryValuationMap, setStockSummaryValuationMap] = useState<
+    Record<string, number>
+  >({});
 
   useEffect(() => {
     if (!tenantContext.companyId || typeof window === "undefined") return;
@@ -401,11 +407,18 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
     const companyId = tenantContext.companyId || "";
     const shouldLoadCatalog = catalogCompanyRef.current !== companyId;
     try {
-      const [itemsRes, unitsRes, catsRes, whRes, partiesRes]: any = await Promise.all([
+      const [itemsRes, summaryRes, movementRes, unitsRes, catsRes, whRes, partiesRes]: any = await Promise.all([
         apiClient.get("/masters/items", {
           search: searchTerm || undefined,
           type: typeFilter !== "ALL" ? typeFilter : undefined,
         }),
+        apiClient.get("/reports/stock-summary").catch(() => null),
+        apiClient
+          .get("/reports/stock-movement", {
+            itemId: "all",
+            fromDate: "2020-01-01",
+          })
+          .catch(() => null),
         shouldLoadCatalog ? apiClient.get("/masters/units") : Promise.resolve(null),
         shouldLoadCatalog ? apiClient.get("/masters/categories") : Promise.resolve(null),
         shouldLoadCatalog
@@ -417,6 +430,38 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       ]);
 
       setItems(extractList(itemsRes));
+
+      // Tally-style Moving Average closing stock valuation from /reports/stock-summary
+      const summaryRows: any[] = summaryRes?.items || (Array.isArray(summaryRes) ? summaryRes : []);
+      if (summaryRows.length > 0) {
+        const valMap: Record<string, number> = {};
+        for (const r of summaryRows) {
+          const id = r.itemId || r.id;
+          if (id) {
+            valMap[id] = Number(r.totalValuation ?? r.valuation ?? 0);
+          }
+        }
+        setStockSummaryValuationMap(valMap);
+      }
+
+      // True Opening Stock Qty & Value from OPENING stock transactions
+      const movementTxs: any[] = movementRes?.transactions || movementRes?.entries || [];
+      if (movementTxs.length > 0) {
+        const opMap: Record<string, { qty: number; value: number }> = {};
+        for (const tx of movementTxs) {
+          if (String(tx.transactionType || tx.type || "").toUpperCase() !== "OPENING") continue;
+          const id = tx.itemId || tx.item?.id;
+          if (!id) continue;
+          const q = Number(tx.quantity || 0);
+          const v = Number(tx.valuation ?? tx.totalValuation ?? q * Number(tx.rate ?? tx.valuationRate ?? 0));
+          if (!opMap[id]) {
+            opMap[id] = { qty: 0, value: 0 };
+          }
+          opMap[id].qty += q;
+          opMap[id].value += v;
+        }
+        setOpeningStockMap(opMap);
+      }
       if (shouldLoadCatalog) {
         setUnits(
           extractList(unitsRes).map((u: any) => ({
@@ -537,12 +582,17 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
     const mfg = (editingItem.openingMfgDate || firstBatch?.mfgDate || "").split("T")[0];
     const exp = (editingItem.openingExpiryDate || firstBatch?.expiryDate || "").split("T")[0];
 
-    const openingQty =
-      editingItem.currentStock !== undefined
-        ? Number(editingItem.currentStock)
-        : 0;
-    const apiOpeningVal = (editingItem as any).openingStockValue;
     const cachedOpening = openingStockValueCache[editingItem.id];
+    const backendOpening = openingStockMap[editingItem.id];
+    const openingQty =
+      cachedOpening !== undefined
+        ? cachedOpening.qty
+        : backendOpening !== undefined
+          ? backendOpening.qty
+          : editingItem.currentStock !== undefined
+            ? Number(editingItem.currentStock)
+            : 0;
+    const apiOpeningVal = (editingItem as any).openingStockValue;
     const purchaseRateVal = Number(
       editingItem.purchaseRate ?? (editingItem as any).purchasePrice ?? 0
     );
@@ -551,9 +601,11 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         ? Number(apiOpeningVal)
         : cachedOpening !== undefined
           ? cachedOpening.value
-          : openingQty > 0 && purchaseRateVal > 0
-            ? Number((openingQty * purchaseRateVal).toFixed(2))
-            : "";
+          : backendOpening !== undefined
+            ? Number(backendOpening.value.toFixed(2))
+            : openingQty > 0 && purchaseRateVal > 0
+              ? Number((openingQty * purchaseRateVal).toFixed(2))
+              : "";
 
     return {
       id: editingItem.id,
@@ -587,7 +639,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       isActive: editingItem.isActive !== false,
       partyWisePrices: getItemPartyPrices(editingItem.id),
     };
-  }, [editingItem, units, warehouses, openingStockValueCache]);
+  }, [editingItem, units, warehouses, openingStockValueCache, openingStockMap]);
 
   const handleUpdateItemStep = async (data: ItemFormData) => {
     if (!editingItem) return;
@@ -747,22 +799,48 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
     }
   };
 
+  const getItemOpeningStock = useCallback(
+    (it: Item): { qty: number; value: number } => {
+      if (it.type !== "PRODUCT") return { qty: 0, value: 0 };
+      const cached = openingStockValueCache[it.id];
+      if (cached) return cached;
+      const backendOpening = openingStockMap[it.id];
+      if (backendOpening) return backendOpening;
+      const qty = Number(it.currentStock || 0);
+      const rate = Number(
+        it.purchaseRate ??
+          (it as any).purchasePrice ??
+          (it as any).costPrice ??
+          (it as any).lastPurchasePrice ??
+          it.retailPrice ??
+          0
+      );
+      return { qty, value: qty * rate };
+    },
+    [openingStockValueCache, openingStockMap]
+  );
+
   const getItemStockValue = useCallback((it: Item): number => {
     if (it.type !== "PRODUCT") return 0;
     const qty = Number(it.currentStock || 0);
-    const apiVal = (it as any).openingStockValue;
-    if (
-      apiVal !== undefined &&
-      apiVal !== null &&
-      apiVal !== "" &&
-      qty === Number((it as any).openingStock ?? qty)
-    ) {
-      return Number(apiVal);
-    }
+    if (qty <= 0) return 0;
+
+    // If Opening Stock Value was just saved and stock hasn't moved since opening
     const cached = openingStockValueCache[it.id];
     if (cached && qty === cached.qty) {
       return cached.value;
     }
+
+    // Tally-style Moving Average valuation from /reports/stock-summary
+    if (stockSummaryValuationMap[it.id] !== undefined) {
+      return stockSummaryValuationMap[it.id];
+    }
+
+    const backendOpening = openingStockMap[it.id];
+    if (backendOpening && qty === backendOpening.qty) {
+      return backendOpening.value;
+    }
+
     const rate = Number(
       it.purchaseRate ??
         (it as any).purchasePrice ??
@@ -772,7 +850,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         0
     );
     return qty * rate;
-  }, [openingStockValueCache]);
+  }, [openingStockValueCache, stockSummaryValuationMap, openingStockMap]);
 
   const totalStockValue = useMemo(() => {
     return items.reduce((acc, it) => acc + getItemStockValue(it), 0);
@@ -916,6 +994,29 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         },
       },
       {
+        id: "openingStock",
+        header: lang === "gu" ? "પ્રારંભિક સ્ટોક" : "Opening Stock",
+        sortable: true,
+        accessorFn: (it) => (it.type === "PRODUCT" ? getItemOpeningStock(it).qty : -1),
+        cell: (it) => {
+          if (it.type !== "PRODUCT") return <span className="text-slate-400">-</span>;
+          const opening = getItemOpeningStock(it);
+          const uom = it.primaryUom?.code || it.primaryUom?.symbol || (it as any).unit || "PCS";
+          return (
+            <div className="whitespace-nowrap">
+              <span className="font-medium text-slate-800 tabular-nums">
+                {opening.qty.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} {uom}
+              </span>
+              {opening.value > 0 && (
+                <span className="ml-1.5 text-[11px] text-slate-500 tabular-nums">
+                  (₹ {opening.value.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })})
+                </span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
         id: "stock",
         header: lang === "gu" ? "સ્ટોક જથ્થો" : "Stock QTY",
         sortable: true,
@@ -1009,6 +1110,8 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       isAllSelected,
       isSomeSelected,
       activeActionMenu,
+      getItemOpeningStock,
+      getItemStockValue,
     ]
   );
 
