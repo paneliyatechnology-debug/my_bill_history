@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/auth-context";
 import { apiClient } from "../../lib/api-client";
+import { DEFAULT_PAYMENT_MODE, getPaymentModeOptions } from "@/lib/payment-modes";
 import { Modal } from "../../components/ui/modal";
 import { BillScannerModal } from "./components/bill-scanner-modal";
 import { ExportDropdown } from "../../components/ui/export-dropdown";
@@ -181,7 +182,7 @@ export default function PurchasesPage() {
   const [payBill, setPayBill] = useState<PurchaseInvoice | null>(null);
   const [payAmount, setPayAmount] = useState("");
   const [payDate, setPayDate] = useState(new Date().toISOString().split("T")[0]);
-  const [payMode, setPayMode] = useState("CASH");
+  const [payMode, setPayMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [payAccountId, setPayAccountId] = useState("");
   const [payReference, setPayReference] = useState("");
   const [payNotes, setPayNotes] = useState("");
@@ -1650,12 +1651,11 @@ export default function PurchasesPage() {
                 <CustomSelect
                   value={payMode}
                   onChange={(val: any) => setPayMode(val)}
-                  options={[
-                    { value: "CASH", label: "Cash" },
-                    { value: "BANK_TRANSFER", label: "Bank Transfer / NEFT" },
-                    { value: "UPI_QR", label: "UPI / QR" },
-                    { value: "CHEQUE", label: "Cheque" },
-                  ]}
+                  options={getPaymentModeOptions({
+                    upiValue: "UPI_QR",
+                    bankLabel: "Bank Transfer / NEFT",
+                    upiLabel: "UPI / QR",
+                  })}
                   triggerClassName="rounded-xl border-slate-300"
                 />
               </div>

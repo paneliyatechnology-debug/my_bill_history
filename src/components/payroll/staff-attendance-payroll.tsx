@@ -7,6 +7,7 @@ import { WEEKDAY_NAMES_SHORT, MONTH_NAMES_SHORT } from "@/lib/date-utils";
 import { escapeHtml } from "@/lib/html-utils";
 import { Calendar, History, X, AlertTriangle } from "lucide-react";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
+import { DEFAULT_PAYMENT_MODE, getPaymentModeOptions } from "@/lib/payment-modes";
 
 // ============================================================================
 // Types
@@ -141,7 +142,7 @@ export default function StaffAttendancePayrollView() {
   const [paymentStaff, setPaymentStaff] = useState<StaffMember | null>(null);
   const [paymentAmount, setPaymentAmount] = useState<string>("");
   const [paymentType, setPaymentType] = useState<"SALARY" | "ADVANCE" | "BONUS" | "DEDUCTION">("SALARY");
-  const [paymentMode, setPaymentMode] = useState<"CASH" | "BANK_TRANSFER" | "UPI" | "CHEQUE">("CASH");
+  const [paymentMode, setPaymentMode] = useState<"CASH" | "BANK_TRANSFER" | "UPI" | "CHEQUE">(DEFAULT_PAYMENT_MODE);
   const [paymentNote, setPaymentNote] = useState("");
   const [cashAccounts, setCashAccounts] = useState<LedgerAccountOption[]>([]);
   const [bankAccounts, setBankAccounts] = useState<LedgerAccountOption[]>([]);
@@ -1902,12 +1903,11 @@ export default function StaffAttendancePayrollView() {
                         setSelectedAccountId(bankAccounts[0]?.id || "");
                       }
                     }}
-                    options={[
-                      { value: "CASH", label: "Cash" },
-                      { value: "BANK_TRANSFER", label: "Bank Transfer / NEFT" },
-                      { value: "UPI", label: "UPI / GPay / PhonePe" },
-                      { value: "CHEQUE", label: "Cheque" },
-                    ]}
+                    options={getPaymentModeOptions({
+                      upiValue: "UPI",
+                      bankLabel: "Bank Transfer / NEFT",
+                      upiLabel: "UPI / GPay / PhonePe",
+                    })}
                     triggerClassName="rounded-lg border-slate-300 bg-white"
                   />
                 </div>

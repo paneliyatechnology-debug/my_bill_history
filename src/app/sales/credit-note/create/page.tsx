@@ -6,6 +6,7 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useAuth } from "../../../../context/auth-context";
 import { apiClient, extractList } from "../../../../lib/api-client";
 import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
+import { DEFAULT_PAYMENT_MODE } from "@/lib/payment-modes";
 import { DynamicThemedInvoice } from "@/components/invoice/dynamic-themed-invoice";
 import { AddItemsModal, CatalogItem } from "../../../../components/invoice/add-items-modal";
 import { SignatureModal } from "../../../../components/invoice/signature-modal";
@@ -176,7 +177,7 @@ export default function CreateCreditNotePage() {
 
   // Refund / Payment Received
   const [amountReceived, setAmountReceived] = useState<string>("");
-  const [paymentMode, setPaymentMode] = useState<string>("Cash");
+  const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [isMarkAsFullyPaid, setIsMarkAsFullyPaid] = useState(false);
 
   // Signature

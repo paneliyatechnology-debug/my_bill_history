@@ -3523,7 +3523,7 @@ export default function ReportsPage({
               /* Party Statement (Ledger) matching MyBillBook exact layout */
               <div className="space-y-6">
                 {/* 4 Top KPI Cards */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
                   <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
                     <span className="text-[11px] text-[#64748B] font-semibold uppercase flex items-center gap-1.5">
                       <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
@@ -3650,59 +3650,59 @@ export default function ReportsPage({
                   const showOpeningRow = safePage === 1 && !q;
                   return (
                     <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                      <div className="overflow-x-auto w-full">
                         <DraggableReportTable storageKey="main-reports-23">
-<table className="w-full min-w-[750px] text-left text-xs border-collapse">
+<table className="w-full min-w-max text-left text-xs border-collapse">
                           <thead>
                             <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Date</th>
-                              <th className="py-2.5 px-3">Voucher Type</th>
-                              <th className="py-2.5 px-3">Voucher No</th>
-                              <th className="py-2.5 px-3">Narration</th>
-                              <th className="py-2.5 px-3 text-right">Debit (Dr)</th>
-                              <th className="py-2.5 px-3 text-right">Credit (Cr)</th>
-                              <th className="py-2.5 px-3 text-right">Balance Amount</th>
+                              <th className="py-2.5 px-3 whitespace-nowrap">Date</th>
+                              <th className="py-2.5 px-3 whitespace-nowrap">Voucher Type</th>
+                              <th className="py-2.5 px-3 whitespace-nowrap">Voucher No</th>
+                              <th className="py-2.5 px-3 whitespace-nowrap">Narration</th>
+                              <th className="py-2.5 px-3 text-right whitespace-nowrap">Debit (Dr)</th>
+                              <th className="py-2.5 px-3 text-right whitespace-nowrap">Credit (Cr)</th>
+                              <th className="py-2.5 px-3 text-right whitespace-nowrap">Balance Amount</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#E2E8F0]">
                             {showOpeningRow && (
                               <tr className="bg-amber-50/40 font-medium">
-                                <td className="py-2.5 px-3 tabular-nums text-[#64748B]">
+                                <td className="py-2.5 px-3 tabular-nums text-[#64748B] whitespace-nowrap">
                                   {reportData?.period?.fromDate || "—"}
                                 </td>
-                                <td className="py-2.5 px-3 font-semibold text-amber-800">
+                                <td className="py-2.5 px-3 font-semibold text-amber-800 whitespace-nowrap">
                                   OPENING
                                 </td>
-                                <td className="py-2.5 px-3 tabular-nums text-slate-500">—</td>
-                                <td className="py-2.5 px-3 text-slate-700">
+                                <td className="py-2.5 px-3 tabular-nums text-slate-500 whitespace-nowrap">—</td>
+                                <td className="py-2.5 px-3 text-slate-700 whitespace-nowrap">
                                   {lang === "gu"
                                     ? "શરૂઆતની બાકી (ગયા વર્ષની બાકી)"
                                     : "Opening Balance (Carried forward from previous year)"}
                                 </td>
-                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium">
+                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium whitespace-nowrap">
                                   {openingType === "DR"
                                     ? `₹ ${Math.abs(openingAmt).toLocaleString("en-IN")}`
                                     : "—"}
                                 </td>
-                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium">
+                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium whitespace-nowrap">
                                   {openingType === "CR"
                                     ? `₹ ${Math.abs(openingAmt).toLocaleString("en-IN")}`
                                     : "—"}
                                 </td>
-                                <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">
+                                <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A] whitespace-nowrap">
                                   ₹ {Math.abs(openingAmt).toLocaleString("en-IN")} {openingType}
                                 </td>
                               </tr>
                             )}
                             {paginatedList.map((t: any, idx: number) => (
                               <tr key={t.id || `txn-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{t.date || t.voucherDate}</td>
-                                <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{t.voucherType || t.type}</td>
-                                <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A]">{t.refNo || t.voucherNumber}</td>
-                                <td className="py-2.5 px-3 text-[#64748B]">{formatPartyLedgerNarration(t) || "—"}</td>
-                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium">{t.debit ? `₹ ${Number(t.debit).toLocaleString("en-IN")}` : "—"}</td>
-                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium">{t.credit ? `₹ ${Number(t.credit).toLocaleString("en-IN")}` : "—"}</td>
-                                <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">
+                                <td className="py-2.5 px-3 tabular-nums text-[#64748B] whitespace-nowrap">{t.date || t.voucherDate}</td>
+                                <td className="py-2.5 px-3 font-semibold text-[#0F172A] whitespace-nowrap">{t.voucherType || t.type}</td>
+                                <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A] whitespace-nowrap">{t.refNo || t.voucherNumber}</td>
+                                <td className="py-2.5 px-3 text-[#64748B] whitespace-nowrap">{formatPartyLedgerNarration(t) || "—"}</td>
+                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium whitespace-nowrap">{t.debit ? `₹ ${Number(t.debit).toLocaleString("en-IN")}` : "—"}</td>
+                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium whitespace-nowrap">{t.credit ? `₹ ${Number(t.credit).toLocaleString("en-IN")}` : "—"}</td>
+                                <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A] whitespace-nowrap">
                                   ₹ {Number(t.balance || t.runningBalance || 0).toLocaleString("en-IN")}
                                   {t.balanceType ? (
                                     <span className={`ml-1 text-[10px] font-semibold ${t.balanceType === "CR" ? "text-emerald-700" : "text-slate-600"}`}>
@@ -4733,7 +4733,7 @@ export default function ReportsPage({
                                   </td>
                                   <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{v.partyOrAccountName}</td>
                                   <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{v.bankCashAccount}</td>
-                                  <td className="py-2.5 px-3 text-[#64748B] max-w-xs truncate">{v.narration || "—"}</td>
+                                  <td className="py-2.5 px-3 text-[#64748B] max-w-xs truncate">{formatPartyLedgerNarration(v) || "—"}</td>
                                   <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{v.totalAmount}</td>
                                 </tr>
                               ))
@@ -4936,7 +4936,7 @@ export default function ReportsPage({
                                   const moneyIn = Number(e.credit) > 0 ? Number(e.credit) : (e.type === "JAMA" ? Number(e.totalAmount || 0) : 0);
                                   const moneyOut = Number(e.debit) > 0 ? Number(e.debit) : (e.type === "UDHAR" ? Number(e.totalAmount || 0) : 0);
                                   const totalAmt = Number(e.totalAmount || (moneyIn > 0 ? moneyIn : moneyOut));
-                                  const party = e.partyName || e.narration || "General Account";
+                                  const party = e.partyName || formatPartyLedgerNarration(e) || "General Account";
                                   const vType = (e.voucherType || e.type || "").toUpperCase();
                                   const vId = e.voucherId || e.id;
                                   let targetLink: string | undefined = undefined;

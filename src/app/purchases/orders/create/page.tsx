@@ -7,6 +7,7 @@ import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
 import { DynamicThemedInvoice } from "@/components/invoice/dynamic-themed-invoice";
 import { useAuth } from "@/context/auth-context";
 import { apiClient, extractList } from "@/lib/api-client";
+import { DEFAULT_PAYMENT_MODE } from "@/lib/payment-modes";
 import { SignatureModal } from "@/components/invoice/signature-modal";
 import { Modal } from "@/components/ui/modal";
 import { ConfettiCanvas } from "@/components/invoice/confetti-canvas";
@@ -159,7 +160,7 @@ export default function CreatePurchaseOrderPage() {
   const [ewayBillNo, setEwayBillNo] = useState("");
   const [dispatchDate, setDispatchDate] = useState("");
   const [freightAmount, setFreightAmount] = useState<number | "">("");
-  const [paymentMode, setPaymentMode] = useState("Cash");
+  const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [notes, setNotes] = useState("");
   const [showNotesInput, setShowNotesInput] = useState(false);
   const [terms, setTerms] = useState(

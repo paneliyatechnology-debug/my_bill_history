@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../../../context/auth-context";
 import { apiClient, extractList } from "../../../lib/api-client";
+import { DEFAULT_PAYMENT_MODE, STANDARD_PAYMENT_MODES } from "@/lib/payment-modes";
 import { Modal } from "../../../components/ui/modal";
 import { BillScannerModal } from "../components/bill-scanner-modal";
 import { InvoiceQrCode, InvoiceBarcode } from "../components/invoice-barcode-qr";
@@ -402,7 +403,7 @@ function NewPurchaseInvoiceContent() {
   const [paymentDate, setPaymentDate] = useState(
     new Date().toISOString().split("T")[0]
   );
-  const [paymentMode, setPaymentMode] = useState("CASH");
+  const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [payAccountId, setPayAccountId] = useState("");
   const [payReference, setPayReference] = useState("");
 
@@ -3591,12 +3592,7 @@ function NewPurchaseInvoiceContent() {
                             }
                           }
                         }}
-                        options={[
-                          { value: "CASH", label: "Cash" },
-                          { value: "BANK_TRANSFER", label: "Bank Transfer" },
-                          { value: "CHEQUE", label: "Cheque" },
-                          { value: "UPI", label: "UPI" },
-                        ]}
+                        options={STANDARD_PAYMENT_MODES}
                         triggerClassName="rounded-xl border-slate-200"
                       />
                     </div>

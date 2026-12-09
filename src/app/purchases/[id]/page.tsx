@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../../../context/auth-context";
 import { apiClient, extractList } from "../../../lib/api-client";
+import { DEFAULT_PAYMENT_MODE, getPaymentModeOptions } from "@/lib/payment-modes";
 import { Modal } from "../../../components/ui/modal";
 import { INDIAN_STATES } from "@billing/shared-types";
 import {
@@ -145,7 +146,7 @@ function PurchaseInvoiceDetailContent() {
   };
   const [payAmount, setPayAmount] = useState<number | "">("");
   const [payDate, setPayDate] = useState(new Date().toISOString().split("T")[0]);
-  const [payMode, setPaymentMode] = useState("CASH");
+  const [payMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [payAccountId, setPayAccountId] = useState("");
   const [payAccounts, setPayAccounts] = useState<any[]>([]);
   const [payReference, setPayReference] = useState("");
@@ -654,12 +655,10 @@ function PurchaseInvoiceDetailContent() {
                 <CustomSelect
                   value={payMode}
                   onChange={(val: any) => setPaymentMode(val)}
-                  options={[
-                    { value: "CASH", label: "Cash" },
-                    { value: "BANK_TRANSFER", label: "Bank Transfer" },
-                    { value: "UPI_QR", label: "UPI / QR" },
-                    { value: "CHEQUE", label: "Cheque" },
-                  ]}
+                  options={getPaymentModeOptions({
+                    upiValue: "UPI_QR",
+                    upiLabel: "UPI / QR",
+                  })}
                   triggerClassName="rounded-xl border-slate-300"
                 />
               </div>

@@ -4,6 +4,7 @@ import React from "react";
 import { Check, Clock } from "lucide-react";
 import { formatInr } from "./tokens";
 import { CustomSelect } from "@/components/ui/dropdown-system";
+import { getPaymentModeOptions } from "@/lib/payment-modes";
 
 export interface DocumentPaymentCardProps {
   amountLabel?: string;
@@ -74,13 +75,11 @@ export function DocumentPaymentCard({
           <CustomSelect
             value={paymentMode}
             onChange={(val: any) => onPaymentModeChange(val)}
-            options={[
-              { value: "CASH", label: lang === "gu" ? "રોકડ (Cash)" : "Cash" },
-              { value: "BANK_TRANSFER", label: lang === "gu" ? "બેંક ટ્રાન્સફર (Bank)" : "Bank Transfer" },
-              { value: "UPI_QR", label: lang === "gu" ? "યુપીઆઈ (UPI)" : "UPI" },
-              { value: "CHEQUE", label: lang === "gu" ? "ચેક (Cheque)" : "Cheque" },
-              { value: "UNPAID_CREDIT", label: lang === "gu" ? "શાખ (Credit / Unpaid)" : "Credit (Unpaid)" },
-            ]}
+            options={getPaymentModeOptions({
+              lang,
+              upiValue: "UPI_QR",
+              includeCredit: true,
+            })}
             triggerClassName="rounded-xl border-slate-200 bg-slate-50"
           />
         </div>

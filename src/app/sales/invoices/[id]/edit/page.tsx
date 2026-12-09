@@ -12,6 +12,7 @@ import { CleanNumberInput } from "@/components/ui/clean-number-input";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { computeDueDateFromCreditDays, formatDueDaysBadge } from "@/lib/date-utils";
 import { DocumentAdditionalInfoCard } from "@/components/document-studio/document-lower-sections";
+import { getPaymentModeOptions } from "@/lib/payment-modes";
 
 interface PartyOption {
   id: string;
@@ -632,13 +633,15 @@ export default function EditInvoicePage() {
             <CustomSelect
               value={paymentMode}
               onChange={(val: any) => setPaymentMode(val)}
-              options={[
-                { value: "UNPAID_CREDIT", label: lang === "gu" ? "Unpaid / Credit (બાકી)" : "Unpaid / Credit" },
-                { value: "CASH", label: lang === "gu" ? "Cash (રોકડ)" : "Cash" },
-                { value: "BANK_TRANSFER", label: "Bank Transfer / NEFT" },
-                { value: "UPI", label: "UPI Payment" },
-                { value: "CHEQUE", label: "Cheque" },
-              ]}
+              options={getPaymentModeOptions({
+                lang,
+                upiValue: "UPI",
+                includeCredit: true,
+                bankLabel: "Bank Transfer / NEFT",
+                cashLabel: lang === "gu" ? "Cash (રોકડ)" : "Cash",
+                upiLabel: "UPI Payment",
+                creditLabel: lang === "gu" ? "Unpaid / Credit (બાકી)" : "Unpaid / Credit",
+              })}
               triggerClassName="rounded-lg border-slate-300"
             />
           </div>

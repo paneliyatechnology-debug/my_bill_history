@@ -11,6 +11,7 @@ import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { Check, X, AlertTriangle } from "lucide-react";
 import { formatDate } from "@/lib/date-utils";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
+import { formatPaymentModeWithBank } from "@/lib/payment-modes";
 
 type DateRangePreset =
   | "ALL"
@@ -394,7 +395,7 @@ export default function PaymentInPage() {
       `"${(r.partyName || "").replace(/"/g, '""')}"`,
       r.totalSettled || 0,
       r.amountReceived || 0,
-      `"${r.paymentModeLabel || ""}"`,
+      `"${formatPaymentModeWithBank(r.paymentModeLabel, r) || ""}"`,
       r.isCancelled ? "Reversed" : "Active",
     ]);
     const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...csvRows.map((e) => e.join(","))].join("\\n");
@@ -409,7 +410,8 @@ export default function PaymentInPage() {
   };
 
   // Helper for Payment Mode pill badges
-  const renderModeBadge = (modeLabel?: string) => {
+  const renderModeBadge = (modeLabel?: string, row?: PaymentInRow) => {
+    const displayLabel = formatPaymentModeWithBank(modeLabel, row);
     const ml = (modeLabel || "cash").toLowerCase();
     if (ml.includes("bank") || ml.includes("transfer") || ml.includes("neft") || ml.includes("rtgs")) {
       return (
@@ -417,7 +419,7 @@ export default function PaymentInPage() {
           <svg className="w-3 h-3 text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
           </svg>
-          {modeLabel || "Bank Transfer"}
+          {displayLabel}
         </span>
       );
     }
@@ -778,7 +780,7 @@ export default function PaymentInPage() {
 
                     {/* Payment Mode */}
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {renderModeBadge(row.paymentModeLabel)}
+                      {renderModeBadge(row.paymentModeLabel, row)}
                     </td>
 
                     {/* Status badge */}

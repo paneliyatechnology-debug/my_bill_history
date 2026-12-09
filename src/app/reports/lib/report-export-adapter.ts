@@ -4,6 +4,7 @@ import {
   ExportFormat,
 } from "../../../lib/export/export-types";
 import { executeExport } from "../../../lib/export/export-engine";
+import { formatNarrationWithBank } from "@/lib/payment-modes";
 
 export interface ReportExportParams {
   tab: string;
@@ -51,12 +52,7 @@ export function formatPartyLedgerNarration(t: {
       : `Purchase Invoice No: ${purchaseInvNo}`;
   }
 
-  const bankName = (t.bankName || "").trim();
-  if (bankName && !result.toLowerCase().includes(bankName.toLowerCase())) {
-    result = result ? `${result} (Bank: ${bankName})` : `Bank: ${bankName}`;
-  }
-
-  return result;
+  return formatNarrationWithBank(result, t);
 }
 
 /**

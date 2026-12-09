@@ -10,6 +10,7 @@ import { CustomSelect } from "@/components/ui/dropdown-system";
 import { formatDate } from "@/lib/date-utils";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { ShortcutsModal } from "@/components/invoice/shortcuts-modal";
+import { DEFAULT_PAYMENT_MODE, STANDARD_PAYMENT_MODES } from "@/lib/payment-modes";
 
 interface PartyOption {
   id: string;
@@ -39,12 +40,7 @@ interface PendingPurchaseBill {
   isSelected: boolean;
 }
 
-const PAYMENT_MODES = [
-  { value: "CASH", label: "Cash" },
-  { value: "BANK_TRANSFER", label: "Bank Transfer" },
-  { value: "CHEQUE", label: "Cheque" },
-  { value: "UPI", label: "UPI" },
-];
+const PAYMENT_MODES = STANDARD_PAYMENT_MODES;
 
 function formatInr(val: number | string): string {
   const num = Number(val) || 0;
@@ -148,7 +144,7 @@ function CreatePaymentOutForm() {
 
   const [paymentNumber, setPaymentNumber] = useState("1");
   const [voucherDate, setVoucherDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [paymentMode, setPaymentMode] = useState("CASH");
+  const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [paidFromAccountId, setPaidFromAccountId] = useState("");
   const [amountPaid, setAmountPaid] = useState("");
   const [paymentOutDiscount, setPaymentOutDiscount] = useState("");

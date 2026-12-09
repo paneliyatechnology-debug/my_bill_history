@@ -8,6 +8,7 @@ import { apiClient, extractList } from "../../../../lib/api-client";
 import { ArrowLeft, Plus, Trash2, Save, Check, AlertCircle } from "lucide-react";
 import { CustomCombobox } from "@/components/ui/dropdown-system";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
+import { DEFAULT_PAYMENT_MODE, getPaymentModeOptions } from "@/lib/payment-modes";
 
 interface PartyOption {
   id: string;
@@ -72,7 +73,7 @@ export default function EditPurchaseInvoicePage() {
   const [vehicleNo, setVehicleNo] = useState("");
   const [transportMode, setTransportMode] = useState("");
   const [newPaymentAmount, setNewPaymentAmount] = useState<number | "">("");
-  const [newPaymentMode, setNewPaymentMode] = useState("CASH");
+  const [newPaymentMode, setNewPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
 
   const [rows, setRows] = useState<PurchaseItemRow[]>([]);
 
@@ -705,11 +706,11 @@ export default function EditPurchaseInvoicePage() {
                     onChange={(e) => setNewPaymentMode(e.target.value)}
                     className="w-full h-9 px-2.5 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-900 focus:border-[#1677E8] focus:outline-none"
                   >
-                    <option value="CASH">Cash</option>
-                    <option value="UPI_QR">UPI</option>
-                    <option value="BANK_TRANSFER">Bank Transfer</option>
-                    <option value="CHEQUE">Cheque</option>
-                    <option value="CARD">Card</option>
+                    {getPaymentModeOptions({ upiValue: "UPI_QR", includeCard: true }).map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
                   </select>
                 </div>
               </div>

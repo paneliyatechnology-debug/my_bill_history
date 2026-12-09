@@ -7,6 +7,7 @@ import { useAuth } from "../../../../context/auth-context";
 import { apiClient, extractList } from "../../../../lib/api-client";
 import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
 import { isEditableEventTarget } from "@/lib/keyboard-utils";
+import { DEFAULT_PAYMENT_MODE } from "@/lib/payment-modes";
 import { DynamicThemedInvoice } from "@/components/invoice/dynamic-themed-invoice";
 import { InvoiceLivePreviewModal } from "@/components/invoice/invoice-live-preview-modal";
 import { ConfettiCanvas } from "@/components/invoice/confetti-canvas";
@@ -255,7 +256,7 @@ export default function NewInvoicePage() {
   const [autoRoundOff, setAutoRoundOff] = useState(true);
 
   // Payments
-  const [paymentMode, setPaymentMode] = useState("CASH");
+  const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [amountReceived, setAmountReceived] = useState<number | "">("");
   const [isFullyPaid, setIsFullyPaid] = useState(false);
   const [paymentReferenceNo, setPaymentReferenceNo] = useState("");
@@ -267,8 +268,8 @@ export default function NewInvoicePage() {
   // Split Payment Modal State
   const [isSplitPaymentOpen, setIsSplitPaymentOpen] = useState(false);
   const [splitRows, setSplitRows] = useState<SplitPaymentRow[]>([
-    { mode: "CASH", amount: 0 },
     { mode: "BANK_TRANSFER", amount: 0 },
+    { mode: "CASH", amount: 0 },
     { mode: "UPI_QR", amount: 0 },
   ]);
 

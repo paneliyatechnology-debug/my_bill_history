@@ -11,6 +11,7 @@ import { QuickSettingsModal, DEFAULT_QUICK_SETTINGS, QuickSettingsConfig } from 
 import { ShortcutsModal } from "@/components/invoice/shortcuts-modal";
 import { SignatureModal } from "@/components/invoice/signature-modal";
 import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
+import { DEFAULT_PAYMENT_MODE } from "@/lib/payment-modes";
 import { DynamicThemedInvoice } from "@/components/invoice/dynamic-themed-invoice";
 import { InvoiceLivePreviewModal } from "@/components/invoice/invoice-live-preview-modal";
 import {
@@ -126,7 +127,7 @@ export default function CreateProformaInvoicePage() {
   const [vehicleNo, setVehicleNo] = useState("");
   const [ewayBillNo, setEwayBillNo] = useState("");
   const [dispatchDate, setDispatchDate] = useState("");
-  const [paymentMode, setPaymentMode] = useState("Bank Transfer");
+  const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [notes, setNotes] = useState("");
   const [terms, setTerms] = useState(
     `1. Goods once sold will not be taken back or exchanged\n2. All disputes are subject to ${currentCompany?.city || "AHMEDABAD"} jurisdiction only`

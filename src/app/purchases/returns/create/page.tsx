@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
+import { DEFAULT_PAYMENT_MODE } from "@/lib/payment-modes";
 import { DynamicThemedInvoice } from "@/components/invoice/dynamic-themed-invoice";
 import { useAuth } from "../../../../context/auth-context";
 import {
@@ -260,7 +261,7 @@ export default function CreatePurchaseReturnPage() {
 
   // Payment
   const [amountReceived, setAmountReceived] = useState<number | "">("");
-  const [paymentMode, setPaymentMode] = useState<string>("Cash");
+  const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [isFullyPaid, setIsFullyPaid] = useState(false);
 
   // Status & Modals

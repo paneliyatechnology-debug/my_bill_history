@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../../../context/auth-context";
 import { apiClient, extractList } from "../../../lib/api-client";
 import { sendAppEmail, mailResultMessage } from "../../../lib/send-app-email";
+import { DEFAULT_PAYMENT_MODE, getPaymentModeOptions } from "@/lib/payment-modes";
 import {
   QuickSettingsModal,
   DEFAULT_QUICK_SETTINGS,
@@ -198,7 +199,7 @@ export default function SalesInvoicesDashboardPage() {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentInvoice, setPaymentInvoice] = useState<SalesInvoice | null>(null);
   const [paymentAmount, setPaymentAmount] = useState<number | "">("");
-  const [paymentMode, setPaymentMode] = useState("CASH");
+  const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [paymentNotes, setPaymentNotes] = useState("");
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
@@ -1619,12 +1620,11 @@ export default function SalesInvoicesDashboardPage() {
                   <CustomSelect
                     value={paymentMode}
                     onChange={(val: any) => setPaymentMode(val)}
-                    options={[
-                      { value: "CASH", label: "Cash" },
-                      { value: "BANK_TRANSFER", label: "Bank Transfer / NEFT" },
-                      { value: "UPI_QR", label: "UPI / QR" },
-                      { value: "CHEQUE", label: "Cheque" },
-                    ]}
+                    options={getPaymentModeOptions({
+                      upiValue: "UPI_QR",
+                      bankLabel: "Bank Transfer / NEFT",
+                      upiLabel: "UPI / QR",
+                    })}
                     triggerClassName="rounded-xl h-10 border-slate-200 bg-slate-50"
                   />
                 </div>

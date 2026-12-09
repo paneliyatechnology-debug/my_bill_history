@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "../../../context/auth-context";
 import { apiClient, extractList } from "../../../lib/api-client";
 import { getPartyItemPrice } from "../../../lib/party-item-pricing";
+import { getPaymentModeOptions } from "@/lib/payment-modes";
 import QRCode from "qrcode";
 import {
   executeThermalPrint,
@@ -90,7 +91,7 @@ interface BillingScreen {
   discountPercent: number;
   discountAmount: number;
   additionalCharges: AdditionalCharge[];
-  paymentMode: "CASH" | "UPI" | "CHEQUE" | "CARD" | "SPLIT";
+  paymentMode: "BANK_TRANSFER" | "CASH" | "UPI" | "CHEQUE" | "CARD" | "SPLIT";
   receivedAmount: number | "";
   splitCash: number | "";
   splitOnline: number | "";
@@ -2190,13 +2191,12 @@ export default function PosTerminalPage() {
                         paymentMode: val as any,
                       }))
                     }
-                    options={[
-                      { value: "CASH", label: "Cash" },
-                      { value: "UPI", label: "Online / UPI" },
-                      { value: "CHEQUE", label: "Cheque" },
-                      { value: "CARD", label: "Card" },
-                      { value: "SPLIT", label: "Split" },
-                    ]}
+                    options={getPaymentModeOptions({
+                      upiValue: "UPI",
+                      upiLabel: "Online / UPI",
+                      includeCard: true,
+                      includeSplit: true,
+                    })}
                     triggerClassName="rounded-md border-[#E5E7EB] bg-white font-medium text-[#374151]"
                   />
                 </div>

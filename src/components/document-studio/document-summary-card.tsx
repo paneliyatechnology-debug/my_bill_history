@@ -4,6 +4,7 @@ import React from "react";
 import { Check, AlertCircle } from "lucide-react";
 import { DocumentSummaryCardProps, DocumentPaymentCardProps } from "./types";
 import { CustomSelect } from "@/components/ui/dropdown-system";
+import { getPaymentModeOptions } from "@/lib/payment-modes";
 
 export function DocumentSummaryCard({
   title = "Document Summary",
@@ -234,13 +235,12 @@ export function DocumentPaymentCard({
             size="sm"
             value={paymentMode}
             onChange={(val: any) => onPaymentModeChange(val)}
-            options={[
-              { value: "CASH", label: "Cash" },
-              { value: "UPI_QR", label: "UPI" },
-              { value: "BANK_TRANSFER", label: "Bank Transfer / NEFT" },
-              { value: "CHEQUE", label: "Cheque" },
-              { value: "UNPAID_CREDIT", label: "Credit / Due" },
-            ]}
+            options={getPaymentModeOptions({
+              upiValue: "UPI_QR",
+              bankLabel: "Bank Transfer / NEFT",
+              includeCredit: true,
+              creditLabel: "Credit / Due",
+            })}
             triggerClassName="rounded-xl border-slate-200 bg-white"
           />
         </div>

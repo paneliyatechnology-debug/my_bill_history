@@ -9,6 +9,7 @@ import { AlertTriangle, X, Phone, Check, Calendar, Trash2 } from "lucide-react";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { CleanNumberInput } from "@/components/ui/clean-number-input";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
+import { DEFAULT_EXPENSE_PAYMENT_MODE, EXPENSE_PAYMENT_MODES } from "@/lib/payment-modes";
 
 // Standard categories matching MyBillBook
 const DEFAULT_EXPENSE_CATEGORIES = [
@@ -85,7 +86,7 @@ function CreateExpenseForm() {
   const [expenseNumber, setExpenseNumber] = useState("1");
   const [originalInvoiceNumber, setOriginalInvoiceNumber] = useState("");
   const [voucherDate, setVoucherDate] = useState(new Date().toISOString().split("T")[0]);
-  const [paymentMode, setPaymentMode] = useState("Cash");
+  const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_EXPENSE_PAYMENT_MODE);
   const [paidFromAccountId, setPaidFromAccountId] = useState("");
   const [note, setNote] = useState("");
   const [additionalCharges, setAdditionalCharges] = useState(0);
@@ -1041,13 +1042,7 @@ function CreateExpenseForm() {
                 <CustomSelect
                   value={paymentMode}
                   onChange={(val: any) => setPaymentMode(val)}
-                  options={[
-                    { value: "Cash", label: "Cash" },
-                    { value: "Bank Transfer", label: "Bank Transfer" },
-                    { value: "UPI", label: "UPI" },
-                    { value: "Cheque", label: "Cheque" },
-                    { value: "Credit", label: "Credit (Unpaid)" },
-                  ]}
+                  options={EXPENSE_PAYMENT_MODES}
                   triggerClassName="rounded-lg h-10 border-slate-200"
                 />
               </div>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "../../../../context/auth-context";
 import { apiClient } from "../../../../lib/api-client";
 import { mailResultMessage, sendAppEmail } from "../../../../lib/send-app-email";
+import { DEFAULT_PAYMENT_MODE, getPaymentModeOptions } from "@/lib/payment-modes";
 import { Modal } from "../../../../components/ui/modal";
 import { StatusBadge } from "../../../../components/ui/badge";
 import {
@@ -241,7 +242,7 @@ export default function InvoiceDetailPage() {
   // Modals
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState<number | "">("");
-  const [paymentMode, setPaymentMode] = useState("CASH");
+  const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [paymentRef, setPaymentRef] = useState("");
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
@@ -1670,12 +1671,15 @@ export default function InvoiceDetailPage() {
             <CustomSelect
               value={paymentMode}
               onChange={(val: any) => setPaymentMode(val)}
-              options={[
-                { value: "CASH", label: lang === "gu" ? "રોકડ (CASH)" : "CASH" },
-                { value: "BANK_TRANSFER", label: lang === "gu" ? "બેંક ખાતું (BANK TRANSFER)" : "BANK TRANSFER" },
-                { value: "UPI_QR", label: lang === "gu" ? "UPI (ગૂગલ પે / ફોનપે)" : "UPI (Google Pay / PhonePe)" },
-                { value: "CHEQUE", label: lang === "gu" ? "ચેક (CHEQUE)" : "CHEQUE" },
-              ]}
+              options={getPaymentModeOptions({
+                lang,
+                upiValue: "UPI_QR",
+                uppercaseLabels: true,
+                bankLabel: lang === "gu" ? "બેંક ખાતું (BANK TRANSFER)" : "BANK TRANSFER",
+                cashLabel: lang === "gu" ? "રોકડ (CASH)" : "CASH",
+                upiLabel: lang === "gu" ? "UPI (ગૂગલ પે / ફોનપે)" : "UPI (Google Pay / PhonePe)",
+                chequeLabel: lang === "gu" ? "ચેક (CHEQUE)" : "CHEQUE",
+              })}
               triggerClassName="rounded-lg border-slate-300 bg-slate-50"
             />
           </div>
