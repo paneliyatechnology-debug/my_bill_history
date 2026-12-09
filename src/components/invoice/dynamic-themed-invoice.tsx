@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import JsBarcode from "jsbarcode";
 import QRCode from "qrcode";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, extractList } from "@/lib/api-client";
 import { InvoiceStudioState } from "@/components/invoice/invoice-settings-studio";
 import {
   FestiveBackgroundSvg,
@@ -435,14 +435,96 @@ export function DynamicThemedInvoice({
   const activeColor = settings.accentColor || "#111111";
   const skin = resolvedDef.isFestive ? getDynamicFestiveSkin(resolvedDef.baseTheme, resolvedDef) : null;
 
+  const [fallbackBankLedger, setFallbackBankLedger] = useState<any>(null);
+
+  const invBank = (invoice as any)?.bankAccount;
+  const compBankName = company?.bankName || "";
+  const compBankAcc = (company as any)?.bankAccountNo || company?.accountNumber || "";
+  const compBankIfsc = (company as any)?.bankIfsc || company?.ifscCode || "";
+
+  useEffect(() => {
+    const hasExplicitBank =
+      Boolean(invBank?.bankName || invBank?.name || invBank?.bankAccountNo || invBank?.accountNumber) ||
+      Boolean(compBankName && compBankAcc);
+    if (hasExplicitBank || settings.selectedBankAccount === "none") return;
+
+    let cancelled = false;
+    apiClient
+      .get<any>("/accounting/ledgers", { nature: "ASSET", limit: 50 })
+      .then((res) => {
+        if (cancelled) return;
+        const list = extractList<any>(res).filter((l: any) => l.isActive !== false);
+        const bankLedgers = list.filter(
+          (l: any) =>
+            l.isBankLedger ||
+            l.group?.name?.toLowerCase().includes("bank") ||
+            (/bank/i.test(l.name || "") && !l.isCashLedger)
+        );
+        if (bankLedgers.length === 0) return;
+        const matched =
+          settings.selectedBankAccount && settings.selectedBankAccount !== "primary"
+            ? bankLedgers.find((l: any) => l.id === settings.selectedBankAccount) || bankLedgers[0]
+            : bankLedgers[0];
+        setFallbackBankLedger(matched || null);
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    invBank?.bankName,
+    invBank?.name,
+    invBank?.bankAccountNo,
+    invBank?.accountNumber,
+    compBankName,
+    compBankAcc,
+    settings.selectedBankAccount,
+    company?.id,
+  ]);
+
   const bankAccountVal =
-    (company as any)?.bankAccountNo || company?.accountNumber || "";
+    invBank?.bankAccountNo ||
+    invBank?.accountNumber ||
+    compBankAcc ||
+    fallbackBankLedger?.bankAccountNo ||
+    fallbackBankLedger?.accountNumber ||
+    "";
   const bankHolderName =
-    company?.accountHolderName || company?.tradeName || company?.legalName || companyName;
-  const bankIfsc = (company as any)?.bankIfsc || company?.ifscCode || "";
-  const bankName = company?.bankName || "";
-  const bankBranch = (company as any)?.bankBranch || company?.branchName || "";
-  const upiVpa = company?.upiVpa || (company as any)?.upiId || "";
+    invBank?.accountHolderName ||
+    company?.accountHolderName ||
+    fallbackBankLedger?.accountHolderName ||
+    company?.tradeName ||
+    company?.legalName ||
+    companyName;
+  const bankIfsc =
+    invBank?.bankIfsc ||
+    invBank?.ifscCode ||
+    compBankIfsc ||
+    fallbackBankLedger?.bankIfsc ||
+    fallbackBankLedger?.ifscCode ||
+    "";
+  const bankName =
+    invBank?.bankName ||
+    invBank?.name ||
+    compBankName ||
+    fallbackBankLedger?.bankName ||
+    fallbackBankLedger?.name ||
+    "";
+  const bankBranch =
+    invBank?.bankBranch ||
+    invBank?.branchName ||
+    (company as any)?.bankBranch ||
+    company?.branchName ||
+    fallbackBankLedger?.bankBranch ||
+    fallbackBankLedger?.branchName ||
+    "";
+  const upiVpa =
+    invBank?.upiVpa ||
+    company?.upiVpa ||
+    (company as any)?.upiId ||
+    fallbackBankLedger?.upiVpa ||
+    "";
 
   // Generate Barcode
   useEffect(() => {
