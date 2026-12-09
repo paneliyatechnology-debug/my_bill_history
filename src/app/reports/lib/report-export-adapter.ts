@@ -33,6 +33,8 @@ export function formatPartyLedgerNarration(t: {
   refNo?: string | null;
   vendorInvoiceNumber?: string | null;
   bankName?: string | null;
+  debit?: number | string | null;
+  credit?: number | string | null;
 }): string {
   let result = (t.narration || "").trim();
   const vType = (t.voucherType || t.type || "").toUpperCase();
@@ -52,7 +54,7 @@ export function formatPartyLedgerNarration(t: {
       : `Purchase Invoice No: ${purchaseInvNo}`;
   }
 
-  return formatNarrationWithBank(result, t);
+  return formatNarrationWithBank(result, t, "AUTO_PARTY");
 }
 
 /**

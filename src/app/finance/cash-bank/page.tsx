@@ -12,6 +12,7 @@ import { Banknote, Check, ShieldAlert } from "lucide-react";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { formatDate } from "@/lib/date-utils";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
+import { formatNarrationWithBank, resolveBankName } from "@/lib/payment-modes";
 
 interface LedgerGroup {
   id: string;
@@ -808,28 +809,14 @@ export default function CashAndBankPage() {
             (v.journalEntries || []).find(
               (j: any) => j.accountId !== accId && j.account?.name
             );
-          const bankEntry = (v.journalEntries || []).find(
-            (j: any) => j.account?.isBankLedger
-          );
           const bankName =
-            bankEntry?.account?.name ||
-            (isSelectedAccountBank ? selectedAccount?.name : undefined);
-          let descriptionText =
-            v.narration || matchingLine.lineNarration || "";
-          if (
-            bankName &&
-            !descriptionText.toLowerCase().includes(bankName.toLowerCase())
-          ) {
-            const bankLabel =
-              credit > 0
-                ? `Debited from ${bankName}`
-                : debit > 0
-                ? `Credited to ${bankName}`
-                : `Bank: ${bankName}`;
-            descriptionText = descriptionText
-              ? `${descriptionText} (${bankLabel})`
-              : bankLabel;
-          }
+            resolveBankName(v) ||
+            (isSelectedAccountBank ? selectedAccount?.name : "");
+          const descriptionText = formatNarrationWithBank(
+            v.narration || matchingLine.lineNarration || "",
+            { ...v, bankName, credit, debit },
+            "AUTO_BANK"
+          );
           const rawMode = String(v.paymentMode || "").trim();
           const formattedMode = rawMode
             ? rawMode

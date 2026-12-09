@@ -130,6 +130,23 @@ function cleanBankCandidate(val: unknown): string {
   return trimmed;
 }
 
+export type BankActionDirection =
+  | "DEBITED"
+  | "CREDITED"
+  | "AUTO_PARTY"
+  | "AUTO_BANK";
+
+function resolveBankJournalEntry(record: any): any | undefined {
+  if (!Array.isArray(record?.journalEntries)) return undefined;
+  return record.journalEntries.find(
+    (je: any) =>
+      je?.account &&
+      (je.account.isBankLedger ||
+        je.account.group?.name?.toLowerCase().includes("bank") ||
+        (/bank/i.test(je.account.name || "") && !je.account.isCashLedger))
+  );
+}
+
 /**
  * Resolves the bank account / ledger name from any transaction, voucher,
  * payment, or report record.
@@ -168,19 +185,75 @@ export function resolveBankName(record: any): string {
     if (cleaned) return cleaned;
   }
 
-  if (Array.isArray(record.journalEntries)) {
-    const bankEntry = record.journalEntries.find(
-      (je: any) =>
-        je?.account &&
-        (je.account.isBankLedger ||
-          je.account.group?.name?.toLowerCase().includes("bank") ||
-          (/bank/i.test(je.account.name || "") && !je.account.isCashLedger))
-    );
-    const cleaned = cleanBankCandidate(bankEntry?.account?.name);
-    if (cleaned) return cleaned;
-  }
+  const bankEntry = resolveBankJournalEntry(record);
+  const cleaned = cleanBankCandidate(bankEntry?.account?.name);
+  if (cleaned) return cleaned;
 
   return "";
+}
+
+/**
+ * Resolves whether money was debited from or credited to the bank account.
+ */
+export function resolveBankDirection(
+  record: any,
+  direction: BankActionDirection = "AUTO_PARTY"
+): "DEBITED" | "CREDITED" | null {
+  if (direction === "DEBITED" || direction === "CREDITED") return direction;
+
+  const bankEntry = resolveBankJournalEntry(record);
+  if (bankEntry) {
+    const bCr = Number(bankEntry.creditAmount || bankEntry.credit || 0);
+    const bDr = Number(bankEntry.debitAmount || bankEntry.debit || 0);
+    if (bCr > 0) return "DEBITED";
+    if (bDr > 0) return "CREDITED";
+  }
+
+  if (direction === "AUTO_BANK") {
+    const paid = Number(record?.credit || record?.paid || 0);
+    const received = Number(record?.debit || record?.received || 0);
+    if (paid > 0) return "DEBITED";
+    if (received > 0) return "CREDITED";
+  }
+
+  if (direction === "AUTO_PARTY") {
+    const dr = Number(record?.debit || 0);
+    const cr = Number(record?.credit || 0);
+    if (dr > 0) return "DEBITED";
+    if (cr > 0) return "CREDITED";
+  }
+
+  const vType = String(record?.voucherType || record?.type || "").toUpperCase();
+  if (
+    vType.includes("PAYMENT") ||
+    vType.includes("EXPENSE") ||
+    vType.includes("PURCHASE")
+  ) {
+    return "DEBITED";
+  }
+  if (
+    vType.includes("RECEIPT") ||
+    vType.includes("PAYMENT_IN") ||
+    vType.includes("SALES")
+  ) {
+    return "CREDITED";
+  }
+
+  return null;
+}
+
+/**
+ * Formats a bank action label like "Debited from ICICI Bank" or "Credited to ICICI Bank".
+ */
+export function formatBankActionLabel(
+  bankName: string,
+  record: any,
+  direction: BankActionDirection = "AUTO_PARTY"
+): string {
+  const dir = resolveBankDirection(record, direction);
+  if (dir === "DEBITED") return `Debited from ${bankName}`;
+  if (dir === "CREDITED") return `Credited to ${bankName}`;
+  return `Bank: ${bankName}`;
 }
 
 /**
@@ -205,17 +278,27 @@ export function isBankPaymentMode(mode?: string | null): boolean {
 }
 
 /**
- * Appends "(Bank: <Bank Name>)" to a narration if a bank is involved and
- * not already mentioned.
+ * Appends "(Debited from <Bank Name>)" or "(Credited to <Bank Name>)" to a
+ * narration when a bank is involved.
  */
 export function formatNarrationWithBank(
   narration: string | null | undefined,
-  record: any
+  record: any,
+  direction: BankActionDirection = "AUTO_PARTY"
 ): string {
   const base = (narration || "").trim();
   const bankName = resolveBankName(record);
-  if (bankName && !base.toLowerCase().includes(bankName.toLowerCase())) {
-    return base ? `${base} (Bank: ${bankName})` : `Bank: ${bankName}`;
+  if (!bankName) return base;
+
+  const bankLabel = formatBankActionLabel(bankName, record, direction);
+  const escaped = bankName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const genericBankTag = new RegExp(`\\(\\s*Bank:\\s*${escaped}\\s*\\)`, "i");
+  if (genericBankTag.test(base)) {
+    return base.replace(genericBankTag, `(${bankLabel})`);
+  }
+
+  if (!base.toLowerCase().includes(bankName.toLowerCase())) {
+    return base ? `${base} (${bankLabel})` : bankLabel;
   }
   return base;
 }

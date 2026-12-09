@@ -670,14 +670,23 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
     }
   };
 
+  const getItemStockValue = useCallback((it: Item): number => {
+    if (it.type !== "PRODUCT") return 0;
+    const qty = Number(it.currentStock || 0);
+    const rate = Number(
+      it.purchaseRate ??
+        (it as any).purchasePrice ??
+        (it as any).costPrice ??
+        (it as any).lastPurchasePrice ??
+        it.retailPrice ??
+        0
+    );
+    return qty * rate;
+  }, []);
+
   const totalStockValue = useMemo(() => {
-    return items.reduce((acc, it) => {
-      if (it.type !== "PRODUCT") return acc;
-      const qty = Number(it.currentStock || 0);
-      const rate = Number(it.purchaseRate || it.retailPrice || 0);
-      return acc + (qty * rate);
-    }, 0);
-  }, [items]);
+    return items.reduce((acc, it) => acc + getItemStockValue(it), 0);
+  }, [items, getItemStockValue]);
 
   const lowStockCount = useMemo(() => {
     return items.filter(
@@ -806,6 +815,17 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         },
       },
       {
+        id: "hsnCode",
+        header: lang === "gu" ? "HSN કોડ" : "HSN Code",
+        accessorKey: "hsnCode",
+        sortable: true,
+        className: "typo-invoice-no text-slate-600 whitespace-nowrap",
+        cell: (it) => {
+          if (!it.hsnCode) return <span className="text-slate-400">-</span>;
+          return <span className="typo-invoice-no text-slate-700 whitespace-nowrap">{it.hsnCode}</span>;
+        },
+      },
+      {
         id: "stock",
         header: lang === "gu" ? "સ્ટોક જથ્થો" : "Stock QTY",
         sortable: true,
@@ -844,8 +864,23 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
           const price = Number(it.purchaseRate ?? (it as any).purchasePrice ?? (it as any).costPrice ?? (it as any).lastPurchasePrice ?? 0);
           if (!price) return <span className="text-slate-400">-</span>;
           return (
-            <span className="typo-table-amount text-slate-800">
+            <span className="typo-table-amount text-slate-800 whitespace-nowrap">
               ₹ {price.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+            </span>
+          );
+        },
+      },
+      {
+        id: "stockValue",
+        header: lang === "gu" ? "સ્ટોક કિંમત" : "Stock Value",
+        sortable: true,
+        accessorFn: (it) => (it.type === "PRODUCT" ? getItemStockValue(it) : -1),
+        cell: (it) => {
+          if (it.type !== "PRODUCT") return <span className="text-slate-400">-</span>;
+          const val = getItemStockValue(it);
+          return (
+            <span className="typo-table-amount font-semibold text-slate-900 whitespace-nowrap">
+              ₹ {val.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
             </span>
           );
         },

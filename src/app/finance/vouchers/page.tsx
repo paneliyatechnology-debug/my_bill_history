@@ -11,6 +11,7 @@ import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { Check, X, Wallet, ArrowUpRight, ArrowLeftRight, FileText, Banknote, Landmark, ArrowDownLeft } from "lucide-react";
 import { formatDate } from "@/lib/date-utils";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
+import { formatNarrationWithBank } from "@/lib/payment-modes";
 
 interface JournalLine {
   id: string;
@@ -442,11 +443,14 @@ export default function FinanceVouchersPage() {
     {
       header: lang === "gu" ? "વિગત / લખાણ" : "Narration",
       accessorKey: "narration",
-      cell: (v) => (
-        <span className="text-slate-600 text-xs max-w-xs truncate block" title={v.narration || ""}>
-          {v.narration || "—"}
-        </span>
-      ),
+      cell: (v) => {
+        const displayNarration = formatNarrationWithBank(v.narration, v);
+        return (
+          <span className="text-slate-600 text-xs max-w-xs truncate block" title={displayNarration || ""}>
+            {displayNarration || "—"}
+          </span>
+        );
+      },
     },
     {
       header: lang === "gu" ? "રકમ (₹)" : "Amount (₹)",
@@ -745,7 +749,7 @@ export default function FinanceVouchersPage() {
             {selectedVoucher.narration && (
               <p className="text-xs text-slate-700 bg-slate-50/60 p-2.5 rounded-lg border border-slate-100">
                 <span className="font-bold text-slate-500 uppercase text-[10px] block mb-0.5">Narration:</span>
-                {selectedVoucher.narration}
+                {formatNarrationWithBank(selectedVoucher.narration, selectedVoucher)}
               </p>
             )}
 
