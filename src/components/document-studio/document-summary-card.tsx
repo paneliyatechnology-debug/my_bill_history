@@ -146,6 +146,9 @@ export function DocumentPaymentCard({
   onChequeDateChange,
   bankName = "",
   onBankNameChange,
+  bankAccounts = [],
+  selectedBankAccountId = "",
+  onSelectedBankAccountIdChange,
   upiId = "",
   onUpiIdChange,
   balanceDue,
@@ -245,6 +248,33 @@ export function DocumentPaymentCard({
           />
         </div>
 
+        {/* Dynamic Bank Account Selector for Bank / UPI / Cheque */}
+        {(isBank || isUpi || isCheque) &&
+          bankAccounts.length > 0 &&
+          onSelectedBankAccountIdChange && (
+            <div className="space-y-1.5">
+              <label className="typo-label text-slate-700 block">
+                {isPurchase
+                  ? lang === "gu"
+                    ? "ચૂકવણી બેંક ખાતું"
+                    : "Pay From Bank Account"
+                  : lang === "gu"
+                    ? "જમા બેંક ખાતું (Receive In Bank)"
+                    : "Receive In Bank Account"}
+              </label>
+              <CustomSelect
+                size="sm"
+                value={selectedBankAccountId || bankAccounts[0]?.id || ""}
+                onChange={(val: any) => onSelectedBankAccountIdChange(val)}
+                options={bankAccounts.map((acc) => ({
+                  value: acc.id,
+                  label: acc.name,
+                }))}
+                triggerClassName="rounded-xl border-slate-200 bg-white"
+              />
+            </div>
+          )}
+
         {/* Dynamic Payment Mode Details */}
         {isCheque && onChequeNumberChange && (
           <div className="p-3 bg-slate-50/80 border border-slate-200/80 rounded-xl space-y-2.5">
@@ -271,7 +301,7 @@ export function DocumentPaymentCard({
                 </div>
               )}
             </div>
-            {onBankNameChange && (
+            {onBankNameChange && bankAccounts.length === 0 && (
               <div>
                 <label className="typo-label text-slate-600 block mb-1">Bank Name</label>
                 <input
@@ -325,7 +355,7 @@ export function DocumentPaymentCard({
                 className="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#1677E8]"
               />
             </div>
-            {onBankNameChange && (
+            {onBankNameChange && bankAccounts.length === 0 && (
               <div>
                 <label className="typo-label text-slate-600 block mb-1">Bank Name / Account (Optional)</label>
                 <input

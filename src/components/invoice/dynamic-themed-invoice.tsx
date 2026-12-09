@@ -13,6 +13,7 @@ import {
 import { resolveThemeDefinition } from "@/lib/invoice-theme-keys";
 import { AlertTriangle } from "lucide-react";
 import { INDIAN_STATES, getStateDisplayName, resolvePartyStateCode, formatDate } from "@/shared-types";
+import { resolveInvoiceCopyLabel } from "@/lib/invoice-copy-types";
 
 export interface DynamicInvoiceParty {
   id?: string;
@@ -90,6 +91,7 @@ export interface DynamicInvoiceData {
   } | null;
   isEinvoiceDraft?: boolean;
   bankAccount?: any;
+  copyType?: string;
 }
 
 export interface DynamicCompanyData {
@@ -364,7 +366,7 @@ export function DynamicThemedInvoice({
                         ? "(SALES ORDER VOUCHER)"
                         : docCategory === "DELIVERY_CHALLAN"
                           ? "(DELIVERY CHALLAN - TRANSPORT COPY)"
-                        : "ORIGINAL FOR RECIPIENT";
+                        : resolveInvoiceCopyLabel(invoice.copyType);
 
   const docNumberLabel =
     docCategory === "PURCHASE_ORDER"
@@ -785,6 +787,32 @@ export function DynamicThemedInvoice({
                   {invoice.paymentMode && (
                     <div className="mt-2 text-[10px] text-slate-700">
                       Payment Mode: <strong className="text-slate-900">{invoice.paymentMode}</strong>
+                    </div>
+                  )}
+                  {(invoice.eWayBillRecord?.vehicleNo ||
+                    invoice.shippingAddress?.vehicleNo ||
+                    (invoice as any).vehicleNumber) && (
+                    <div className="mt-1 text-[10px] text-slate-700">
+                      Vehicle No:{" "}
+                      <strong className="font-mono text-slate-900">
+                        {invoice.eWayBillRecord?.vehicleNo ||
+                          invoice.shippingAddress?.vehicleNo ||
+                          (invoice as any).vehicleNumber}
+                      </strong>
+                    </div>
+                  )}
+                  {(invoice.eWayBillRecord?.ewayBillNo ||
+                    invoice.eWayBillRecord?.ewbNumber ||
+                    invoice.shippingAddress?.ewayBillNo ||
+                    (invoice as any).ewayBillNumber) && (
+                    <div className="mt-1 text-[10px] text-slate-700">
+                      E-Way Bill No:{" "}
+                      <strong className="font-mono text-slate-900">
+                        {invoice.eWayBillRecord?.ewayBillNo ||
+                          invoice.eWayBillRecord?.ewbNumber ||
+                          invoice.shippingAddress?.ewayBillNo ||
+                          (invoice as any).ewayBillNumber}
+                      </strong>
                     </div>
                   )}
                 </div>
@@ -1470,14 +1498,30 @@ export function DynamicThemedInvoice({
                 <div className="text-slate-800 mt-1 leading-snug font-medium">
                   {settings.showShippingAddress ? shippingAddress : isPurchase ? companyAddress : partyAddress}
                 </div>
-                {invoice.eWayBillRecord?.vehicleNo && (
+                {(invoice.eWayBillRecord?.vehicleNo ||
+                  invoice.shippingAddress?.vehicleNo ||
+                  (invoice as any).vehicleNumber) && (
                   <div className="mt-1 text-[10px] text-slate-700">
-                    Vehicle No: <strong>{invoice.eWayBillRecord.vehicleNo}</strong>
+                    Vehicle No:{" "}
+                    <strong className="font-mono">
+                      {invoice.eWayBillRecord?.vehicleNo ||
+                        invoice.shippingAddress?.vehicleNo ||
+                        (invoice as any).vehicleNumber}
+                    </strong>
                   </div>
                 )}
-                {invoice.eWayBillRecord?.ewayBillNo && (
+                {(invoice.eWayBillRecord?.ewayBillNo ||
+                  invoice.eWayBillRecord?.ewbNumber ||
+                  invoice.shippingAddress?.ewayBillNo ||
+                  (invoice as any).ewayBillNumber) && (
                   <div className="text-[10px] text-slate-700">
-                    E-Way Bill: <strong>{invoice.eWayBillRecord.ewayBillNo}</strong>
+                    E-Way Bill No:{" "}
+                    <strong className="font-mono">
+                      {invoice.eWayBillRecord?.ewayBillNo ||
+                        invoice.eWayBillRecord?.ewbNumber ||
+                        invoice.shippingAddress?.ewayBillNo ||
+                        (invoice as any).ewayBillNumber}
+                    </strong>
                   </div>
                 )}
               </div>
@@ -1733,6 +1777,20 @@ export function DynamicThemedInvoice({
             )}
             {invoice.eWayBillRecord?.originalInvoiceNumber && (
               <div className="text-[10px] text-slate-500">Orig Ref: <strong>{invoice.eWayBillRecord.originalInvoiceNumber}</strong></div>
+            )}
+            {(invoice.eWayBillRecord?.ewayBillNo ||
+              invoice.eWayBillRecord?.ewbNumber ||
+              invoice.shippingAddress?.ewayBillNo ||
+              (invoice as any).ewayBillNumber) && (
+              <div className="text-[10px] text-slate-600">
+                E-Way Bill:{" "}
+                <strong className="font-mono">
+                  {invoice.eWayBillRecord?.ewayBillNo ||
+                    invoice.eWayBillRecord?.ewbNumber ||
+                    invoice.shippingAddress?.ewayBillNo ||
+                    (invoice as any).ewayBillNumber}
+                </strong>
+              </div>
             )}
           </div>
         </div>

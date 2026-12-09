@@ -28,6 +28,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { CustomCombobox } from "@/components/ui/dropdown-system";
+import { CustomDatePicker } from "@/components/ui/custom-datepicker";
+import { Calendar } from "lucide-react";
 import { ItemStepModal, ItemFormData, PartyOption } from "./components/item-step-modal";
 import { ItemBarcodeModal } from "./components/item-barcode-modal";
 import { AdjustStockModal } from "./components/adjust-stock-modal";
@@ -90,6 +92,118 @@ interface Warehouse {
   id: string;
   name: string;
   isDefault?: boolean;
+}
+
+type DateRangePreset =
+  | "ALL"
+  | "TODAY"
+  | "YESTERDAY"
+  | "THIS_WEEK"
+  | "LAST_WEEK"
+  | "THIS_MONTH"
+  | "PREV_MONTH"
+  | "THIS_QUARTER"
+  | "PREV_QUARTER"
+  | "CURRENT_FY"
+  | "PREV_FY"
+  | "LAST_30_DAYS"
+  | "LAST_365_DAYS"
+  | "CUSTOM";
+
+const DATE_PRESET_LABELS: Record<DateRangePreset, string> = {
+  ALL: "All Time",
+  TODAY: "Today",
+  YESTERDAY: "Yesterday",
+  THIS_WEEK: "This Week",
+  LAST_WEEK: "Last Week",
+  THIS_MONTH: "This Month",
+  PREV_MONTH: "Previous Month",
+  THIS_QUARTER: "This Quarter",
+  PREV_QUARTER: "Previous Quarter",
+  CURRENT_FY: "Current Fiscal Year",
+  PREV_FY: "Previous Fiscal Year",
+  LAST_30_DAYS: "Last 30 Days",
+  LAST_365_DAYS: "Last 365 Days",
+  CUSTOM: "Custom Range",
+};
+
+function toIsoDateStr(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+function rangeForPreset(
+  preset: DateRangePreset,
+  customStart: string,
+  customEnd: string
+): { startDate?: string; endDate?: string } {
+  if (preset === "ALL") return {};
+  const now = new Date();
+  let start: Date | null = null;
+  let end: Date | null = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  if (preset === "TODAY") {
+    start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  } else if (preset === "YESTERDAY") {
+    const y = new Date(now);
+    y.setDate(y.getDate() - 1);
+    start = new Date(y.getFullYear(), y.getMonth(), y.getDate());
+    end = start;
+  } else if (preset === "THIS_WEEK") {
+    const d = new Date(now);
+    const day = d.getDay() || 7;
+    d.setDate(d.getDate() - day + 1);
+    start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  } else if (preset === "LAST_WEEK") {
+    const d = new Date(now);
+    const day = d.getDay() || 7;
+    d.setDate(d.getDate() - day - 6);
+    start = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const e = new Date(start);
+    e.setDate(e.getDate() + 6);
+    end = e;
+  } else if (preset === "THIS_MONTH") {
+    start = new Date(now.getFullYear(), now.getMonth(), 1);
+  } else if (preset === "PREV_MONTH") {
+    start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    end = new Date(now.getFullYear(), now.getMonth(), 0);
+  } else if (preset === "THIS_QUARTER") {
+    const q = Math.floor(now.getMonth() / 3);
+    start = new Date(now.getFullYear(), q * 3, 1);
+  } else if (preset === "PREV_QUARTER") {
+    const q = Math.floor(now.getMonth() / 3);
+    const pq = q === 0 ? 3 : q - 1;
+    const py = q === 0 ? now.getFullYear() - 1 : now.getFullYear();
+    start = new Date(py, pq * 3, 1);
+    end = new Date(py, pq * 3 + 3, 0);
+  } else if (preset === "LAST_30_DAYS") {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 30);
+    start = d;
+  } else if (preset === "LAST_365_DAYS") {
+    const d = new Date(now);
+    d.setDate(d.getDate() - 365);
+    start = d;
+  } else if (preset === "CURRENT_FY") {
+    const yr = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1;
+    start = new Date(yr, 3, 1);
+  } else if (preset === "PREV_FY") {
+    const yr = now.getMonth() >= 3 ? now.getFullYear() - 1 : now.getFullYear() - 2;
+    start = new Date(yr, 3, 1);
+    end = new Date(yr + 1, 2, 31);
+  } else if (preset === "CUSTOM") {
+    return {
+      startDate: customStart || undefined,
+      endDate: customEnd || undefined,
+    };
+  }
+
+  return {
+    startDate: start ? toIsoDateStr(start) : undefined,
+    endDate: end ? toIsoDateStr(end) : undefined,
+  };
 }
 
 function ItemActionMenu({
@@ -338,6 +452,18 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [isBulkMenuOpen, setIsBulkMenuOpen] = useState(false);
+  const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset>("ALL");
+  const [customStartDate, setCustomStartDate] = useState("");
+  const [customEndDate, setCustomEndDate] = useState("");
+  const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [isReportsMenuOpen, setIsReportsMenuOpen] = useState(false);
+  const [dateFilteredItemIds, setDateFilteredItemIds] = useState<Set<string> | null>(null);
+  const datePickerRef = useRef<HTMLDivElement>(null);
+
+  const dateRange = useMemo(
+    () => rangeForPreset(dateRangePreset, customStartDate, customEndDate),
+    [dateRangePreset, customStartDate, customEndDate]
+  );
 
   // Modals & Action States
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -376,6 +502,10 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       }
       setActiveActionMenu(null);
       setIsBulkMenuOpen(false);
+      setIsReportsMenuOpen(false);
+      if (datePickerRef.current && !datePickerRef.current.contains(e.target as Node)) {
+        setIsDatePickerOpen(false);
+      }
     };
     const handleScroll = () => {
       setActiveActionMenu(null);
@@ -412,11 +542,17 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
           search: searchTerm || undefined,
           type: typeFilter !== "ALL" ? typeFilter : undefined,
         }),
-        apiClient.get("/reports/stock-summary").catch(() => null),
+        apiClient
+          .get(
+            "/reports/stock-summary",
+            dateRange.endDate ? { asOfDate: dateRange.endDate } : undefined
+          )
+          .catch(() => null),
         apiClient
           .get("/reports/stock-movement", {
             itemId: "all",
-            fromDate: "2020-01-01",
+            fromDate: dateRange.startDate || "2020-01-01",
+            ...(dateRange.endDate ? { toDate: dateRange.endDate } : {}),
           })
           .catch(() => null),
         shouldLoadCatalog ? apiClient.get("/masters/units") : Promise.resolve(null),
@@ -446,22 +582,23 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
 
       // True Opening Stock Qty & Value from OPENING stock transactions
       const movementTxs: any[] = movementRes?.transactions || movementRes?.entries || [];
-      if (movementTxs.length > 0) {
-        const opMap: Record<string, { qty: number; value: number }> = {};
-        for (const tx of movementTxs) {
-          if (String(tx.transactionType || tx.type || "").toUpperCase() !== "OPENING") continue;
-          const id = tx.itemId || tx.item?.id;
-          if (!id) continue;
-          const q = Number(tx.quantity || 0);
-          const v = Number(tx.valuation ?? tx.totalValuation ?? q * Number(tx.rate ?? tx.valuationRate ?? 0));
-          if (!opMap[id]) {
-            opMap[id] = { qty: 0, value: 0 };
-          }
-          opMap[id].qty += q;
-          opMap[id].value += v;
+      const activeIdsInRange = new Set<string>();
+      const opMap: Record<string, { qty: number; value: number }> = {};
+      for (const tx of movementTxs) {
+        const id = tx.itemId || tx.item?.id;
+        if (!id) continue;
+        activeIdsInRange.add(id);
+        if (String(tx.transactionType || tx.type || "").toUpperCase() !== "OPENING") continue;
+        const q = Number(tx.quantity || 0);
+        const v = Number(tx.valuation ?? tx.totalValuation ?? q * Number(tx.rate ?? tx.valuationRate ?? 0));
+        if (!opMap[id]) {
+          opMap[id] = { qty: 0, value: 0 };
         }
-        setOpeningStockMap(opMap);
+        opMap[id].qty += q;
+        opMap[id].value += v;
       }
+      setOpeningStockMap(opMap);
+      setDateFilteredItemIds(dateRangePreset === "ALL" ? null : activeIdsInRange);
       if (shouldLoadCatalog) {
         setUnits(
           extractList(unitsRes).map((u: any) => ({
@@ -480,7 +617,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
     } finally {
       setIsLoading(false);
     }
-  }, [searchTerm, typeFilter, tenantContext.companyId]);
+  }, [searchTerm, typeFilter, tenantContext.companyId, dateRange.startDate, dateRange.endDate, dateRangePreset]);
 
   useEffect(() => {
     if (tenantContext.companyId) {
@@ -879,9 +1016,23 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       ) {
         return false;
       }
+      if (dateRangePreset !== "ALL" && dateFilteredItemIds) {
+        const hasMovement = dateFilteredItemIds.has(it.id);
+        const createdRaw = (it as any).createdAt || (it as any).updatedAt;
+        let inCreatedRange = false;
+        if (createdRaw) {
+          const dStr = String(createdRaw).slice(0, 10);
+          const afterStart = !dateRange.startDate || dStr >= dateRange.startDate;
+          const beforeEnd = !dateRange.endDate || dStr <= dateRange.endDate;
+          inCreatedRange = afterStart && beforeEnd;
+        }
+        if (!hasMovement && !inCreatedRange) {
+          return false;
+        }
+      }
       return true;
     });
-  }, [items, typeFilter, statusFilter, categoryFilter, lowStockOnly]);
+  }, [items, typeFilter, statusFilter, categoryFilter, lowStockOnly, dateRangePreset, dateFilteredItemIds, dateRange.startDate, dateRange.endDate]);
 
   const handleToggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -994,6 +1145,31 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         },
       },
       {
+        id: "uom",
+        header: lang === "gu" ? "એકમ (UOM)" : "Unit (UOM)",
+        sortable: true,
+        accessorFn: (it) =>
+          it.primaryUom?.symbol ||
+          it.primaryUom?.code ||
+          it.primaryUom?.name ||
+          (it as any).unit ||
+          "",
+        className: "whitespace-nowrap",
+        cell: (it) => {
+          const uom =
+            it.primaryUom?.symbol ||
+            it.primaryUom?.code ||
+            it.primaryUom?.name ||
+            (it as any).unit;
+          if (!uom) return <span className="text-slate-400">-</span>;
+          return (
+            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700 whitespace-nowrap">
+              {uom}
+            </span>
+          );
+        },
+      },
+      {
         id: "openingStock",
         header: lang === "gu" ? "પ્રારંભિક સ્ટોક" : "Opening Stock",
         sortable: true,
@@ -1001,11 +1177,10 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         cell: (it) => {
           if (it.type !== "PRODUCT") return <span className="text-slate-400">-</span>;
           const opening = getItemOpeningStock(it);
-          const uom = it.primaryUom?.code || it.primaryUom?.symbol || (it as any).unit || "PCS";
           return (
             <div className="whitespace-nowrap">
               <span className="font-medium text-slate-800 tabular-nums">
-                {opening.qty.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} {uom}
+                {opening.qty.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
               </span>
               {opening.value > 0 && (
                 <span className="ml-1.5 text-[11px] text-slate-500 tabular-nums">
@@ -1028,6 +1203,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
             minStockLevel={it.minStockLevel}
             isService={it.type === "SERVICE"}
             lang={lang}
+            hideUom
           />
         ),
       },
@@ -1175,30 +1351,152 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
           {/* ============================================================ */}
           {/* 1. TOP HEADER BAR matching MyBillBook                         */}
           {/* ============================================================ */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <h1 className="typo-page-title text-[#182230]">
           {lang === "gu" ? "વસ્તુઓ (Items)" : "Items"}
         </h1>
 
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => alert("Items Reports: Stock Summary, Item Sales, Low Stock Report")}
-            className="h-9 px-3 border border-slate-300 text-slate-700 hover:bg-slate-50 typo-btn-secondary rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <BarChart2 className="w-4 h-4 text-slate-600 shrink-0" strokeWidth={1.75} />
-            <span>{lang === "gu" ? "રિપોર્ટ્સ" : "Reports"}</span>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
-          </button>
-          <button
-            type="button"
-            className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200 cursor-pointer"
-            title="Full view"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-            </svg>
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Bulk Actions Dropdown */}
+          <div className="relative" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => setIsBulkMenuOpen(!isBulkMenuOpen)}
+              className="h-9 px-3 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+            >
+              <Layers className="w-3.5 h-3.5 text-slate-600 shrink-0" strokeWidth={1.75} />
+              <span>Bulk Actions</span>
+              {selectedIds.size > 0 && (
+                <span className="ml-0.5 px-1.5 py-0.2 bg-purple-100 text-purple-700 rounded-full text-[10px] font-bold">
+                  {selectedIds.size}
+                </span>
+              )}
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+            </button>
+            {isBulkMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-48 bg-white border border-slate-200 rounded-xl shadow-lg z-30 py-1 text-xs divide-y divide-slate-100">
+                <div className="py-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsBulkMenuOpen(false);
+                      handleSelectAll(true);
+                    }}
+                    className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer font-medium"
+                  >
+                    <Check className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={2} /> Select All Items
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsBulkMenuOpen(false);
+                      handleSelectAll(false);
+                    }}
+                    className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer font-medium"
+                  >
+                    <X className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={2} /> Deselect All
+                  </button>
+                </div>
+                <div className="py-1">
+                  {hasPermission("items", "delete") && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsBulkMenuOpen(false);
+                        if (selectedIds.size === 0) {
+                          alert(lang === "gu" ? "કૃપા કરીને પહેલાં વસ્તુઓ પસંદ કરો" : "Please select items first");
+                          return;
+                        }
+                        setIsBulkDeleteModalOpen(true);
+                      }}
+                      className="w-full text-left h-9 px-3 hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer font-medium"
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" strokeWidth={1.75} /> Delete Selected ({selectedIds.size})
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Import Excel Button */}
+          {hasPermission("items", "create") && (
+            <button
+              type="button"
+              onClick={() => setIsImportModalOpen(true)}
+              className="h-9 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-medium rounded-lg shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+            >
+              <svg className="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+              </svg>
+              <span>{lang === "gu" ? "એક્સેલ ઈમ્પોર્ટ" : "Import Excel"}</span>
+            </button>
+          )}
+
+          {/* Reports Dropdown */}
+          <div className="relative" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => {
+                setIsBulkMenuOpen(false);
+                setIsReportsMenuOpen((prev) => !prev);
+              }}
+              className="h-9 px-3 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+            >
+              <BarChart2 className="w-3.5 h-3.5 text-slate-600 shrink-0" strokeWidth={1.75} />
+              <span>{lang === "gu" ? "રિપોર્ટ્સ" : "Reports"}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+            </button>
+            {isReportsMenuOpen && (
+              <div className="absolute right-0 mt-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-lg z-30 py-1 text-xs divide-y divide-slate-100">
+                <div className="py-1">
+                  <Link
+                    href="/reports?tab=stock-summary"
+                    onClick={() => setIsReportsMenuOpen(false)}
+                    className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 font-medium"
+                  >
+                    <BarChart2 className="w-3.5 h-3.5 text-purple-600 shrink-0" strokeWidth={1.75} />
+                    <span>{lang === "gu" ? "સ્ટોક સિલક રિપોર્ટ" : "Stock Summary"}</span>
+                  </Link>
+                  <Link
+                    href="/reports?tab=item-sales-report"
+                    onClick={() => setIsReportsMenuOpen(false)}
+                    className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 font-medium"
+                  >
+                    <BarChart2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" strokeWidth={1.75} />
+                    <span>{lang === "gu" ? "આઇટમ મુજબ વેચાણ" : "Item-Wise Sales"}</span>
+                  </Link>
+                  <Link
+                    href="/reports?tab=low-stock-alert"
+                    onClick={() => setIsReportsMenuOpen(false)}
+                    className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 font-medium"
+                  >
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" strokeWidth={1.75} />
+                    <span>{lang === "gu" ? "ઓછા સ્ટોકની ચેતવણી" : "Low Stock Report"}</span>
+                  </Link>
+                  <Link
+                    href="/reports?tab=stock-movement"
+                    onClick={() => setIsReportsMenuOpen(false)}
+                    className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 font-medium"
+                  >
+                    <Package className="w-3.5 h-3.5 text-emerald-600 shrink-0" strokeWidth={1.75} />
+                    <span>{lang === "gu" ? "સ્ટોક હિલચાલ" : "Stock Movements"}</span>
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Create Item Primary CTA */}
+          {hasPermission("items", "create") && (
+            <button
+              type="button"
+              onClick={handleOpenCreateModal}
+              className="h-9 px-4 bg-[#5c56df] hover:bg-[#4d47d4] text-white text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+            >
+              <span>+ {lang === "gu" ? "નવી વસ્તુ" : "Create Item"}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -1337,7 +1635,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         filtersSlot={
           <div className="flex items-center gap-2 flex-wrap">
             {/* Category Dropdown */}
-            <div className="w-52">
+            <div className="w-44 sm:w-48">
               <CustomCombobox
                 size="sm"
                 value={categoryFilter}
@@ -1350,107 +1648,123 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
                   })),
                 ]}
                 placeholder="Search Categories"
-                triggerClassName="rounded-lg border-slate-300 bg-white text-slate-700 font-medium"
+                triggerClassName="rounded-lg border-slate-300 bg-white text-slate-700 font-medium h-9"
               />
+            </div>
+
+            {/* Date Range Filter Dropdown */}
+            <div className="relative" ref={datePickerRef}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsDatePickerOpen((prev) => !prev);
+                }}
+                className={`flex items-center gap-2 rounded-lg border h-9 px-3 text-xs font-medium transition-colors shadow-2xs cursor-pointer ${
+                  dateRangePreset !== "ALL"
+                    ? "border-purple-300 bg-purple-50 text-purple-900 font-semibold"
+                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                <Calendar className="w-3.5 h-3.5 text-purple-600 shrink-0" strokeWidth={1.75} />
+                <span className="whitespace-nowrap">
+                  {dateRangePreset === "CUSTOM" && (customStartDate || customEndDate)
+                    ? `${customStartDate || "..."} → ${customEndDate || "..."}`
+                    : DATE_PRESET_LABELS[dateRangePreset]}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              </button>
+
+              {isDatePickerOpen && (
+                <div
+                  className="absolute right-0 sm:left-0 z-30 mt-1.5 w-64 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl text-xs"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="max-h-56 overflow-y-auto py-1">
+                    {Object.entries(DATE_PRESET_LABELS)
+                      .filter(([key]) => key !== "CUSTOM")
+                      .map(([key, label]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => {
+                            setDateRangePreset(key as DateRangePreset);
+                            setIsDatePickerOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors cursor-pointer ${
+                            dateRangePreset === key
+                              ? "font-bold text-purple-900 bg-purple-50"
+                              : "text-slate-700 hover:bg-slate-50"
+                          }`}
+                        >
+                          <span>{label}</span>
+                          {dateRangePreset === key && <Check className="w-3.5 h-3.5 text-purple-600" />}
+                        </button>
+                      ))}
+                  </div>
+
+                  {/* Pinned Custom Range Option (always visible without scrolling) */}
+                  <div className="border-t border-slate-100 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setDateRangePreset("CUSTOM")}
+                      className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors cursor-pointer ${
+                        dateRangePreset === "CUSTOM"
+                          ? "font-bold text-purple-900 bg-purple-50"
+                          : "text-purple-700 font-medium hover:bg-purple-50/60"
+                      }`}
+                    >
+                      <span>{DATE_PRESET_LABELS.CUSTOM}</span>
+                      {dateRangePreset === "CUSTOM" && <Check className="w-3.5 h-3.5 text-purple-600" />}
+                    </button>
+                  </div>
+
+                  {dateRangePreset === "CUSTOM" && (
+                    <div className="border-t border-slate-200 p-3 space-y-2 bg-slate-50 rounded-b-xl">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-0.5">
+                          Start Date
+                        </label>
+                        <CustomDatePicker
+                          value={customStartDate}
+                          onChange={(val) => setCustomStartDate(val)}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-0.5">
+                          End Date
+                        </label>
+                        <CustomDatePicker
+                          value={customEndDate}
+                          onChange={(val) => setCustomEndDate(val)}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setIsDatePickerOpen(false)}
+                        className="w-full h-8 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs transition-colors cursor-pointer"
+                      >
+                        Apply Range
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             {/* Low Stock Toggle Pill */}
             <button
               type="button"
               onClick={() => setLowStockOnly(!lowStockOnly)}
-              className={`text-xs px-3 py-1.5 rounded-lg border font-medium flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
+              className={`h-9 text-xs px-3 rounded-lg border font-medium flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
                 lowStockOnly
-                  ? "bg-amber-100 text-amber-900 border-amber-300 font-bold"
+                  ? "bg-amber-100 text-amber-900 border-amber-300 font-semibold"
                   : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
               }`}
             >
               <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" strokeWidth={1.75} />
               <span>Low Stock</span>
             </button>
-          </div>
-        }
-        actionsSlot={
-          <div className="flex items-center gap-2">
-            {/* Bulk Actions Dropdown */}
-            <div className="relative" onClick={(e) => e.stopPropagation()}>
-              <button
-                type="button"
-                onClick={() => setIsBulkMenuOpen(!isBulkMenuOpen)}
-                className="h-9 px-3 text-[13px] font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
-              >
-                <Layers className="w-4 h-4 text-slate-600 shrink-0" strokeWidth={1.75} />
-                <span>Bulk Actions</span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
-              </button>
-              {isBulkMenuOpen && (
-                <div className="absolute right-0 mt-1 w-48 bg-white border border-slate-200 rounded-xl shadow-lg z-30 py-1 text-xs divide-y divide-slate-100">
-                  <div className="py-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsBulkMenuOpen(false);
-                        handleSelectAll(true);
-                      }}
-                      className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer font-medium"
-                    >
-                      <Check className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={2} /> Select All Items
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsBulkMenuOpen(false);
-                        handleSelectAll(false);
-                      }}
-                      className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer font-medium"
-                    >
-                      <X className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={2} /> Deselect All
-                    </button>
-                  </div>
-                  <div className="py-1">
-                    {hasPermission("items", "delete") && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsBulkMenuOpen(false);
-                          if (selectedIds.size === 0) {
-                            alert(lang === "gu" ? "કૃપા કરીને પહેલાં વસ્તુઓ પસંદ કરો" : "Please select items first");
-                            return;
-                          }
-                          setIsBulkDeleteModalOpen(true);
-                        }}
-                        className="w-full text-left h-9 px-3 hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer font-medium"
-                      >
-                        <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" strokeWidth={1.75} /> Delete Selected ({selectedIds.size})
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Import Excel Button */}
-            {hasPermission("items", "create") && (
-              <button
-                type="button"
-                onClick={() => setIsImportModalOpen(true)}
-                className="h-9 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-[13px] font-medium rounded-lg shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
-              >
-                <svg className="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                </svg>
-                <span>{lang === "gu" ? "એક્સેલ ઈમ્પોર્ટ" : "Import Excel"}</span>
-              </button>
-            )}
-
-            {/* Create Item Button */}
-            {hasPermission("items", "create") && (
-              <button
-                onClick={handleOpenCreateModal}
-                className="px-4 py-1.5 bg-[#5c56df] hover:bg-[#4d47d4] text-white text-[13px] font-medium rounded-lg shadow-sm flex items-center gap-1.5 transition-all cursor-pointer"
-              >
-                <span>Create Item</span>
-              </button>
-            )}
           </div>
         }
         mobileCardRender={(it) => (

@@ -7,6 +7,11 @@ import { useAuth } from "../../../../context/auth-context";
 import { apiClient } from "../../../../lib/api-client";
 import { mailResultMessage, sendAppEmail } from "../../../../lib/send-app-email";
 import { DEFAULT_PAYMENT_MODE, getPaymentModeOptions } from "@/lib/payment-modes";
+import {
+  DEFAULT_INVOICE_COPY_TYPE,
+  INVOICE_COPY_OPTIONS,
+  InvoiceCopyType,
+} from "@/lib/invoice-copy-types";
 import { Modal } from "../../../../components/ui/modal";
 import { StatusBadge } from "../../../../components/ui/badge";
 import {
@@ -243,6 +248,7 @@ export default function InvoiceDetailPage() {
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState<number | "">("");
   const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
+  const [copyType, setCopyType] = useState<InvoiceCopyType>(DEFAULT_INVOICE_COPY_TYPE);
   const [paymentRef, setPaymentRef] = useState("");
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
@@ -717,6 +723,20 @@ export default function InvoiceDetailPage() {
                 {allocations.length || (invoice.paidAmount > 0 ? 1 : 0)}
               </span>
             </button>
+
+            {/* Type of Copy Selector */}
+            <div className="w-48">
+              <CustomSelect
+                size="sm"
+                value={copyType}
+                onChange={(val: any) => setCopyType(val as InvoiceCopyType)}
+                options={INVOICE_COPY_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.label,
+                }))}
+                triggerClassName="rounded-xl border-slate-200 bg-white text-xs font-semibold h-9"
+              />
+            </div>
 
             {/* Print Dropdown */}
             <div className="relative">
@@ -1302,7 +1322,7 @@ export default function InvoiceDetailPage() {
       <div className="w-full max-w-4xl mx-auto min-w-0 invoice-viewport-wrapper print:block print:max-w-none print:w-full">
         {/* The Dynamic Themed GST Tax Invoice Container */}
         <DynamicThemedInvoice
-          invoice={invoice as any}
+          invoice={{ ...(invoice as any), copyType }}
           settings={{ ...invoiceThemeState, paperSize: selectedPaperSize }}
           company={activeComp || (currentCompany as any)}
           printableId="printable-invoice"

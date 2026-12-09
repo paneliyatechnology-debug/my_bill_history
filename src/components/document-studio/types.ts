@@ -139,6 +139,9 @@ export interface DocumentPaymentCardProps {
   onChequeDateChange?: (val: string) => void;
   bankName?: string;
   onBankNameChange?: (val: string) => void;
+  bankAccounts?: Array<{ id: string; name: string; currentBalance?: number }>;
+  selectedBankAccountId?: string;
+  onSelectedBankAccountIdChange?: (val: string) => void;
   upiId?: string;
   onUpiIdChange?: (val: string) => void;
   balanceDue: number | string;

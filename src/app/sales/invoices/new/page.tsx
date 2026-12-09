@@ -8,6 +8,11 @@ import { apiClient, extractList } from "../../../../lib/api-client";
 import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
 import { isEditableEventTarget } from "@/lib/keyboard-utils";
 import { DEFAULT_PAYMENT_MODE } from "@/lib/payment-modes";
+import {
+  DEFAULT_INVOICE_COPY_TYPE,
+  INVOICE_COPY_OPTIONS,
+  InvoiceCopyType,
+} from "@/lib/invoice-copy-types";
 import { DynamicThemedInvoice } from "@/components/invoice/dynamic-themed-invoice";
 import { InvoiceLivePreviewModal } from "@/components/invoice/invoice-live-preview-modal";
 import { ConfettiCanvas } from "@/components/invoice/confetti-canvas";
@@ -257,12 +262,15 @@ export default function NewInvoicePage() {
 
   // Payments
   const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
+  const [copyType, setCopyType] = useState<InvoiceCopyType>(DEFAULT_INVOICE_COPY_TYPE);
   const [amountReceived, setAmountReceived] = useState<number | "">("");
   const [isFullyPaid, setIsFullyPaid] = useState(false);
   const [paymentReferenceNo, setPaymentReferenceNo] = useState("");
   const [chequeNumber, setChequeNumber] = useState("");
   const [chequeDate, setChequeDate] = useState("");
   const [paymentBankName, setPaymentBankName] = useState("");
+  const [bankAccounts, setBankAccounts] = useState<Array<{ id: string; name: string; currentBalance?: number }>>([]);
+  const [depositToAccountId, setDepositToAccountId] = useState("");
   const [upiId, setUpiId] = useState("");
 
   // Split Payment Modal State
@@ -387,11 +395,15 @@ export default function NewInvoicePage() {
     setIsLoading(true);
     setError(null);
     try {
-      const [partiesRes, itemsRes, warehousesRes, nextNumRes]: any = await Promise.all([
+      const [partiesRes, itemsRes, warehousesRes, nextNumRes, ledgersRes]: any = await Promise.all([
         apiClient.get("/masters/parties", { type: "CUSTOMER", limit: 500 }),
         apiClient.get("/masters/items", { limit: 500 }),
         apiClient.get("/masters/warehouses").catch(() => []),
         apiClient.get(`/invoices/next-number?category=${category}`).catch(() => null),
+        apiClient
+          .get("/accounting/ledgers", { nature: "ASSET", limit: 100 })
+          .catch(() => apiClient.get("/accounting/accounts", { limit: 100 }))
+          .catch(() => ({ data: [] })),
       ]);
       const pList = extractList<PartyOption>(partiesRes).filter(
         (p) => p.type === "CUSTOMER" || p.type === "BOTH" || (!p.type && (p as any).isCustomer),
@@ -407,6 +419,21 @@ export default function NewInvoicePage() {
       }
       if (nextNumRes?.nextNumber) {
         setInvoiceNumber(nextNumRes.nextNumber);
+      }
+
+      const rawLedgers = extractList<any>(ledgersRes).filter(
+        (l: any) => l.isActive !== false,
+      );
+      const banks = rawLedgers.filter(
+        (l: any) =>
+          l.isBankLedger ||
+          l.group?.name?.toLowerCase().includes("bank") ||
+          (/bank|upi/i.test(l.name || "") && !l.isCashLedger),
+      );
+      setBankAccounts(banks);
+      if (banks.length > 0) {
+        setDepositToAccountId((prev) => prev || banks[0].id);
+        setPaymentBankName((prev) => prev || banks[0].name);
       }
 
       // Keep form BLANK by default (Exact MyBillBook standard - do not auto-select party or items)
@@ -1459,7 +1486,7 @@ export default function NewInvoicePage() {
     const addInfoErrors = validateAdditionalInfo({
       transportMode,
       vehicleNo: vehicleNo || vehicleNumber,
-      ewayBillNo: ewayBillNumber,
+      ewayBillNo: ewayBillNo || ewayBillNumber,
       freightAmount,
     });
     const firstAddInfoError =
@@ -1525,17 +1552,19 @@ export default function NewInvoicePage() {
         })),
         receivedAmount: isDraft
           ? draftReceivedAmount
-          : isFullyPaid
+          : isFullyPaid && !(paymentMode !== "CASH" && depositToAccountId)
             ? roundedGrandTotal
             : 0,
         poNumber: quickSettings.enablePoDetails ? poNumber || undefined : undefined,
         poDate: quickSettings.enablePoDetails && poDate ? new Date(poDate).toISOString() : undefined,
-        vehicleNumber: (quickSettings.enableVehicleDetails && vehicleNumber) || undefined,
-        ewayBillNumber: (quickSettings.enableEwayBill && ewayBillNumber) || undefined,
+        vehicleNumber: (vehicleNo || vehicleNumber).trim() || undefined,
+        ewayBillNumber: (ewayBillNo || ewayBillNumber).trim() || undefined,
         shippingAddress: {
           ...((quickSettings.showShippingAddress && shippingAddress) ? { address: shippingAddress } : {}),
           ...(freightVal > 0 ? { freight: freightVal, freightAmount: freightVal, freightTaxRate } : {}),
-          ...(vehicleNo || vehicleNumber ? { vehicleNo: vehicleNo || vehicleNumber } : {}),
+          ...(vehicleNo || vehicleNumber ? { vehicleNo: (vehicleNo || vehicleNumber).trim() } : {}),
+          ...((ewayBillNo || ewayBillNumber).trim() ? { ewayBillNo: (ewayBillNo || ewayBillNumber).trim() } : {}),
+          ...(dispatchDate ? { dispatchDate } : {}),
           ...(transportMode ? { transportMode } : {}),
           ...(salespersonName.trim() ? { salespersonName: salespersonName.trim() } : {}),
           ...(paymentReferenceNo.trim() ? { paymentReferenceNo: paymentReferenceNo.trim() } : {}),
@@ -1563,12 +1592,20 @@ export default function NewInvoicePage() {
         submitIdempotencyKey,
       );
 
-      // If partial payment was recorded, post it against the created invoice
-      if (!isDraft && !isFullyPaid && effectiveReceived > 0 && res?.id) {
+      // If payment was recorded (full with selected bank account, or partial), post it against the created invoice
+      const shouldPostPayment =
+        !isDraft &&
+        effectiveReceived > 0 &&
+        res?.id &&
+        (!isFullyPaid || (paymentMode !== "CASH" && Boolean(depositToAccountId)));
+
+      if (shouldPostPayment) {
         try {
           await apiClient.post(`/sales/invoices/${res.id}/payments`, {
             amount: effectiveReceived,
             paymentMode,
+            depositToAccountId:
+              paymentMode !== "CASH" ? depositToAccountId || undefined : undefined,
             referenceNo: chequeNumber.trim() || paymentReferenceNo.trim() || undefined,
             paymentDate: new Date(invoiceDate).toISOString(),
             notes: [
@@ -1579,7 +1616,7 @@ export default function NewInvoicePage() {
             ].filter(Boolean).join(" • "),
           });
         } catch (payErr) {
-          console.warn("Partial payment recording error:", payErr);
+          console.warn("Initial payment recording error:", payErr);
         }
       }
 
@@ -2035,7 +2072,19 @@ export default function NewInvoicePage() {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="w-48">
+                  <CustomSelect
+                    size="sm"
+                    value={copyType}
+                    onChange={(val: any) => setCopyType(val as InvoiceCopyType)}
+                    options={INVOICE_COPY_OPTIONS.map((opt) => ({
+                      value: opt.value,
+                      label: opt.label,
+                    }))}
+                    triggerClassName="rounded-xl border-slate-200 bg-white text-xs font-medium h-9"
+                  />
+                </div>
                 <button
                   type="button"
                   onClick={() => window.print()}
@@ -2052,6 +2101,7 @@ export default function NewInvoicePage() {
               <DynamicThemedInvoice
                 invoice={{
                   category: category || "TAX_INVOICE",
+                  copyType,
                   invoiceNumber: invoiceNumber || "INV-001",
                   invoiceDate: invoiceDate,
                   dueDate: dueDate,
@@ -2107,7 +2157,10 @@ export default function NewInvoicePage() {
                   }),
                   eWayBillRecord: {
                     poNumber: poNumber,
-                    vehicleNo: vehicleNumber,
+                    vehicleNo: (vehicleNo || vehicleNumber).trim(),
+                    ewayBillNo: (ewayBillNo || ewayBillNumber).trim(),
+                    transportMode,
+                    dispatchDate,
                   },
                 }}
                 settings={{
@@ -2500,6 +2553,13 @@ export default function NewInvoicePage() {
                   onChequeDateChange={setChequeDate}
                   bankName={paymentBankName}
                   onBankNameChange={setPaymentBankName}
+                  bankAccounts={bankAccounts}
+                  selectedBankAccountId={depositToAccountId}
+                  onSelectedBankAccountIdChange={(val) => {
+                    setDepositToAccountId(val);
+                    const acc = bankAccounts.find((b) => b.id === val);
+                    if (acc) setPaymentBankName(acc.name);
+                  }}
                   upiId={upiId}
                   onUpiIdChange={setUpiId}
                   balanceDue={balanceAmount}

@@ -11,6 +11,12 @@ import {
   getActiveThemePreset,
 } from "@/lib/invoice-theme";
 import { Printer, X } from "lucide-react";
+import { CustomSelect } from "@/components/ui/dropdown-system";
+import {
+  DEFAULT_INVOICE_COPY_TYPE,
+  INVOICE_COPY_OPTIONS,
+  InvoiceCopyType,
+} from "@/lib/invoice-copy-types";
 
 export interface LiveInvoiceItem {
   name: string;
@@ -102,6 +108,7 @@ export function InvoiceLivePreviewModal({
   settings: propSettings,
 }: InvoiceLivePreviewModalProps) {
   const [mounted, setMounted] = useState(false);
+  const [copyType, setCopyType] = useState<InvoiceCopyType>(DEFAULT_INVOICE_COPY_TYPE);
   const { state: activeThemeState } = useActiveInvoiceTheme(companyId);
   const activeSettings = propSettings || activeThemeState;
   const [activeCustomization, setActiveCustomization] = useState<InvoiceCustomization>(
@@ -240,6 +247,18 @@ export function InvoiceLivePreviewModal({
           </div>
 
           <div className="flex items-center gap-2">
+            <div className="w-48">
+              <CustomSelect
+                size="sm"
+                value={copyType}
+                onChange={(val: any) => setCopyType(val as InvoiceCopyType)}
+                options={INVOICE_COPY_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.label,
+                }))}
+                triggerClassName="rounded-lg border-slate-200 bg-white text-xs font-medium h-8"
+              />
+            </div>
             <button
               type="button"
               onClick={() => window.print()}
@@ -264,6 +283,7 @@ export function InvoiceLivePreviewModal({
           <DynamicThemedInvoice
             invoice={{
               category: invoiceData.category,
+              copyType,
               invoiceNumber: invoiceData.invoiceNumber,
               invoiceDate: invoiceData.invoiceDate,
               paymentMode: invoiceData.paymentMode,

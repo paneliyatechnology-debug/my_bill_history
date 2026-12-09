@@ -20,6 +20,8 @@ export interface StockQuantityDisplayProps {
   layout?: "inline" | "stacked" | "compact";
   /** Gujarati language toggle */
   lang?: "en" | "gu";
+  /** Hide unit symbol when UOM is shown in a separate column */
+  hideUom?: boolean;
   /** Custom className */
   className?: string;
 }
@@ -33,6 +35,7 @@ export function StockQuantityDisplay({
   isService = false,
   layout = "inline",
   lang = "en",
+  hideUom = false,
   className = "",
 }: StockQuantityDisplayProps) {
   if (isService) {
@@ -80,7 +83,9 @@ export function StockQuantityDisplay({
             : "font-medium text-slate-900"
         }`}
       >
-        {displayQty.toLocaleString("en-IN")} {unit}
+        {hideUom
+          ? displayQty.toLocaleString("en-IN")
+          : `${displayQty.toLocaleString("en-IN")} ${unit}`}
       </span>
 
       {/* Discrepancy Indicator: Visible when stock is negative in the ledger */}
