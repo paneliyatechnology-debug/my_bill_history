@@ -1,38 +1,41 @@
 "use client";
 
 import { DraggableReportTable } from "../../components/reports/draggable-report-table";
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/auth-context";
 import { apiClient } from "../../lib/api-client";
-import { StatusBadge } from "../../components/ui/badge";
 import { ReportEmptyState } from "../../components/ui/report-empty-state";
 import { ReportsDashboard } from "./components/reports-dashboard";
 import { CaSharingModal } from "./components/ca-sharing-modal";
 import { EmailExcelModal } from "./components/email-excel-modal";
-import { ExportDropdown } from "../../components/ui/export-dropdown";
 import { ExportFormat } from "../../lib/export/export-types";
 import {
   exportReportData,
   formatPartyLedgerNarration,
 } from "./lib/report-export-adapter";
-import { DataTablePagination } from "../../components/ui/data-table-pagination";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { formatDate, formatDateForInput, getTodayDate } from "@/lib/date-utils";
 import { ReportPrintHeader, ReportPrintFooter } from "@/components/ui/report-print-header";
-import { CustomDatePicker } from "@/components/ui/custom-datepicker";
+import {
+  UniversalReportLayout,
+  ReportSummaryCards,
+  ReportSummaryMetric,
+  ReportStatusBadge,
+  ReportLoadingState,
+  ReportPagination,
+  SortableTh,
+  ReportSortConfig,
+  formatReportInr,
+  formatReportShortDate,
+} from "@/components/reports/universal";
 import {
   ActivityDetailDrawer,
   ActivityEventDetail,
 } from "../../components/audit/activity-detail-drawer";
 import {
-  Star,
   Search,
-  X,
-  Mail,
-  Download,
-  Printer,
   AlertTriangle,
   FileText,
   Package,
@@ -46,8 +49,10 @@ import {
   TrendingUp,
   Info,
   ShieldAlert,
-  ChevronLeft,
-  ChevronRight,
+  IndianRupee,
+  Layers,
+  Percent,
+  CheckCircle2,
 } from "lucide-react";
 
 type ReportTab =
@@ -140,37 +145,30 @@ function formatDisplayDate(dateStr?: string): string {
   return formatDate(dateStr);
 }
 
-interface ReportPaginationProps {
-  currentPage: number;
-  pageSize: number;
-  totalEntries: number;
-  onPageChange: (page: number) => void;
-  onPageSizeChange: (size: number) => void;
-  lang: "en" | "gu";
+function compareSortValues(a: any, b: any): number {
+  if (a === b) return 0;
+  if (a === null || a === undefined || a === "") return 1;
+  if (b === null || b === undefined || b === "") return -1;
+  const numA = typeof a === "number" ? a : Number(String(a).replace(/[₹,\s]/g, ""));
+  const numB = typeof b === "number" ? b : Number(String(b).replace(/[₹,\s]/g, ""));
+  if (Number.isFinite(numA) && Number.isFinite(numB) && typeof a !== "boolean" && typeof b !== "boolean") {
+    return numA - numB;
+  }
+  return String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: "base" });
 }
 
-function ReportPagination({
-  currentPage,
-  pageSize,
-  totalEntries,
-  onPageChange,
-  onPageSizeChange,
-  lang,
-}: ReportPaginationProps) {
-  return (
-    <div className="bg-white border-t border-[#E2E8F0] px-4 py-1 print:hidden" data-print-hide="true">
-      <DataTablePagination
-        currentPage={currentPage}
-        pageSize={pageSize}
-        totalRecords={totalEntries}
-        onPageChange={onPageChange}
-        onPageSizeChange={onPageSizeChange}
-        pageSizeOptions={[10, 25, 50, 100]}
-        lang={lang}
-        showFirstLast
-      />
-    </div>
-  );
+function sortRowsWithConfig<T>(
+  rows: T[],
+  sortConfig: ReportSortConfig | null,
+  accessor: (row: T, key: string) => any
+): T[] {
+  if (!sortConfig) return rows;
+  const copy = [...rows];
+  copy.sort((a, b) => {
+    const cmp = compareSortValues(accessor(a, sortConfig.key), accessor(b, sortConfig.key));
+    return sortConfig.dir === "asc" ? cmp : -cmp;
+  });
+  return copy;
 }
 
 export default function ReportsPage({
@@ -189,12 +187,6 @@ export default function ReportsPage({
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [selectedAuditLog, setSelectedAuditLog] = useState<ActivityEventDetail | null>(null);
   const [isAuditDrawerOpen, setIsAuditDrawerOpen] = useState(false);
-  const [favorites, setFavorites] = useState<string[]>([
-    "balance-sheet",
-    "gstr-1",
-    "profit-loss",
-    "sales-summary",
-  ]);
   const [selectedDatePreset, setSelectedDatePreset] = useState<string>("This FY");
   const [filterPartyQuery, setFilterPartyQuery] = useState<string>("");
   const [filterStaff, setFilterStaff] = useState<string>("ALL");
@@ -202,18 +194,53 @@ export default function ReportsPage({
   const [filterInvoiceStatus, setFilterInvoiceStatus] = useState<string>("ALL");
   const [filterTransactionType, setFilterTransactionType] = useState<string>("ALL");
   const [activeTab, setActiveTab] = useState<ReportTab>(initialTab || "sales-register");
+  const [selectedPartyId, setSelectedPartyId] = useState<string>("");
+  const [partiesList, setPartiesList] = useState<any[]>([]);
+  const [outstandingPartyFilter, setOutstandingPartyFilter] = useState<string>("ALL");
+  const [reportPage, setReportPage] = useState<number>(1);
+  const [reportPageSize, setReportPageSize] = useState<number>(10);
+  const [sortConfig, setSortConfig] = useState<ReportSortConfig | null>(null);
 
-  // Read tab parameter from URL if provided
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const tabParam = params.get("tab") as ReportTab;
-      if (tabParam) {
-        setActiveTab(tabParam);
-        setViewMode("report");
+  const handleSort = useCallback((key: string) => {
+    setSortConfig((prev) => {
+      if (prev?.key === key) {
+        return prev.dir === "asc" ? { key, dir: "desc" } : null;
       }
-    }
+      return { key, dir: "asc" };
+    });
+    setReportPage(1);
   }, []);
+
+  const normalizeReportTab = useCallback((rawTab: string | null): ReportTab | null => {
+    if (!rawTab) return null;
+    if (rawTab === "sales") return "sales-register";
+    if (rawTab === "stock") return "stock-summary";
+    if (rawTab === "gstr-2" || rawTab === "gstr-2b") return "purchase-register";
+    return rawTab as ReportTab;
+  }, []);
+
+  // Read tab parameter from URL if provided and keep browser Back/Forward synced
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncFromUrl = () => {
+      const sp = new URLSearchParams(window.location.search);
+      const tab = normalizeReportTab(sp.get("tab"));
+      const pid = sp.get("partyId");
+      const ptype = sp.get("partyType");
+      if (tab) {
+        setActiveTab(tab);
+        setReportPage(1);
+        setViewMode("report");
+      } else if (!initialTab) {
+        setViewMode("dashboard");
+      }
+      if (pid) setSelectedPartyId(pid);
+      if (ptype) setOutstandingPartyFilter(ptype.toUpperCase());
+    };
+    syncFromUrl();
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, [initialTab, normalizeReportTab]);
   const getEffectiveFyRange = () => {
     const todayStr = getTodayDate();
     const now = new Date();
@@ -229,10 +256,14 @@ export default function ReportsPage({
   const [startDate, setStartDate] = useState(() => getEffectiveFyRange().fyStart);
   const [endDate, setEndDate] = useState(() => getEffectiveFyRange().effectiveEnd);
 
-  // Reset pagination whenever report filters or tab changes
+  // Reset pagination & sorting whenever report filters or tab changes
   useEffect(() => {
     setReportPage(1);
   }, [filterPartyQuery, filterInvoiceType, filterInvoiceStatus, filterTransactionType, activeTab]);
+
+  useEffect(() => {
+    setSortConfig(null);
+  }, [activeTab]);
 
   const getSearchPlaceholder = (tab: ReportTab) => {
     switch (tab) {
@@ -277,35 +308,6 @@ export default function ReportsPage({
       default:
         return lang === "gu" ? "શોધો..." : "Search in report...";
     }
-  };
-
-  // Load favorites from localStorage
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("mybill_favorite_reports");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            setFavorites(parsed);
-          }
-        }
-      } catch {
-        // ignore
-      }
-    }
-  }, []);
-
-  const toggleFavorite = (tabId: string) => {
-    setFavorites((prev) => {
-      const next = prev.includes(tabId) ? prev.filter((i) => i !== tabId) : [...prev, tabId];
-      try {
-        localStorage.setItem("mybill_favorite_reports", JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
   };
 
   const handleSelectDatePreset = (preset: string) => {
@@ -366,19 +368,12 @@ export default function ReportsPage({
     }
   };
 
-  const [selectedPartyId, setSelectedPartyId] = useState<string>("");
-  const [partiesList, setPartiesList] = useState<any[]>([]);
-  const [outstandingPartyFilter, setOutstandingPartyFilter] = useState<string>("ALL");
   const [gstr1SubTab, setGstr1SubTab] = useState<"sales" | "credit-notes" | "debit-notes">("sales");
   const [gstr1Page, setGstr1Page] = useState<number>(1);
   const [gstr1PageSize, setGstr1PageSize] = useState<number>(10);
   const [salesReturnsSubTab, setSalesReturnsSubTab] = useState<
     "all" | "item-wise" | "customer-wise" | "reason-wise" | "warehouse-wise" | "gst-schedule" | "credits-refunds"
   >("all");
-
-  // General Report Pagination State
-  const [reportPage, setReportPage] = useState<number>(1);
-  const [reportPageSize, setReportPageSize] = useState<number>(10);
 
   const [reportData, setReportData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -430,23 +425,6 @@ export default function ReportsPage({
     setEndDate(getTodayDate());
     setReportPage(1);
   };
-
-  // Read URL query params on mount
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const sp = new URLSearchParams(window.location.search);
-      const tab = sp.get("tab") as ReportTab | null;
-      const pid = sp.get("partyId");
-      const ptype = sp.get("partyType");
-      if (tab) {
-        setActiveTab(tab);
-        setReportPage(1);
-        setViewMode("report");
-      }
-      if (pid) setSelectedPartyId(pid);
-      if (ptype) setOutstandingPartyFilter(ptype.toUpperCase());
-    }
-  }, []);
 
   const tabs = ALL_REPORT_TABS;
 
@@ -744,23 +722,268 @@ export default function ReportsPage({
 
   const handleExportReport = async (format: ExportFormat) => {
     if (!reportData) return;
-    await exportReportData({
-      tab: activeTab,
-      reportData: activeTab === "gstr-1" ? { ...reportData, _activeSubTab: gstr1SubTab } : reportData,
-      startDate,
-      endDate,
-      company: {
-        legalName: currentCompany?.legalName,
-        tradeName: currentCompany?.tradeName,
-        gstin: currentCompany?.gstin,
-        city: currentCompany?.city,
-      },
-      lang,
-      format,
-    });
+    setIsExporting(true);
+    try {
+      await exportReportData({
+        tab: activeTab,
+        reportData: activeTab === "gstr-1" ? { ...reportData, _activeSubTab: gstr1SubTab } : reportData,
+        startDate,
+        endDate,
+        company: {
+          legalName: currentCompany?.legalName,
+          tradeName: currentCompany?.tradeName,
+          gstin: currentCompany?.gstin,
+          city: currentCompany?.city,
+        },
+        lang,
+        format,
+      });
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   const currentTabMeta = tabs.find((t) => t.id === activeTab) || tabs[0];
+
+  const resolvedReportTitle = useMemo(() => {
+    switch (activeTab) {
+      case "gst-purchase-hsn":
+        return "GST Purchase (With HSN)";
+      case "gst-sales-hsn":
+        return "GST Sales (With HSN)";
+      case "sales-summary":
+        return "Sales Summary - Staff wise";
+      case "balance-sheet":
+        return "Balance Sheet (As of Today)";
+      case "bill-wise-profit":
+        return "Bill Wise Profit";
+      case "party-ledger":
+        return "Party Statement (Ledger)";
+      case "daybook":
+        return "Daybook";
+      case "gstr-1":
+        return "GSTR-1 (Sales)";
+      case "stock-summary":
+        return "Stock Summary";
+      default:
+        return currentTabMeta.label;
+    }
+  }, [activeTab, currentTabMeta.label]);
+
+  const companyDisplayName = currentCompany?.tradeName || currentCompany?.legalName || "";
+  const reportPeriodSubtitle = `${formatReportShortDate(startDate)} to ${formatReportShortDate(endDate)}${
+    companyDisplayName ? ` · ${companyDisplayName}` : ""
+  }`;
+
+  const topSummaryMetrics = useMemo<ReportSummaryMetric[]>(() => {
+    if (!reportData || isLoading) return [];
+    const q = (filterPartyQuery || "").trim().toLowerCase();
+
+    if (activeTab === "sales-register" || activeTab === "sales-summary") {
+      const rawList = reportData.items || reportData.invoices || [];
+      const filtered = rawList.filter((inv: any) => {
+        if (q) {
+          const partyName = (inv.partyName || inv.party?.name || "Cash Sale").toLowerCase();
+          const invNum = (inv.invoiceNumber || "").toLowerCase();
+          const gstin = (inv.partyGstin || inv.party?.gstin || "").toLowerCase();
+          const phone = (inv.partyPhone || inv.party?.phone || "").toLowerCase();
+          if (!partyName.includes(q) && !invNum.includes(q) && !gstin.includes(q) && !phone.includes(q)) {
+            return false;
+          }
+        }
+        if (filterInvoiceStatus && filterInvoiceStatus !== "ALL") {
+          const st = (inv.status || "").toUpperCase();
+          if (filterInvoiceStatus === "Paid" && st !== "PAID") return false;
+          if (filterInvoiceStatus === "Unpaid" && st !== "UNPAID") return false;
+          if (filterInvoiceStatus === "Partially Paid" && st !== "PARTIALLY_PAID" && st !== "PARTIAL") return false;
+        }
+        if (filterInvoiceType && filterInvoiceType !== "ALL") {
+          const mode = (inv.paymentMode || "").toLowerCase();
+          const isCredit =
+            mode === "credit" ||
+            Number(inv.balanceAmount || 0) > 0 ||
+            Number(inv.paidAmount ?? 0) < Number(inv.grandTotal ?? 0);
+          if (filterInvoiceType === "credit" && !isCredit) return false;
+          if (filterInvoiceType === "cash" && isCredit) return false;
+        }
+        return true;
+      });
+      const totalTaxable = filtered.reduce((s: number, inv: any) => s + Number(inv.taxableAmount || 0), 0);
+      const totalGst = filtered.reduce(
+        (s: number, inv: any) =>
+          s + Number(inv.cgstAmount || 0) + Number(inv.sgstAmount || 0) + Number(inv.igstAmount || 0),
+        0
+      );
+      const totalSales = filtered.reduce((s: number, inv: any) => s + Number(inv.grandTotal || 0), 0);
+      return [
+        {
+          id: "total-invoices",
+          label: "Total Invoices",
+          value: filtered.length,
+          tone: "blue",
+          icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
+        },
+        {
+          id: "total-taxable",
+          label: "Total Taxable",
+          value: formatReportInr(totalTaxable),
+          tone: "green",
+          icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+        },
+        {
+          id: "total-gst",
+          label: "Total GST",
+          value: formatReportInr(totalGst),
+          tone: "purple",
+          icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+        },
+        {
+          id: "total-sales",
+          label: "Total Sales",
+          value: formatReportInr(totalSales),
+          tone: "blue",
+          icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+        },
+      ];
+    }
+
+    if (activeTab === "purchase-register" || activeTab === "purchase-summary") {
+      const rawBills = reportData.items || [];
+      const filtered = rawBills.filter((bill: any) => {
+        if (q) {
+          const billNum = (bill.vendorInvoiceNumber || bill.billNumber || "").toLowerCase();
+          const supplier = (bill.supplierName || bill.party?.name || "").toLowerCase();
+          const gstin = (bill.supplierGstin || bill.party?.gstin || "").toLowerCase();
+          if (!billNum.includes(q) && !supplier.includes(q) && !gstin.includes(q)) return false;
+        }
+        if (filterInvoiceStatus && filterInvoiceStatus !== "ALL") {
+          const st = (bill.status || "PAID").toUpperCase();
+          if (filterInvoiceStatus === "Paid" && st !== "PAID") return false;
+          if (filterInvoiceStatus === "Unpaid" && st !== "UNPAID") return false;
+          if (filterInvoiceStatus === "Partially Paid" && st !== "PARTIALLY_PAID" && st !== "PARTIAL") return false;
+        }
+        return true;
+      });
+      const totalTaxable = filtered.reduce((s: number, b: any) => s + Number(b.taxableAmount || 0), 0);
+      const totalGst = filtered.reduce(
+        (s: number, b: any) =>
+          s + Number(b.cgstAmount || 0) + Number(b.sgstAmount || 0) + Number(b.igstAmount || 0),
+        0
+      );
+      const totalPurchases = filtered.reduce((s: number, b: any) => s + Number(b.grandTotal || 0), 0);
+      return [
+        {
+          id: "total-bills",
+          label: "Total Bills",
+          value: filtered.length,
+          tone: "blue",
+          icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
+        },
+        {
+          id: "total-taxable",
+          label: "Total Taxable",
+          value: formatReportInr(totalTaxable),
+          tone: "green",
+          icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+        },
+        {
+          id: "total-gst",
+          label: "Total GST (ITC)",
+          value: formatReportInr(totalGst),
+          tone: "purple",
+          icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+        },
+        {
+          id: "total-purchases",
+          label: "Total Purchases",
+          value: formatReportInr(totalPurchases),
+          tone: "blue",
+          icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
+        },
+      ];
+    }
+
+    if (activeTab === "bill-wise-profit") {
+      const rawInvoices = reportData.invoices || [];
+      const filtered = rawInvoices.filter((inv: any) => {
+        if (!q) return true;
+        const pName = (inv.partyName || inv.party?.name || "").toLowerCase();
+        const invNo = (inv.invoiceNumber || "").toLowerCase();
+        return pName.includes(q) || invNo.includes(q);
+      });
+      const totalSales = filtered.reduce((s: number, inv: any) => s + Number(inv.invoiceTotal || 0), 0);
+      const totalCost = filtered.reduce((s: number, inv: any) => s + Number(inv.costOfGoodsSold || 0), 0);
+      const netProfit = filtered.reduce((s: number, inv: any) => s + Number(inv.grossProfit || 0), 0);
+      return [
+        {
+          id: "profit-bills",
+          label: "Total Bills",
+          value: filtered.length,
+          tone: "blue",
+          icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
+        },
+        {
+          id: "profit-sales",
+          label: "Total Invoice Value",
+          value: formatReportInr(totalSales),
+          tone: "blue",
+          icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+        },
+        {
+          id: "profit-cost",
+          label: "Cost of Goods",
+          value: formatReportInr(totalCost),
+          tone: "amber",
+          icon: <Tag className="w-4 h-4" strokeWidth={1.8} />,
+        },
+        {
+          id: "profit-net",
+          label: "Net Profit",
+          value: formatReportInr(netProfit),
+          tone: netProfit >= 0 ? "green" : "rose",
+          icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+        },
+      ];
+    }
+
+    if (activeTab === "gst-purchase-hsn" || activeTab === "gst-sales-hsn") {
+      const rawRows = reportData.items || [];
+      const filtered = rawRows.filter((row: any) => {
+        if (!q) return true;
+        const party = (row.partyName || "").toLowerCase();
+        const item = (row.itemName || "").toLowerCase();
+        const hsn = (row.hsnCode || "").toLowerCase();
+        const inv = (row.invoiceNumber || "").toLowerCase();
+        return party.includes(q) || item.includes(q) || hsn.includes(q) || inv.includes(q);
+      });
+      const taxable = filtered.reduce((s: number, r: any) => s + Number(r.taxableValue ?? r.taxableAmount ?? 0), 0);
+      const totalGst = filtered.reduce(
+        (s: number, r: any) => s + Number(r.cgstAmount ?? r.cgst ?? 0) + Number(r.sgstAmount ?? r.sgst ?? 0) + Number(r.igstAmount ?? r.igst ?? 0),
+        0
+      );
+      const grandTotal = filtered.reduce((s: number, r: any) => s + Number(r.totalAmount ?? r.grandTotal ?? 0), 0);
+      return [
+        { id: "hsn-rows", label: "Line Entries", value: filtered.length, tone: "blue", icon: <FileText className="w-4 h-4" strokeWidth={1.8} /> },
+        { id: "hsn-taxable", label: "Taxable Value", value: formatReportInr(taxable), tone: "green", icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} /> },
+        { id: "hsn-tax", label: "Total GST", value: formatReportInr(totalGst), tone: "purple", icon: <Percent className="w-4 h-4" strokeWidth={1.8} /> },
+        { id: "hsn-total", label: "Total Value", value: formatReportInr(grandTotal), tone: "blue", icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} /> },
+      ];
+    }
+
+    if (activeTab === "delivery-challans") {
+      const list = reportData.challans || reportData.items || [];
+      const totalVal = list.reduce((s: number, c: any) => s + Number(c.grandTotal || c.totalAmount || 0), 0);
+      const converted = list.filter((c: any) => ["CONVERTED", "INVOICED", "CLOSED"].includes(String(c.status || "").toUpperCase())).length;
+      return [
+        { id: "dc-total", label: "Total Challans", value: list.length, tone: "blue", icon: <FileText className="w-4 h-4" strokeWidth={1.8} /> },
+        { id: "dc-converted", label: "Converted / Closed", value: converted, tone: "green", icon: <Package className="w-4 h-4" strokeWidth={1.8} /> },
+        { id: "dc-open", label: "Open Challans", value: Math.max(0, list.length - converted), tone: "amber", icon: <Clock className="w-4 h-4" strokeWidth={1.8} /> },
+        { id: "dc-value", label: "Total Value", value: formatReportInr(totalVal), tone: "blue", icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} /> },
+      ];
+    }
+
+    return [];
+  }, [reportData, isLoading, activeTab, filterPartyQuery, filterInvoiceStatus, filterInvoiceType]);
 
   if (!hasPermission("reports", "view")) {
     return (
@@ -806,30 +1029,218 @@ export default function ReportsPage({
           financialYear={currentFY?.name || ""}
         />
       ) : (
-        <>
+        <UniversalReportLayout
+          header={{
+            title: resolvedReportTitle,
+            subtitle: reportPeriodSubtitle,
+            onBack: handleBackToDashboard,
+            backLabel: lang === "gu" ? "રિપોર્ટ્સ પર પાછા જાઓ" : "Back to Reports",
+            rootLabel: lang === "gu" ? "અહેવાલો (Reports)" : "Reports",
+            switcher: {
+              currentIndex,
+              total: tabs.length,
+              prevTitle: prevTab.label,
+              nextTitle: nextTab.label,
+              onPrev: () => handleNavigateReport("prev"),
+              onNext: () => handleNavigateReport("next"),
+              lang,
+            },
+          }}
+          subNavigation={
+            <>
+              {activeTab === "balance-sheet" && (
+                <div className="px-3.5 py-2.5 bg-[#FFF5E5] border border-[#F5E3C2] rounded-[10px] text-[#9A6518] text-[13px] font-normal flex items-center gap-2 print:hidden">
+                  <Info className="w-4 h-4 text-[#C58A32] shrink-0" />
+                  <span>
+                    Balance sheet figures come from the accounting report for the selected period. Missing sections stay at zero instead of sample amounts.
+                  </span>
+                </div>
+              )}
+
+              {activeTab === "gstr-1" && (
+                <div className="flex items-center gap-1.5 border-b border-[#DCE3EC] bg-white rounded-[10px] px-3 pt-2 print:hidden">
+                  <button
+                    type="button"
+                    onClick={() => setGstr1SubTab("sales")}
+                    className={`px-3 pb-2.5 pt-1 text-[13px] font-medium border-b-2 transition-colors cursor-pointer ${
+                      gstr1SubTab === "sales"
+                        ? "border-[#397DBB] text-[#397DBB]"
+                        : "border-transparent text-[#66758A] hover:text-[#243247]"
+                    }`}
+                  >
+                    Sales
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGstr1SubTab("credit-notes")}
+                    className={`px-3 pb-2.5 pt-1 text-[13px] font-medium border-b-2 transition-colors cursor-pointer ${
+                      gstr1SubTab === "credit-notes"
+                        ? "border-[#397DBB] text-[#397DBB]"
+                        : "border-transparent text-[#66758A] hover:text-[#243247]"
+                    }`}
+                  >
+                    Sales Return / Credit Note
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setGstr1SubTab("debit-notes")}
+                    className={`px-3 pb-2.5 pt-1 text-[13px] font-medium border-b-2 transition-colors cursor-pointer ${
+                      gstr1SubTab === "debit-notes"
+                        ? "border-[#397DBB] text-[#397DBB]"
+                        : "border-transparent text-[#66758A] hover:text-[#243247]"
+                    }`}
+                  >
+                    Purchase Return / Debit Note
+                  </button>
+                </div>
+              )}
+            </>
+          }
+          filters={{
+            lang,
+            selectedPreset: selectedDatePreset,
+            onSelectPreset: handleSelectDatePreset,
+            startDate,
+            endDate,
+            onChangeStartDate: setStartDate,
+            onChangeEndDate: setEndDate,
+            showSearch:
+              activeTab !== "profit-loss" &&
+              activeTab !== "balance-sheet" &&
+              activeTab !== "cash-flow" &&
+              activeTab !== "gstr-3b",
+            searchValue: filterPartyQuery,
+            onSearchChange: setFilterPartyQuery,
+            searchPlaceholder: getSearchPlaceholder(activeTab),
+            children: (
+              <>
+                {activeTab === "sales-summary" && (
+                  <div className="w-full sm:w-[155px]">
+                    <CustomSelect
+                      size="sm"
+                      value={filterStaff}
+                      onChange={(val: any) => setFilterStaff(val)}
+                      options={[
+                        { value: "ALL", label: "All Staff" },
+                        { value: "Admin", label: "Admin" },
+                        { value: "Accountant", label: "Accountant" },
+                        { value: "Sales Rep", label: "Sales Rep" },
+                      ]}
+                      triggerClassName="h-[40px] rounded-[8px] border-[#DCE3EC] bg-white text-[#243247] font-medium"
+                    />
+                  </div>
+                )}
+
+                {(activeTab === "sales-summary" || activeTab === "sales-register") && (
+                  <div className="w-full sm:w-[165px]">
+                    <CustomSelect
+                      size="sm"
+                      value={filterInvoiceType}
+                      onChange={(val: any) => setFilterInvoiceType(val)}
+                      options={[
+                        { value: "ALL", label: "Invoice Type: All" },
+                        { value: "credit", label: "Credit" },
+                        { value: "cash", label: "Cash" },
+                      ]}
+                      triggerClassName="h-[40px] rounded-[8px] border-[#DCE3EC] bg-white text-[#243247] font-medium"
+                    />
+                  </div>
+                )}
+
+                {(activeTab === "sales-summary" ||
+                  activeTab === "sales-register" ||
+                  activeTab === "purchase-register" ||
+                  activeTab === "purchase-summary" ||
+                  activeTab === "quotations") && (
+                  <div className="w-full sm:w-[155px]">
+                    <CustomSelect
+                      size="sm"
+                      value={filterInvoiceStatus}
+                      onChange={(val: any) => setFilterInvoiceStatus(val)}
+                      options={[
+                        { value: "ALL", label: "Status: All" },
+                        { value: "Paid", label: activeTab === "quotations" ? "Accepted" : "Paid" },
+                        { value: "Unpaid", label: activeTab === "quotations" ? "Pending / Open" : "Unpaid" },
+                        ...(activeTab !== "quotations" ? [{ value: "Partially Paid", label: "Partially Paid" }] : []),
+                      ]}
+                      triggerClassName="h-[40px] rounded-[8px] border-[#DCE3EC] bg-white text-[#243247] font-medium"
+                    />
+                  </div>
+                )}
+
+                {activeTab === "daybook" && (
+                  <div className="w-full sm:w-[190px]">
+                    <CustomSelect
+                      size="sm"
+                      value={filterTransactionType}
+                      onChange={(val: any) => setFilterTransactionType(val)}
+                      options={[
+                        { value: "ALL", label: "All Transactions" },
+                        { value: "Sales Invoices", label: "Sales Invoices" },
+                        { value: "Purchase Invoices", label: "Purchase Invoices" },
+                        { value: "Payment In", label: "Payment In" },
+                        { value: "Payment Out", label: "Payment Out" },
+                        { value: "Quotation / Estimate", label: "Quotation / Estimate" },
+                        { value: "Sales Return", label: "Sales Return" },
+                        { value: "Purchase Return", label: "Purchase Return" },
+                        { value: "Purchase Orders", label: "Purchase Orders" },
+                        { value: "Add Money", label: "Add Money" },
+                      ]}
+                      triggerClassName="h-[40px] rounded-[8px] border-[#DCE3EC] bg-white text-[#243247] font-medium"
+                    />
+                  </div>
+                )}
+
+                {activeTab === "party-ledger" && (
+                  <div className="w-full sm:w-[240px]">
+                    <CustomCombobox
+                      size="sm"
+                      value={selectedPartyId}
+                      onChange={(val: any) => setSelectedPartyId(val)}
+                      options={[
+                        { value: "", label: "Select party by name..." },
+                        ...partiesList.map((p) => ({
+                          value: p.id,
+                          label: `${lang === "gu" && p.nameGujarati ? p.nameGujarati : p.name} (${p.type})`,
+                        })),
+                      ]}
+                      placeholder="Select party by name..."
+                      triggerClassName="h-[40px] rounded-[8px] border-[#DCE3EC] bg-white text-[#243247] font-medium"
+                    />
+                  </div>
+                )}
+
+                {activeTab === "outstanding" && (
+                  <div className="w-full sm:w-[215px]">
+                    <CustomSelect
+                      size="sm"
+                      value={outstandingPartyFilter}
+                      onChange={(val: any) => setOutstandingPartyFilter(val)}
+                      options={[
+                        { value: "ALL", label: "All (Debtors & Creditors)" },
+                        { value: "CUSTOMER", label: "Customers Only (Debtors)" },
+                        { value: "SUPPLIER", label: "Suppliers Only (Creditors)" },
+                      ]}
+                      triggerClassName="h-[40px] rounded-[8px] border-[#DCE3EC] bg-white text-[#243247] font-medium"
+                    />
+                  </div>
+                )}
+              </>
+            ),
+          }}
+          summaryMetrics={topSummaryMetrics}
+          actions={{
+            onShareCa: () => setIsCaModalOpen(true),
+            onEmailExcel: () => setIsEmailModalOpen(true),
+            onDownload: () => handleExportReport(activeTab === "gstr-1" ? ("json" as any) : "xlsx"),
+            downloadLabel: activeTab === "gstr-1" ? "Download JSON" : "Download Excel",
+            isDownloading: isExporting,
+            onPrint: handlePrintReport,
+          }}
+        >
           {/* Authoritative Corporate Print Header (Visible strictly on Print & PDF output) */}
           <ReportPrintHeader
-            title={
-              activeTab === "gst-purchase-hsn"
-                ? "GST Purchase (With HSN)"
-                : activeTab === "gst-sales-hsn"
-                ? "GST Sales (With HSN)"
-                : activeTab === "sales-summary"
-                ? "Sales Summary - Staff wise"
-                : activeTab === "balance-sheet"
-                ? "Balance Sheet (As of Today)"
-                : activeTab === "bill-wise-profit"
-                ? "Bill Wise Profit"
-                : activeTab === "party-ledger"
-                ? "Party Statement (Ledger)"
-                : activeTab === "daybook"
-                ? "Daybook"
-                : activeTab === "gstr-1"
-                ? "GSTR-1 (Sales)"
-                : activeTab === "stock-summary"
-                ? "Stock Summary"
-                : currentTabMeta.label
-            }
+            title={resolvedReportTitle}
             company={currentCompany}
             startDate={startDate}
             endDate={endDate}
@@ -841,401 +1252,21 @@ export default function ReportsPage({
             }
           />
 
-          {/* 1. Header matching MyBillBook Report Screen */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1 pb-1 print:hidden">
-            <div className="flex items-center gap-3 flex-wrap min-w-0">
-              <button
-                type="button"
-                onClick={handleBackToDashboard}
-                className="p-1 rounded-md text-slate-700 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
-                title="Back to Reports Dashboard"
-              >
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                </svg>
-              </button>
-
-              <div className="min-w-0">
-              <p className="typo-breadcrumb text-[#64748B]">Reports / {currentTabMeta.label}</p>
-              <h1 className="typo-page-title text-[#182230] truncate">
-                {activeTab === "gst-purchase-hsn"
-                  ? "GST Purchase (With HSN)"
-                  : activeTab === "gst-sales-hsn"
-                  ? "GST Sales (With HSN)"
-                  : activeTab === "sales-summary"
-                  ? "Sales Summary - Staff wise"
-                  : activeTab === "balance-sheet"
-                  ? "Balance Sheet (As of Today)"
-                  : activeTab === "bill-wise-profit"
-                  ? "Bill Wise Profit"
-                  : activeTab === "party-ledger"
-                  ? "Party Statement (Ledger)"
-                  : activeTab === "daybook"
-                  ? "Daybook"
-                  : activeTab === "gstr-1"
-                  ? "GSTR-1 (Sales)"
-                  : activeTab === "stock-summary"
-                  ? "Stock Summary"
-                  : currentTabMeta.label}
-              </h1>
-              <p className="text-[12px] text-[#64748B]">{formatDate(startDate)} to {formatDate(endDate)}{currentCompany?.tradeName || currentCompany?.legalName ? ` · ${currentCompany.tradeName || currentCompany.legalName}` : ""}</p>
-              </div>
-
-              {/* Favourite Pill Button */}
-              <button
-                type="button"
-                onClick={() => toggleFavorite(activeTab)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border transition-all cursor-pointer ${
-                  favorites.includes(activeTab)
-                    ? "bg-[#FFFBEB] border-amber-300 text-amber-800"
-                    : "bg-white border-slate-300 text-slate-700 hover:bg-slate-50"
-                }`}
-              >
-                <Star
-                  className={`w-3.5 h-3.5 ${
-                    favorites.includes(activeTab)
-                      ? "text-[#F59E0B] fill-amber-400"
-                      : "text-slate-400"
-                  }`}
-                />
-                <span>Favourite</span>
-              </button>
-            </div>
-
-            {/* Quick Report Switcher Controls (Keyboard Arrow Left / Right) */}
-            <div className="flex items-center gap-1.5 self-start sm:self-auto shrink-0 bg-white border border-slate-200/90 rounded-xl p-1 shadow-2xs">
-              <div className="hidden lg:flex items-center gap-1 text-[11px] text-slate-500 font-medium px-2 py-0.5 border-r border-slate-200">
-                <span className="text-slate-400 font-normal">{lang === "gu" ? "કીબોર્ડ:" : "Keys:"}</span>
-                <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-slate-100 border border-slate-300 rounded text-slate-600">←</kbd>
-                <kbd className="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-slate-100 border border-slate-300 rounded text-slate-600">→</kbd>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => handleNavigateReport("prev")}
-                title={`Previous Report: ${prevTab.label} (Press ← or Alt+←)`}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-700 hover:text-indigo-600 hover:bg-indigo-50/70 transition-all cursor-pointer"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">{lang === "gu" ? "પાછલું" : "Previous"}</span>
-              </button>
-
-              <span className="text-[11px] font-semibold text-slate-500 px-1.5 select-none tabular-nums border-x border-slate-200" title={`Report ${currentIndex + 1} of ${tabs.length}`}>
-                {currentIndex + 1} / {tabs.length}
-              </span>
-
-              <button
-                type="button"
-                onClick={() => handleNavigateReport("next")}
-                title={`Next Report: ${nextTab.label} (Press → or Alt+→)`}
-                className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-slate-700 hover:text-indigo-600 hover:bg-indigo-50/70 transition-all cursor-pointer"
-              >
-                <span className="hidden sm:inline">{lang === "gu" ? "આગલું" : "Next"}</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Contextual notice banner for Balance Sheet */}
-          {activeTab === "balance-sheet" && (
-            <div className="p-3 bg-amber-50/70 border border-amber-200/60 rounded-xl text-amber-900 text-xs font-medium flex items-center justify-between print:hidden">
-              <div className="flex items-center gap-2">
-                <Info className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-                <span>Balance sheet figures come from the accounting report for the selected period. Missing sections stay at zero instead of sample amounts.</span>
-              </div>
-            </div>
-          )}
-
-          {/* Contextual tabs for GSTR-1 */}
-          {activeTab === "gstr-1" && (
-            <div className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 pt-2 print:hidden">
-              <button
-                type="button"
-                onClick={() => setGstr1SubTab("sales")}
-                className={`pb-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-                  gstr1SubTab === "sales"
-                    ? "border-indigo-600 text-indigo-600"
-                    : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Sales
-              </button>
-              <button
-                type="button"
-                onClick={() => setGstr1SubTab("credit-notes")}
-                className={`pb-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-                  gstr1SubTab === "credit-notes"
-                    ? "border-indigo-600 text-indigo-600"
-                    : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Sales Return/ Credit Note
-              </button>
-              <button
-                type="button"
-                onClick={() => setGstr1SubTab("debit-notes")}
-                className={`pb-2.5 text-xs font-bold border-b-2 transition-all cursor-pointer ${
-                  gstr1SubTab === "debit-notes"
-                    ? "border-indigo-600 text-indigo-600"
-                    : "border-transparent text-slate-500 hover:text-slate-800"
-                }`}
-              >
-                Purchase Return/ Debit Note
-              </button>
-            </div>
-          )}
-
-          {/* 2. Responsive Action & Filter Bar matching MyBillBook */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 w-full min-w-0 py-1 print:hidden">
-            <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto flex-1 min-w-0">
-              {/* Date Preset Selector */}
-              <div className="flex items-center gap-1.5">
-                <div className="w-[140px]">
-                  <CustomSelect
-                    size="sm"
-                    value={selectedDatePreset}
-                    onChange={(val: any) => handleSelectDatePreset(val)}
-                    options={[
-                      { value: "Today", label: "Today" },
-                      { value: "Yesterday", label: "Yesterday" },
-                      { value: "This Week", label: "This Week" },
-                      { value: "This Month", label: "This Month" },
-                      { value: "Last Month", label: "Last Month" },
-                      { value: "Last 30 Days", label: "Last 30 Days" },
-                      { value: "This Quarter", label: "This Quarter" },
-                      { value: "This FY", label: "This FY" },
-                      { value: "Last FY", label: "Last FY" },
-                      { value: "Custom", label: "Custom Range" },
-                    ]}
-                    triggerClassName="rounded-md border-[#CBD5E1] bg-white text-slate-700 font-medium"
-                  />
-                </div>
-
-                {selectedDatePreset === "Custom" && (
-                  <div className="flex items-center gap-1">
-                    <div className="w-36">
-                      <CustomDatePicker
-                        size="sm"
-                        value={startDate}
-                        onChange={(val) => setStartDate(val)}
-                      />
-                    </div>
-                    <span className="text-xs text-slate-400">-</span>
-                    <div className="w-36">
-                      <CustomDatePicker
-                        size="sm"
-                        value={endDate}
-                        onChange={(val) => setEndDate(val)}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Contextual filter: Unified Search Input */}
-              {activeTab !== "profit-loss" &&
-                activeTab !== "balance-sheet" &&
-                activeTab !== "cash-flow" &&
-                activeTab !== "gstr-3b" && (
-                <div className="relative min-w-[160px] sm:min-w-[200px] max-w-[280px] flex-1 sm:flex-initial">
-                  <input
-                    type="text"
-                    placeholder={getSearchPlaceholder(activeTab)}
-                    value={filterPartyQuery}
-                    onChange={(e) => setFilterPartyQuery(e.target.value)}
-                    className="w-full pl-7 pr-6 py-1.5 text-[13px] bg-white border border-[#CBD5E1] rounded-md focus:outline-none focus:ring-1 focus:ring-slate-400 placeholder:text-slate-400 text-slate-700 shadow-2xs h-10"
-                  />
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
-                    <Search className="w-3.5 h-3.5" />
-                  </span>
-                  {filterPartyQuery && (
-                    <button
-                      type="button"
-                      onClick={() => setFilterPartyQuery("")}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer p-0.5"
-                      title="Clear search"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* Contextual filter: Staff Filter */}
-              {activeTab === "sales-summary" && (
-                <div className="w-[130px]">
-                  <CustomSelect
-                    size="sm"
-                    value={filterStaff}
-                    onChange={(val: any) => setFilterStaff(val)}
-                    options={[
-                      { value: "ALL", label: "All Staff" },
-                      { value: "Admin", label: "Admin" },
-                      { value: "Accountant", label: "Accountant" },
-                      { value: "Sales Rep", label: "Sales Rep" },
-                    ]}
-                    triggerClassName="rounded-md border-[#CBD5E1] bg-white text-slate-700 font-medium"
-                  />
-                </div>
-              )}
-
-              {/* Contextual filter: Invoice Type */}
-              {(activeTab === "sales-summary" || activeTab === "sales-register") && (
-                <div className="w-[150px]">
-                  <CustomSelect
-                    size="sm"
-                    value={filterInvoiceType}
-                    onChange={(val: any) => setFilterInvoiceType(val)}
-                    options={[
-                      { value: "ALL", label: "Invoice Type: All" },
-                      { value: "credit", label: "Credit" },
-                      { value: "cash", label: "Cash" },
-                    ]}
-                    triggerClassName="rounded-md border-[#CBD5E1] bg-white text-slate-700 font-medium"
-                  />
-                </div>
-              )}
-
-              {/* Contextual filter: Invoice Status */}
-              {(activeTab === "sales-summary" ||
-                activeTab === "sales-register" ||
-                activeTab === "purchase-register" ||
-                activeTab === "purchase-summary" ||
-                activeTab === "quotations") && (
-                <div className="w-[140px]">
-                  <CustomSelect
-                    size="sm"
-                    value={filterInvoiceStatus}
-                    onChange={(val: any) => setFilterInvoiceStatus(val)}
-                    options={[
-                      { value: "ALL", label: "Status: All" },
-                      { value: "Paid", label: activeTab === "quotations" ? "Accepted" : "Paid" },
-                      { value: "Unpaid", label: activeTab === "quotations" ? "Pending / Open" : "Unpaid" },
-                      ...(activeTab !== "quotations" ? [{ value: "Partially Paid", label: "Partially Paid" }] : []),
-                    ]}
-                    triggerClassName="rounded-md border-[#CBD5E1] bg-white text-slate-700 font-medium"
-                  />
-                </div>
-              )}
-
-              {/* Contextual filter: Daybook Transaction Type */}
-              {activeTab === "daybook" && (
-                <div className="w-[180px]">
-                  <CustomSelect
-                    size="sm"
-                    value={filterTransactionType}
-                    onChange={(val: any) => setFilterTransactionType(val)}
-                    options={[
-                      { value: "ALL", label: "All Transactions" },
-                      { value: "Sales Invoices", label: "Sales Invoices" },
-                      { value: "Purchase Invoices", label: "Purchase Invoices" },
-                      { value: "Payment In", label: "Payment In" },
-                      { value: "Payment Out", label: "Payment Out" },
-                      { value: "Quotation / Estimate", label: "Quotation / Estimate" },
-                      { value: "Sales Return", label: "Sales Return" },
-                      { value: "Purchase Return", label: "Purchase Return" },
-                      { value: "Purchase Orders", label: "Purchase Orders" },
-                      { value: "Add Money", label: "Add Money" },
-                    ]}
-                    triggerClassName="rounded-md border-[#CBD5E1] bg-white text-slate-700 font-medium"
-                  />
-                </div>
-              )}
-
-              {/* Contextual filter: Party Selector for party-ledger */}
-              {activeTab === "party-ledger" && (
-                <div className="w-[220px]">
-                  <CustomCombobox
-                    size="sm"
-                    value={selectedPartyId}
-                    onChange={(val: any) => setSelectedPartyId(val)}
-                    options={[
-                      { value: "", label: "Select party by name..." },
-                      ...partiesList.map((p) => ({
-                        value: p.id,
-                        label: `${lang === "gu" && p.nameGujarati ? p.nameGujarati : p.name} (${p.type})`,
-                      })),
-                    ]}
-                    placeholder="Select party by name..."
-                    triggerClassName="rounded-md border-[#CBD5E1] bg-white text-slate-700 font-medium"
-                  />
-                </div>
-              )}
-
-              {/* Contextual filter: Party Type for outstanding balances */}
-              {activeTab === "outstanding" && (
-                <div className="w-[200px]">
-                  <CustomSelect
-                    size="sm"
-                    value={outstandingPartyFilter}
-                    onChange={(val: any) => setOutstandingPartyFilter(val)}
-                    options={[
-                      { value: "ALL", label: "All (Debtors & Creditors)" },
-                      { value: "CUSTOMER", label: "Customers Only (Debtors)" },
-                      { value: "SUPPLIER", label: "Suppliers Only (Creditors)" },
-                    ]}
-                    triggerClassName="rounded-md border-[#CBD5E1] bg-white text-slate-700 font-medium"
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Right: Email Excel, Download Excel, Print PDF (Matching MyBillBook) */}
-            <div className="flex items-center gap-2 self-end md:self-auto shrink-0">
-              <button
-                type="button"
-                onClick={() => setIsEmailModalOpen(true)}
-                className="h-9 px-3 text-[13px] font-medium text-slate-700 bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-md shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer"
-              >
-                <Mail className="w-3.5 h-3.5 text-slate-500" />
-                <span>Email Excel</span>
-              </button>
-
-              {activeTab === "gstr-1" ? (
-                <button
-                  type="button"
-                  onClick={() => handleExportReport("json" as any)}
-                  className="h-9 px-3 text-[13px] font-medium text-slate-700 bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-md shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Download JSON</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => handleExportReport("xlsx")}
-                  className="h-9 px-3 text-[13px] font-medium text-slate-700 bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-md shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5 text-slate-500" />
-                  <span>Download Excel</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={handlePrintReport}
-                className="h-9 px-3 text-[13px] font-medium text-slate-700 bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] rounded-md shadow-2xs transition-colors flex items-center gap-1.5 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5 text-slate-500" />
-                <span className="hidden sm:inline">Print PDF</span>
-              </button>
-            </div>
-          </div>
-
           {/* Date Range Validation Warning */}
           {isDateRangeInvalid && (
-            <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-800 flex items-center justify-between gap-3 print:hidden">
+            <div className="p-3.5 bg-[#FFF5E5] border border-[#F5E3C2] rounded-[10px] text-[13px] text-[#B47B27] flex items-center justify-between gap-3 print:hidden">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span className="font-semibold">
+                <AlertTriangle className="w-4 h-4 text-[#C58A32] shrink-0" />
+                <span className="font-medium">
                   {lang === "gu"
                     ? "શરૂઆતની તારીખ અંતિમ તારીખ પછીની ન હોઈ શકે. કૃપા કરીને યોગ્ય તારીખ પસંદ કરો."
                     : "Start date cannot be after End date. Please select a valid date range."}
                 </span>
               </div>
               <button
+                type="button"
                 onClick={handleResetDates}
-                className="px-2.5 py-1 bg-amber-200 hover:bg-amber-300 text-amber-900 rounded font-medium text-[13px]"
+                className="px-3 py-1 bg-white border border-[#DCE3EC] hover:bg-[#F6F8FB] text-[#243247] rounded-[8px] font-medium text-[13px] cursor-pointer"
               >
                 Reset
               </button>
@@ -1246,37 +1277,30 @@ export default function ReportsPage({
           <div className="w-full min-w-0 max-w-full min-h-[350px]">
             {/* Error State with Retry Button */}
             {error && (
-              <div className="p-4 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+              <div className="p-4 bg-[#FCEEEE] border border-[#F5D6D6] rounded-[10px] text-[13px] text-[#C75B5B] flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span className="font-semibold leading-relaxed">{error}</span>
+                  <AlertTriangle className="w-4 h-4 text-[#C75B5B] shrink-0" />
+                  <span className="font-medium leading-relaxed">{error}</span>
                 </div>
                 <button
+                  type="button"
                   onClick={fetchReport}
-                  className="h-9 px-3 bg-rose-600 hover:bg-rose-700 text-white font-medium rounded-lg transition-colors shrink-0 self-end sm:self-auto"
+                  className="h-9 px-3.5 bg-[#C75B5B] hover:bg-[#B24B4B] text-white font-medium rounded-[8px] transition-colors shrink-0 self-end sm:self-auto cursor-pointer"
                 >
                   Retry
                 </button>
               </div>
             )}
 
-            {/* Loading State with Saffron Spinner */}
+            {/* Loading State */}
             {isLoading ? (
-              <div className="py-24 text-center text-[#667085]">
-                <div className="inline-block w-9 h-9 border-3 border-[#0F172A] border-t-transparent rounded-full animate-spin mb-3" />
-                <p className="text-sm font-semibold text-[#202124]">
-                  {lang === "gu" ? "અહેવાલ લોડ થઈ રહ્યો છે..." : "Computing authoritative report from backend database..."}
-                </p>
-                <p className="text-xs text-[#98A2B3] mt-1">
-                  {lang === "gu" ? "કૃપા કરીને થોડીવાર રાહ જુઓ" : "Fetching transactions and ledger aggregates..."}
-                </p>
-              </div>
+              <ReportLoadingState lang={lang} />
             ) : !reportData ? (
               <ReportEmptyState
                 title="No report data loaded"
                 titleGu="કોઈ અહેવાલ ડેટા મળ્યો નથી"
-                description="Click 'Apply Date Filters' to retrieve statutory records."
-                descriptionGu="રેકોર્ડ જોવા માટે 'ફિલ્ટર લાગુ કરો' પર ક્લિક કરો."
+                description="Select a valid date range or click Refresh to retrieve records."
+                descriptionGu="રેકોર્ડ જોવા માટે યોગ્ય તારીખ પસંદ કરો અથવા Refresh પર ક્લિક કરો."
                 secondaryAction={{ label: "Refresh", onClick: fetchReport }}
                 lang={lang}
               />
@@ -1326,11 +1350,11 @@ export default function ReportsPage({
 
                   if (invoicesList.length === 0) {
                     return (
-                      <div className="py-12 px-4 text-center bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                        <p className="text-sm font-semibold text-slate-800">
+                      <div className="py-12 px-4 text-center bg-white border border-[#DCE3EC] rounded-[10px] shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
+                        <p className="text-[14px] font-medium text-[#243247]">
                           {lang === "gu" ? "ફિલ્ટર સાથે મેળ ખાતા કોઈ બિલ મળ્યા નથી" : "No sales invoices match your search or filters"}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-[12px] text-[#66758A] mt-1">
                           {lang === "gu" ? "કૃપા કરીને સર્ચ કીવર્ડ અથવા સ્ટેટસ ફિલ્ટર બદલો" : "Try clearing your search query or changing status filters."}
                         </p>
                         <button
@@ -1340,7 +1364,7 @@ export default function ReportsPage({
                             setFilterInvoiceStatus("ALL");
                             setFilterInvoiceType("ALL");
                           }}
-                          className="mt-3 h-9 px-3 text-[13px] font-medium text-[#0047BA] hover:text-[#00358A] bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200 rounded-lg transition-colors cursor-pointer"
+                          className="mt-3 h-9 px-3 text-[13px] font-medium text-[#397DBB] hover:text-[#286BA9] bg-[#EAF2FA] border border-[#DCE3EC] rounded-[8px] transition-colors cursor-pointer"
                         >
                           Clear Filters
                         </button>
@@ -1348,52 +1372,78 @@ export default function ReportsPage({
                     );
                   }
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(invoicesList);
+                  const sortedInvoices = sortRowsWithConfig(invoicesList, sortConfig, (inv: any, key: string) => {
+                    switch (key) {
+                      case "date":
+                        return inv.invoiceDate || "";
+                      case "invoiceNo":
+                        return inv.invoiceNumber || "";
+                      case "customer":
+                        return inv.partyName || inv.party?.name || "Cash Sale";
+                      case "taxable":
+                        return Number(inv.taxableAmount || 0);
+                      case "cgst":
+                        return Number(inv.cgstAmount || 0);
+                      case "sgst":
+                        return Number(inv.sgstAmount || 0);
+                      case "igst":
+                        return Number(inv.igstAmount || 0);
+                      case "total":
+                        return Number(inv.grandTotal || 0);
+                      case "status":
+                        return inv.status || "";
+                      default:
+                        return "";
+                    }
+                  });
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedInvoices);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full max-w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full max-w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-1">
-<table className="w-full min-w-[850px] text-left text-xs border-collapse">
+<table className="w-full min-w-[850px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-semibold uppercase tracking-wider">
-                              <th className="py-3 px-3.5 whitespace-nowrap">DATE</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">INVOICE NO</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">CUSTOMER NAME</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">GSTIN</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">TAXABLE (₹)</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">CGST</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">SGST</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">IGST</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">TOTAL (₹)</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">STATUS</th>
+                            <tr>
+                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} className="whitespace-nowrap" />
+                              <SortableTh label="Invoice No." sortKey="invoiceNo" sortConfig={sortConfig} onSort={handleSort} className="whitespace-nowrap" />
+                              <SortableTh label="Customer Name" sortKey="customer" sortConfig={sortConfig} onSort={handleSort} className="whitespace-nowrap" />
+                              <th className="whitespace-nowrap">GSTIN</th>
+                              <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
+                              <SortableTh label="CGST (₹)" sortKey="cgst" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
+                              <SortableTh label="SGST (₹)" sortKey="sgst" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
+                              <SortableTh label="IGST (₹)" sortKey="igst" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
+                              <SortableTh label="Total (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
+                              <SortableTh label="Status" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" className="whitespace-nowrap" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.map((inv: any, idx: number) => (
                               <tr
                                 key={inv.id || `inv-${idx}`}
                                 onClick={() => inv.id && router.push(`/sales/invoices/${inv.id}`)}
-                                className={`hover:bg-[#F8FAFC] transition-colors ${inv.id ? "cursor-pointer" : ""}`}
+                                className={inv.id ? "cursor-pointer" : ""}
                               >
-                                <td className="py-3 px-3.5 text-[#1E293B] font-normal whitespace-nowrap">
+                                <td className="tabular-nums whitespace-nowrap">
                                   {formatDisplayDate(inv.invoiceDate)}
                                 </td>
-                                <td className="py-3 px-3.5 font-normal text-[#1E293B]">{inv.invoiceNumber}</td>
-                                <td className="py-3 px-3.5 font-normal text-[#1E293B] uppercase">
+                                <td className="font-medium text-[#397DBB] whitespace-nowrap">
+                                  {inv.invoiceNumber}
+                                </td>
+                                <td className="uppercase">
                                   {inv.partyName || inv.party?.name || "Cash Sale"}
                                 </td>
-                                <td className="py-3 px-3.5 text-[#64748B] font-normal">
+                                <td className="text-[#66758A] tabular-nums">
                                   {inv.partyGstin || inv.party?.gstin || "—"}
                                 </td>
-                                <td className="py-3 px-3.5 text-right text-[#1E293B] font-normal">₹{Number(inv.taxableAmount || 0).toFixed(2)}</td>
-                                <td className="py-3 px-3.5 text-right text-[#1E293B] font-normal">₹{Number(inv.cgstAmount || 0).toFixed(2)}</td>
-                                <td className="py-3 px-3.5 text-right text-[#1E293B] font-normal">₹{Number(inv.sgstAmount || 0).toFixed(2)}</td>
-                                <td className="py-3 px-3.5 text-right text-[#1E293B] font-normal">₹{Number(inv.igstAmount || 0).toFixed(2)}</td>
-                                <td className="py-3 px-3.5 text-right font-semibold text-[#1E293B]">
-                                  ₹{Number(inv.grandTotal || 0).toFixed(2)}
+                                <td className="text-right tabular-nums">{formatReportInr(inv.taxableAmount)}</td>
+                                <td className="text-right tabular-nums">{formatReportInr(inv.cgstAmount)}</td>
+                                <td className="text-right tabular-nums">{formatReportInr(inv.sgstAmount)}</td>
+                                <td className="text-right tabular-nums">{formatReportInr(inv.igstAmount)}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">
+                                  {formatReportInr(inv.grandTotal)}
                                 </td>
-                                <td className="py-3 px-3.5">
-                                  <StatusBadge status={inv.status} />
+                                <td className="text-center">
+                                  <ReportStatusBadge status={inv.status} />
                                 </td>
                               </tr>
                             ))}
@@ -1426,45 +1476,58 @@ export default function ReportsPage({
                     return pName.includes(q) || invNo.includes(q);
                   });
 
-                  const totalProfit = filteredInvoices.reduce(
-                    (s: number, inv: any) => s + (Number(inv.grossProfit) || 0),
-                    0
+                  const sortedProfitInvoices = sortRowsWithConfig(
+                    filteredInvoices,
+                    sortConfig,
+                    (inv: any, key: string) => {
+                      const profit =
+                        inv.grossProfit !== undefined
+                          ? Number(inv.grossProfit)
+                          : Number(inv.invoiceTotal || 0) - Number(inv.costOfGoodsSold || 0);
+                      switch (key) {
+                        case "date":
+                          return inv.invoiceDate || "";
+                        case "invoiceNo":
+                          return inv.invoiceNumber || "";
+                        case "party":
+                          return inv.partyName || inv.party?.name || "Cash Sale";
+                        case "invoiceTotal":
+                          return Number(inv.invoiceTotal || 0);
+                        case "salesAmount":
+                          return Number(inv.taxableAmount || inv.invoiceTotal || 0);
+                        case "cost":
+                          return Number(inv.costOfGoodsSold || 0);
+                        case "profit":
+                          return profit;
+                        default:
+                          return "";
+                      }
+                    }
                   );
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(filteredInvoices);
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedProfitInvoices);
 
                   return (
                     <>
-                      {/* MyBillBook Clean Inline KPI Metric */}
-                      <div className="py-1">
-                        <span className="text-xs font-semibold text-slate-700">Net Profit: </span>
-                        <span className="tabular-nums font-bold text-sm text-[#0F172A]">
-                          {totalProfit < 0
-                            ? `- ₹ ${Math.abs(totalProfit).toLocaleString("en-IN", { minimumFractionDigits: 0 })}`
-                            : `₹ ${totalProfit.toLocaleString("en-IN", { minimumFractionDigits: 0 })}`}
-                        </span>
-                      </div>
-
-                      {/* MyBillBook Exact Column Table */}
-                      <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-2">
-<table className="w-full min-w-[750px] text-left text-xs border-collapse">
+<table className="w-full min-w-[750px] text-left border-collapse">
                             <thead>
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase text-[10px] font-bold tracking-wider">
-                                <th className="py-2.5 px-3">{lang === "gu" ? "તારીખ" : "DATE"}</th>
-                                <th className="py-2.5 px-3">{lang === "gu" ? "ઇનવોઇસ નં." : "INVOICE NO."}</th>
-                                <th className="py-2.5 px-3">{lang === "gu" ? "પાર્ટીનું નામ" : "PARTY NAME"}</th>
-                                <th className="py-2.5 px-3 text-right">{lang === "gu" ? "ઇનવોઇસ રકમ" : "INVOICE AMOUNT"}</th>
-                                <th className="py-2.5 px-3 text-right">{lang === "gu" ? "વેચાણ રકમ" : "SALES AMOUNT"}</th>
-                                <th className="py-2.5 px-3 text-right">{lang === "gu" ? "ખરીદી રકમ" : "PURCHASE AMOUNT"}</th>
-                                <th className="py-2.5 px-3 text-right">{lang === "gu" ? "નફો" : "PROFIT"}</th>
+                              <tr>
+                                <SortableTh label={lang === "gu" ? "તારીખ" : "Date"} sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                                <SortableTh label={lang === "gu" ? "ઇનવોઇસ નં." : "Invoice No."} sortKey="invoiceNo" sortConfig={sortConfig} onSort={handleSort} />
+                                <SortableTh label={lang === "gu" ? "પાર્ટીનું નામ" : "Party Name"} sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                                <SortableTh label={lang === "gu" ? "ઇનવોઇસ રકમ" : "Invoice Amount"} sortKey="invoiceTotal" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label={lang === "gu" ? "વેચાણ રકમ" : "Sales Amount"} sortKey="salesAmount" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label={lang === "gu" ? "ખરીદી રકમ" : "Purchase Amount"} sortKey="cost" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label={lang === "gu" ? "નફો" : "Profit"} sortKey="profit" sortConfig={sortConfig} onSort={handleSort} align="right" />
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E2E8F0]">
+                            <tbody>
                               {paginatedList.length === 0 ? (
                                 <tr>
-                                  <td colSpan={7} className="py-8 text-center text-slate-400">
+                                  <td colSpan={7} className="py-8 text-center text-[#66758A]">
                                     {lang === "gu" ? "કોઈ રેકોર્ડ મળ્યો નથી" : "No invoices found for this selection"}
                                   </td>
                                 </tr>
@@ -1479,22 +1542,22 @@ export default function ReportsPage({
                                     <tr
                                       key={inv.id || `inv-profit-${idx}`}
                                       onClick={() => inv.id && router.push(`/sales/invoices/${inv.id}`)}
-                                      className={`hover:bg-[#F8FAFC] transition-colors ${inv.id ? "cursor-pointer" : ""}`}
+                                      className={inv.id ? "cursor-pointer" : ""}
                                     >
-                                      <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{inv.invoiceDate}</td>
-                                      <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A]">{inv.invoiceNumber}</td>
-                                      <td className="py-2.5 px-3 font-medium text-[#0F172A]">{inv.partyName || inv.party?.name || "Cash Sale"}</td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">
-                                        ₹{Number(inv.invoiceTotal || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                      <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatDisplayDate(inv.invoiceDate)}</td>
+                                      <td className="tabular-nums font-medium text-[#397DBB] whitespace-nowrap">{inv.invoiceNumber}</td>
+                                      <td className="text-[#243247]">{inv.partyName || inv.party?.name || "Cash Sale"}</td>
+                                      <td className="text-right tabular-nums font-medium text-[#243247]">
+                                        {formatReportInr(inv.invoiceTotal)}
                                       </td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">
-                                        ₹{Number(inv.taxableAmount || inv.invoiceTotal || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                      <td className="text-right tabular-nums">
+                                        {formatReportInr(inv.taxableAmount || inv.invoiceTotal || 0)}
                                       </td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">
-                                        ₹{Number(inv.costOfGoodsSold || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                      <td className="text-right tabular-nums">
+                                        {formatReportInr(inv.costOfGoodsSold || 0)}
                                       </td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">
-                                        ₹{profit.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                      <td className={`text-right tabular-nums font-medium ${profit < 0 ? "text-[#C75B5B]" : "text-[#27966A]"}`}>
+                                        {formatReportInr(profit)}
                                       </td>
                                     </tr>
                                   );
@@ -1519,25 +1582,15 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "item-sales-report" ? (
               /* Item Wise Sales */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Unique Items</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalUniqueItems || 0}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Qty Sold</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalQuantity || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Tax (₹)</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalTax || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Sales (₹)</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalSales || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-3.5">
+                <ReportSummaryCards
+                  metrics={[
+                    { id: "item-sales-unique", label: "Unique Items", value: reportData.summary?.totalUniqueItems || 0, tone: "blue", icon: <Package className="w-4 h-4" strokeWidth={1.8} /> },
+                    { id: "item-sales-qty", label: "Total Qty Sold", value: reportData.summary?.totalQuantity || "0.00", tone: "amber", icon: <Layers className="w-4 h-4" strokeWidth={1.8} /> },
+                    { id: "item-sales-tax", label: "Total Tax", value: formatReportInr(reportData.summary?.totalTax), tone: "purple", icon: <Percent className="w-4 h-4" strokeWidth={1.8} /> },
+                    { id: "item-sales-total", label: "Total Sales", value: formatReportInr(reportData.summary?.totalSales), tone: "green", icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} /> },
+                  ]}
+                />
 
                 {(() => {
                   const rawItems = reportData.items || [];
@@ -1551,42 +1604,61 @@ export default function ReportsPage({
                     return name.includes(q) || code.includes(q) || hsn.includes(q) || cat.includes(q);
                   });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(items);
+                  const sortedItems = sortRowsWithConfig(items, sortConfig, (it: any, key: string) => {
+                    switch (key) {
+                      case "name":
+                        return it.itemName || it.name || "";
+                      case "category":
+                        return it.category || "";
+                      case "qty":
+                        return Number(it.totalQuantity || 0);
+                      case "rate":
+                        return Number(it.avgRate || 0);
+                      case "taxable":
+                        return Number(it.totalTaxable || 0);
+                      case "total":
+                        return Number(it.totalSales || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-3">
-<table className="w-full min-w-[800px] text-left text-xs border-collapse">
+<table className="w-full min-w-[800px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Item Name</th>
-                              <th className="py-2.5 px-3">Code / HSN</th>
-                              <th className="py-2.5 px-3">Category</th>
-                              <th className="py-2.5 px-3">UOM</th>
-                              <th className="py-2.5 px-3 text-right">Qty Sold</th>
-                              <th className="py-2.5 px-3 text-right">Avg Rate (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Taxable (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Total Sales (₹)</th>
+                            <tr>
+                              <SortableTh label="Item Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Code / HSN</th>
+                              <SortableTh label="Category" sortKey="category" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>UOM</th>
+                              <SortableTh label="Qty Sold" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Avg Rate (₹)" sortKey="rate" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Total Sales (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={8} className="py-8 text-center text-slate-400">
+                                <td colSpan={8} className="py-8 text-center text-[#66758A]">
                                   {lang === "gu" ? "કોઈ આઇટમ મળી નથી" : "No items match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((it: any, idx: number) => (
-                                <tr key={it.itemId || it.id || `item-sale-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{it.itemName || it.name}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{it.itemCode || it.sku} / {it.hsnCode || "—"}</td>
-                                  <td className="py-2.5 px-3 text-[#64748B]">{it.category || "—"}</td>
-                                  <td className="py-2.5 px-3 tabular-nums">{it.uom || "PCS"}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium">{it.totalQuantity}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums">₹{it.avgRate}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums">₹{it.totalTaxable}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{it.totalSales}</td>
+                                <tr key={it.itemId || it.id || `item-sale-${idx}`}>
+                                  <td className="font-medium text-[#243247]">{it.itemName || it.name}</td>
+                                  <td className="tabular-nums text-[#66758A]">{it.itemCode || it.sku} / {it.hsnCode || "—"}</td>
+                                  <td className="text-[#66758A]">{it.category || "—"}</td>
+                                  <td className="tabular-nums">{it.uom || "PCS"}</td>
+                                  <td className="text-right tabular-nums font-medium">{it.totalQuantity}</td>
+                                  <td className="text-right tabular-nums">{formatReportInr(it.avgRate)}</td>
+                                  <td className="text-right tabular-nums">{formatReportInr(it.totalTaxable)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(it.totalSales)}</td>
                                 </tr>
                               ))
                             )}
@@ -1608,25 +1680,15 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "party-sales-report" ? (
               /* Party Wise Sales */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Parties</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalParties || 0}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Sales</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalSales || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Paid</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalPaid || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Balance Due</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalBalance || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-3.5">
+                <ReportSummaryCards
+                  metrics={[
+                    { id: "party-sales-count", label: "Total Parties", value: reportData.summary?.totalParties || 0, tone: "blue", icon: <Users className="w-4 h-4" strokeWidth={1.8} /> },
+                    { id: "party-sales-total", label: "Total Sales", value: formatReportInr(reportData.summary?.totalSales), tone: "blue", icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} /> },
+                    { id: "party-sales-paid", label: "Total Paid", value: formatReportInr(reportData.summary?.totalPaid), tone: "green", icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} /> },
+                    { id: "party-sales-bal", label: "Balance Due", value: formatReportInr(reportData.summary?.totalBalance), tone: "amber", icon: <Clock className="w-4 h-4" strokeWidth={1.8} /> },
+                  ]}
+                />
 
                 {(() => {
                   const rawParties = reportData.parties || [];
@@ -1639,40 +1701,57 @@ export default function ReportsPage({
                     return name.includes(q) || phone.includes(q) || gstin.includes(q);
                   });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(parties);
+                  const sortedParties = sortRowsWithConfig(parties, sortConfig, (p: any, key: string) => {
+                    switch (key) {
+                      case "name":
+                        return p.partyName || p.name || "";
+                      case "bills":
+                        return Number(p.invoiceCount || p.billCount || 0);
+                      case "sales":
+                        return Number(p.totalSales || 0);
+                      case "paid":
+                        return Number(p.totalPaid || 0);
+                      case "balance":
+                        return Number(p.balanceDue ?? p.totalBalance ?? 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedParties);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-4">
-<table className="w-full min-w-[750px] text-left text-xs border-collapse">
+<table className="w-full min-w-[750px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Party Name</th>
-                              <th className="py-2.5 px-3">Phone</th>
-                              <th className="py-2.5 px-3">GSTIN</th>
-                              <th className="py-2.5 px-3 text-right">Invoices</th>
-                              <th className="py-2.5 px-3 text-right">Total Sales (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Paid Amount (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Balance Due (₹)</th>
+                            <tr>
+                              <SortableTh label="Party Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Phone</th>
+                              <th>GSTIN</th>
+                              <SortableTh label="Invoices" sortKey="bills" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Total Sales (₹)" sortKey="sales" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Paid Amount (₹)" sortKey="paid" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Balance Due (₹)" sortKey="balance" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={7} className="py-8 text-center text-slate-400">
+                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ પાર્ટી મળી નથી" : "No parties match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((p: any, idx: number) => (
-                                <tr key={p.partyId || p.id || `party-sale-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{p.partyName || p.name}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{p.phone || "—"}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{p.gstin || "—"}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium">{p.invoiceCount || 0}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{p.totalSales}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums">₹{p.totalPaid}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{p.balanceDue}</td>
+                                <tr key={p.partyId || p.id || `party-sale-${idx}`}>
+                                  <td className="font-medium text-[#243247]">{p.partyName || p.name}</td>
+                                  <td className="tabular-nums text-[#66758A]">{p.phone || "—"}</td>
+                                  <td className="tabular-nums text-[#66758A]">{p.gstin || "—"}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{p.invoiceCount || 0}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.totalSales)}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.totalPaid)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.balanceDue)}</td>
                                 </tr>
                               ))
                             )}
@@ -1694,59 +1773,60 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "sales-returns" ? (
               /* Sales Returns & Credit Notes Comprehensive Suite */
-              <div className="space-y-6">
-                {/* 1. Metric Summary Cards */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Documents</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData?.summary?.totalReturns || 0}</p>
-                    <span className="text-[10px] text-slate-400">Returns & Credit Notes</span>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Taxable Reversal</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData?.summary?.totalTaxable || "0.00"}</p>
-                    <span className="text-[10px] text-slate-400">Adjusted Turnover</span>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">GST Reversal</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData?.summary?.totalTax || "0.00"}</p>
-                    <span className="text-[10px] text-slate-400">CGST + SGST + IGST</span>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Value</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData?.summary?.grandTotal || "0.00"}</p>
-                    <span className="text-[10px] text-slate-400">Net Credit Issued</span>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Open Customer Credit</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData?.summary?.totalRemainingCredit || "0.00"}</p>
-                    <span className="text-[10px] text-slate-400">Unallocated Balance</span>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Settled / Refunded</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">
-                      ₹{((Number(reportData?.summary?.totalAllocatedCredit || 0) + Number(reportData?.summary?.totalRefunds || 0))).toFixed(2)}
-                    </p>
-                    <span className="text-[10px] text-slate-400">Invoice Adj + Cash/Bank</span>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "sr-count",
+                      label: "Total Documents",
+                      value: reportData?.summary?.totalReturns || 0,
+                      subtext: "Returns & Credit Notes",
+                      tone: "blue",
+                      icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "sr-taxable",
+                      label: "Taxable Reversal",
+                      value: formatReportInr(reportData?.summary?.totalTaxable),
+                      subtext: "Adjusted Turnover",
+                      tone: "green",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "sr-tax",
+                      label: "GST Reversal",
+                      value: formatReportInr(reportData?.summary?.totalTax),
+                      subtext: "CGST + SGST + IGST",
+                      tone: "purple",
+                      icon: <Percent className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "sr-total",
+                      label: "Total Value",
+                      value: formatReportInr(reportData?.summary?.grandTotal),
+                      subtext: "Net Credit Issued",
+                      tone: "blue",
+                      icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {/* 2. Subtabs Navigation */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-2">
-                  <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCE3EC] pb-2.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("all")}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
                         salesReturnsSubTab === "all"
-                          ? "bg-[#0047BA] text-white shadow-xs"
-                          : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                          ? "bg-[#397DBB] text-white border-[#397DBB]"
+                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
                       }`}
                     >
                       <FileText className="w-3.5 h-3.5" />
                       <span>All Documents</span>
                       <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        salesReturnsSubTab === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+                        salesReturnsSubTab === "all" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
                       }`}>
                         {reportData?.returns?.length || 0}
                       </span>
@@ -1755,16 +1835,16 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("item-wise")}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
                         salesReturnsSubTab === "item-wise"
-                          ? "bg-[#0047BA] text-white shadow-xs"
-                          : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                          ? "bg-[#397DBB] text-white border-[#397DBB]"
+                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
                       }`}
                     >
                       <Package className="w-3.5 h-3.5" />
                       <span>Item-Wise</span>
                       <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        salesReturnsSubTab === "item-wise" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+                        salesReturnsSubTab === "item-wise" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
                       }`}>
                         {reportData?.itemWise?.length || 0}
                       </span>
@@ -1773,16 +1853,16 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("customer-wise")}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
                         salesReturnsSubTab === "customer-wise"
-                          ? "bg-[#0047BA] text-white shadow-xs"
-                          : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                          ? "bg-[#397DBB] text-white border-[#397DBB]"
+                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
                       }`}
                     >
                       <Users className="w-3.5 h-3.5" />
                       <span>Customer-Wise</span>
                       <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        salesReturnsSubTab === "customer-wise" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+                        salesReturnsSubTab === "customer-wise" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
                       }`}>
                         {reportData?.customerWise?.length || 0}
                       </span>
@@ -1791,16 +1871,16 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("reason-wise")}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
                         salesReturnsSubTab === "reason-wise"
-                          ? "bg-[#0047BA] text-white shadow-xs"
-                          : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                          ? "bg-[#397DBB] text-white border-[#397DBB]"
+                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
                       }`}
                     >
                       <Tag className="w-3.5 h-3.5" />
                       <span>Reason-Wise</span>
                       <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        salesReturnsSubTab === "reason-wise" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+                        salesReturnsSubTab === "reason-wise" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
                       }`}>
                         {reportData?.reasonWise?.length || 0}
                       </span>
@@ -1809,16 +1889,16 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("warehouse-wise")}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
                         salesReturnsSubTab === "warehouse-wise"
-                          ? "bg-[#0047BA] text-white shadow-xs"
-                          : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                          ? "bg-[#397DBB] text-white border-[#397DBB]"
+                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
                       }`}
                     >
                       <Warehouse className="w-3.5 h-3.5" />
                       <span>Warehouse</span>
                       <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        salesReturnsSubTab === "warehouse-wise" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+                        salesReturnsSubTab === "warehouse-wise" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
                       }`}>
                         {reportData?.warehouseWise?.length || 0}
                       </span>
@@ -1827,10 +1907,10 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("gst-schedule")}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
                         salesReturnsSubTab === "gst-schedule"
-                          ? "bg-[#0047BA] text-white shadow-xs"
-                          : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                          ? "bg-[#397DBB] text-white border-[#397DBB]"
+                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
                       }`}
                     >
                       <Scale className="w-3.5 h-3.5" />
@@ -1840,14 +1920,14 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("credits-refunds")}
-                      className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
                         salesReturnsSubTab === "credits-refunds"
-                          ? "bg-[#0047BA] text-white shadow-xs"
-                          : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                          ? "bg-[#397DBB] text-white border-[#397DBB]"
+                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
                       }`}
                     >
                       <CreditCard className="w-3.5 h-3.5" />
-                      <span>Credits & Refunds</span>
+                      <span>Credits &amp; Refunds</span>
                     </button>
                   </div>
                 </div>
@@ -1868,31 +1948,50 @@ export default function ReportsPage({
                       return cn.includes(q) || party.includes(q) || reason.includes(q) || wh.includes(q) || gstin.includes(q);
                     });
 
-                    const { paginatedList, safePage, totalEntries } = paginateList(returns);
+                    const sortedReturns = sortRowsWithConfig(returns, sortConfig, (r: any, key: string) => {
+                      switch (key) {
+                        case "doc":
+                          return r.creditNoteNumber || r.returnNumber || "";
+                        case "date":
+                          return r.returnDate || "";
+                        case "party":
+                          return r.partyName || "";
+                        case "taxable":
+                          return Number(r.taxableAmount || 0);
+                        case "tax":
+                          return Number(r.totalTax || 0);
+                        case "total":
+                          return Number(r.grandTotal || 0);
+                        default:
+                          return "";
+                      }
+                    });
+
+                    const { paginatedList, safePage, totalEntries } = paginateList(sortedReturns);
                     return (
-                      <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-5">
-<table className="w-full min-w-[950px] text-left text-xs border-collapse">
+<table className="w-full min-w-[950px] text-left border-collapse">
                             <thead>
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                                <th className="py-2.5 px-3">Doc #</th>
-                                <th className="py-2.5 px-3">Date</th>
-                                <th className="py-2.5 px-3">Customer</th>
-                                <th className="py-2.5 px-3">Type / Category</th>
-                                <th className="py-2.5 px-3">Warehouse / Godown</th>
-                                <th className="py-2.5 px-3">Disposition</th>
-                                <th className="py-2.5 px-3">Reason</th>
-                                <th className="py-2.5 px-3 text-right">Taxable (₹)</th>
-                                <th className="py-2.5 px-3 text-right">Tax (₹)</th>
-                                <th className="py-2.5 px-3 text-right">Total (₹)</th>
-                                <th className="py-2.5 px-3">Settlement</th>
+                              <tr>
+                                <SortableTh label="Doc #" sortKey="doc" sortConfig={sortConfig} onSort={handleSort} />
+                                <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                                <SortableTh label="Customer" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                                <th>Type / Category</th>
+                                <th>Warehouse / Godown</th>
+                                <th>Disposition</th>
+                                <th>Reason</th>
+                                <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label="Tax (₹)" sortKey="tax" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label="Total (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <th>Settlement</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E2E8F0]">
+                            <tbody>
                               {paginatedList.length === 0 ? (
                                 <tr>
-                                  <td colSpan={11} className="py-8 text-center text-slate-400">
+                                  <td colSpan={11} className="py-8 text-center text-[#8A96A8]">
                                     {lang === "gu" ? "કોઈ દસ્તાવેજ મળ્યા નથી" : "No returns or credit notes found matching search"}
                                   </td>
                                 </tr>
@@ -1904,52 +2003,59 @@ export default function ReportsPage({
                                     <tr
                                       key={r.id || `sr-${idx}`}
                                       onClick={() => r.id && router.push(link)}
-                                      className={`hover:bg-[#F8FAFC] transition-colors ${r.id ? "cursor-pointer" : ""}`}
+                                      className={r.id ? "cursor-pointer" : ""}
                                     >
-                                      <td className="py-2.5 px-3 tabular-nums font-semibold text-[#0F172A]">
+                                      <td className="tabular-nums font-medium text-[#397DBB]">
                                         {r.creditNoteNumber || r.returnNumber}
                                       </td>
-                                      <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{r.returnDate}</td>
-                                      <td className="py-2.5 px-3">
-                                        <div className="font-semibold text-[#0F172A]">{r.partyName}</div>
-                                        {r.phone && <div className="text-[11px] text-slate-400">{r.phone}</div>}
+                                      <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(r.returnDate)}</td>
+                                      <td>
+                                        <div className="font-medium text-[#243247]">{r.partyName}</div>
+                                        {r.phone && <div className="text-[11px] text-[#8A96A8]">{r.phone}</div>}
                                       </td>
-                                      <td className="py-2.5 px-3">
+                                      <td>
                                         <div className="flex flex-col">
-                                          <span className="text-xs font-medium text-[#0F172A]">
+                                          <span className="text-[12px] font-medium text-[#243247]">
                                             {isSalesReturn ? "Sales Return" : "Credit Note"}
                                           </span>
-                                          <span className="text-[11px] text-slate-500">
+                                          <span className="text-[11px] text-[#66758A]">
                                             {r.gstCategory === "COMMERCIAL" ? "Commercial Note" : "Section 34 GST"}
                                           </span>
                                         </div>
                                       </td>
-                                      <td className="py-2.5 px-3 text-[#0F172A] font-medium">{r.warehouseName || "Main Godown"}</td>
-                                      <td className="py-2.5 px-3">
-                                        <span className="text-xs text-slate-700 font-medium capitalize">
+                                      <td className="text-[#243247]">{r.warehouseName || "Main Godown"}</td>
+                                      <td>
+                                        <span className="text-[12px] text-[#243247] capitalize">
                                           {r.disposition ? r.disposition.toLowerCase() : "Sellable"}
                                         </span>
                                       </td>
-                                      <td className="py-2.5 px-3 text-[#64748B] max-w-[140px] truncate" title={r.reason}>
+                                      <td className="text-[#66758A] max-w-[140px] truncate" title={r.reason}>
                                         {r.reason || "—"}
                                       </td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">₹{r.taxableAmount}</td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">₹{r.totalTax}</td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">₹{r.grandTotal}</td>
-                                      <td className="py-2.5 px-3">
-                                        <div className="flex flex-col">
-                                          <span className="text-xs font-medium text-[#0F172A]">
-                                            {r.settlementMode === "REFUND_CASH"
-                                              ? "Cash Refund"
-                                              : r.settlementMode === "REFUND_BANK"
-                                              ? "Bank Refund"
-                                              : Number(r.remainingCredit || 0) > 0
-                                              ? "Credit Available"
-                                              : "Adjusted"}
-                                          </span>
+                                      <td className="text-right tabular-nums text-[#243247]">{formatReportInr(r.taxableAmount)}</td>
+                                      <td className="text-right tabular-nums text-[#243247]">{formatReportInr(r.totalTax)}</td>
+                                      <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(r.grandTotal)}</td>
+                                      <td>
+                                        <div className="flex flex-col gap-0.5">
+                                          <ReportStatusBadge
+                                            status={
+                                              r.settlementMode === "REFUND_CASH"
+                                                ? "Cash Refund"
+                                                : r.settlementMode === "REFUND_BANK"
+                                                ? "Bank Refund"
+                                                : Number(r.remainingCredit || 0) > 0
+                                                ? "Credit Available"
+                                                : "Adjusted"
+                                            }
+                                            tone={
+                                              Number(r.remainingCredit || 0) > 0
+                                                ? "issued"
+                                                : "paid"
+                                            }
+                                          />
                                           {Number(r.remainingCredit || 0) > 0 && (
-                                            <span className="text-[11px] text-slate-500 tabular-nums">
-                                              ₹{r.remainingCredit}
+                                            <span className="text-[11px] text-[#66758A] tabular-nums">
+                                              {formatReportInr(r.remainingCredit)}
                                             </span>
                                           )}
                                         </div>
@@ -1989,39 +2095,39 @@ export default function ReportsPage({
 
                     const { paginatedList, safePage, totalEntries } = paginateList(items);
                     return (
-                      <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-6">
-<table className="w-full min-w-[700px] text-left text-xs border-collapse">
+<table className="w-full min-w-[700px] text-left border-collapse">
                             <thead>
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                                <th className="py-2.5 px-3">Item / Product Name</th>
-                                <th className="py-2.5 px-3">SKU / Code</th>
-                                <th className="py-2.5 px-3">HSN/SAC</th>
-                                <th className="py-2.5 px-3 text-right">Returned Quantity</th>
-                                <th className="py-2.5 px-3 text-right">Taxable Reversal (₹)</th>
-                                <th className="py-2.5 px-3 text-right">Total Returned Value (₹)</th>
+                              <tr>
+                                <th>Item / Product Name</th>
+                                <th>SKU / Code</th>
+                                <th>HSN/SAC</th>
+                                <th className="text-right">Returned Quantity</th>
+                                <th className="text-right">Taxable Reversal (₹)</th>
+                                <th className="text-right">Total Returned Value (₹)</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E2E8F0]">
+                            <tbody>
                               {paginatedList.length === 0 ? (
                                 <tr>
-                                  <td colSpan={6} className="py-8 text-center text-slate-400">
+                                  <td colSpan={6} className="py-8 text-center text-[#8A96A8]">
                                     No returned items recorded
                                   </td>
                                 </tr>
                               ) : (
                                 paginatedList.map((i: any, idx: number) => (
-                                  <tr key={i.itemId || `itm-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                    <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{i.itemName}</td>
-                                    <td className="py-2.5 px-3 text-[#64748B] tabular-nums">{i.sku || "—"}</td>
-                                    <td className="py-2.5 px-3 text-[#64748B] tabular-nums">{i.hsnCode || "—"}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">
+                                  <tr key={i.itemId || `itm-${idx}`}>
+                                    <td className="font-medium text-[#243247]">{i.itemName}</td>
+                                    <td className="text-[#66758A] tabular-nums">{i.sku || "—"}</td>
+                                    <td className="text-[#66758A] tabular-nums">{i.hsnCode || "—"}</td>
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">
                                       {i.totalQuantity}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">₹{i.totalTaxable}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">
-                                      ₹{i.totalAmount}
+                                    <td className="text-right tabular-nums text-[#243247]">{formatReportInr(i.totalTaxable)}</td>
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">
+                                      {formatReportInr(i.totalAmount)}
                                     </td>
                                   </tr>
                                 ))
@@ -2057,34 +2163,34 @@ export default function ReportsPage({
 
                     const { paginatedList, safePage, totalEntries } = paginateList(custs);
                     return (
-                      <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-7">
-<table className="w-full min-w-[700px] text-left text-xs border-collapse">
+<table className="w-full min-w-[700px] text-left border-collapse">
                             <thead>
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                                <th className="py-2.5 px-3">Customer Name</th>
-                                <th className="py-2.5 px-3">Contact Number</th>
-                                <th className="py-2.5 px-3">GSTIN</th>
-                                <th className="py-2.5 px-3 text-right">Returns Count (#)</th>
-                                <th className="py-2.5 px-3 text-right">Total Returned Value (₹)</th>
+                              <tr>
+                                <th>Customer Name</th>
+                                <th>Contact Number</th>
+                                <th>GSTIN</th>
+                                <th className="text-right">Returns Count (#)</th>
+                                <th className="text-right">Total Returned Value (₹)</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E2E8F0]">
+                            <tbody>
                               {paginatedList.length === 0 ? (
                                 <tr>
-                                  <td colSpan={5} className="py-8 text-center text-slate-400">
+                                  <td colSpan={5} className="py-8 text-center text-[#8A96A8]">
                                     No customer returns found
                                   </td>
                                 </tr>
                               ) : (
                                 paginatedList.map((c: any, idx: number) => (
-                                  <tr key={c.partyId || `cust-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                    <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{c.partyName}</td>
-                                    <td className="py-2.5 px-3 text-[#64748B] tabular-nums">{c.phone || "—"}</td>
-                                    <td className="py-2.5 px-3 text-[#64748B] tabular-nums font-mono text-[11px]">{c.gstin || "—"}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">{c.returnCount}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">₹{c.totalAmount}</td>
+                                  <tr key={c.partyId || `cust-${idx}`}>
+                                    <td className="font-medium text-[#243247]">{c.partyName}</td>
+                                    <td className="text-[#66758A] tabular-nums">{c.phone || "—"}</td>
+                                    <td className="text-[#66758A] tabular-nums font-mono text-[12px]">{c.gstin || "—"}</td>
+                                    <td className="text-right tabular-nums text-[#243247]">{c.returnCount}</td>
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(c.totalAmount)}</td>
                                   </tr>
                                 ))
                               )}
@@ -2110,22 +2216,22 @@ export default function ReportsPage({
                     const grandTotal = Number(reportData?.summary?.grandTotal || 0);
                     const { paginatedList, safePage, totalEntries } = paginateList(rawReasons);
                     return (
-                      <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-8">
-<table className="w-full min-w-[600px] text-left text-xs border-collapse">
+<table className="w-full min-w-[600px] text-left border-collapse">
                             <thead>
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                                <th className="py-2.5 px-3">Return Reason</th>
-                                <th className="py-2.5 px-3 text-right">Return Count (#)</th>
-                                <th className="py-2.5 px-3 text-right">Total Amount (₹)</th>
-                                <th className="py-2.5 px-3 text-right">% of Total Returns</th>
+                              <tr>
+                                <th>Return Reason</th>
+                                <th className="text-right">Return Count (#)</th>
+                                <th className="text-right">Total Amount (₹)</th>
+                                <th className="text-right">% of Total Returns</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E2E8F0]">
+                            <tbody>
                               {paginatedList.length === 0 ? (
                                 <tr>
-                                  <td colSpan={4} className="py-8 text-center text-slate-400">
+                                  <td colSpan={4} className="py-8 text-center text-[#8A96A8]">
                                     No reason-wise data available
                                   </td>
                                 </tr>
@@ -2134,11 +2240,11 @@ export default function ReportsPage({
                                   const rAmt = Number(r.totalAmount || 0);
                                   const pct = grandTotal > 0 ? ((rAmt / grandTotal) * 100).toFixed(1) : "0.0";
                                   return (
-                                    <tr key={r.reason || `rsn-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                      <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{r.reason}</td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">{r.count}</td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">₹{r.totalAmount}</td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums font-medium text-slate-600">{pct}%</td>
+                                    <tr key={r.reason || `rsn-${idx}`}>
+                                      <td className="font-medium text-[#243247]">{r.reason}</td>
+                                      <td className="text-right tabular-nums text-[#243247]">{r.count}</td>
+                                      <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(r.totalAmount)}</td>
+                                      <td className="text-right tabular-nums text-[#66758A]">{pct}%</td>
                                     </tr>
                                   );
                                 })
@@ -2164,30 +2270,30 @@ export default function ReportsPage({
                     const rawWh = reportData?.warehouseWise || [];
                     const { paginatedList, safePage, totalEntries } = paginateList(rawWh);
                     return (
-                      <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-9">
-<table className="w-full min-w-[600px] text-left text-xs border-collapse">
+<table className="w-full min-w-[600px] text-left border-collapse">
                             <thead>
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                                <th className="py-2.5 px-3">Godown / Warehouse</th>
-                                <th className="py-2.5 px-3 text-right">Returns Processed (#)</th>
-                                <th className="py-2.5 px-3 text-right">Total Goods Value (₹)</th>
+                              <tr>
+                                <th>Godown / Warehouse</th>
+                                <th className="text-right">Returns Processed (#)</th>
+                                <th className="text-right">Total Goods Value (₹)</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E2E8F0]">
+                            <tbody>
                               {paginatedList.length === 0 ? (
                                 <tr>
-                                  <td colSpan={3} className="py-8 text-center text-slate-400">
+                                  <td colSpan={3} className="py-8 text-center text-[#8A96A8]">
                                     No warehouse returns data
                                   </td>
                                 </tr>
                               ) : (
                                 paginatedList.map((w: any, idx: number) => (
-                                  <tr key={w.warehouseName || `wh-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                    <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{w.warehouseName}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">{w.count}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">₹{w.totalAmount}</td>
+                                  <tr key={w.warehouseName || `wh-${idx}`}>
+                                    <td className="font-medium text-[#243247]">{w.warehouseName}</td>
+                                    <td className="text-right tabular-nums text-[#243247]">{w.count}</td>
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(w.totalAmount)}</td>
                                   </tr>
                                 ))
                               )}
@@ -2208,68 +2314,68 @@ export default function ReportsPage({
                   })()
                 ) : salesReturnsSubTab === "gst-schedule" ? (
                   /* Subtab: GST Schedule (Section 34 vs Commercial) */
-                  <div className="space-y-5">
+                  <div className="space-y-4">
                     {/* Two Cards: Sec 34 GST vs Commercial */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                       {/* Section 34 Statutory Card */}
-                      <div className="p-5 bg-white border border-[#E2E8F0] rounded-xl space-y-3 shadow-2xs">
+                      <div className="p-4 sm:p-5 bg-white border border-[#DCE3EC] rounded-[10px] space-y-3 shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-sm text-[#0F172A]">GST Section 34 Statutory Credit Notes</span>
-                          <span className="text-xs text-slate-500 font-medium">
+                          <span className="font-medium text-[14px] text-[#243247]">GST Section 34 Statutory Credit Notes</span>
+                          <span className="text-[12px] text-[#66758A] font-medium">
                             {reportData?.gstSchedule?.section34?.count || 0} Notes
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-[12px] text-[#66758A]">
                           Eligible to reduce GST Output Tax Liability under CGST/SGST Act Section 34(2). Requires original tax invoice reference.
                         </p>
-                        <div className="grid grid-cols-2 gap-2 text-xs pt-3 border-t border-[#E2E8F0]">
+                        <div className="grid grid-cols-2 gap-3 text-[12px] pt-3 border-t border-[#DCE3EC]">
                           <div>
-                            <span className="text-slate-500 text-[11px] block">Taxable Turnover Adjustment</span>
-                            <span className="font-semibold text-sm text-[#0F172A] tabular-nums">₹{reportData?.gstSchedule?.section34?.taxable || "0.00"}</span>
+                            <span className="text-[#66758A] text-[11px] block">Taxable Turnover Adjustment</span>
+                            <span className="font-medium text-[14px] text-[#243247] tabular-nums">{formatReportInr(reportData?.gstSchedule?.section34?.taxable)}</span>
                           </div>
                           <div>
-                            <span className="text-slate-500 text-[11px] block">CGST Reversal</span>
-                            <span className="font-semibold text-sm text-[#0F172A] tabular-nums">₹{reportData?.gstSchedule?.section34?.cgst || "0.00"}</span>
+                            <span className="text-[#66758A] text-[11px] block">CGST Reversal</span>
+                            <span className="font-medium text-[14px] text-[#243247] tabular-nums">{formatReportInr(reportData?.gstSchedule?.section34?.cgst)}</span>
                           </div>
                           <div>
-                            <span className="text-slate-500 text-[11px] block">SGST Reversal</span>
-                            <span className="font-semibold text-sm text-[#0F172A] tabular-nums">₹{reportData?.gstSchedule?.section34?.sgst || "0.00"}</span>
+                            <span className="text-[#66758A] text-[11px] block">SGST Reversal</span>
+                            <span className="font-medium text-[14px] text-[#243247] tabular-nums">{formatReportInr(reportData?.gstSchedule?.section34?.sgst)}</span>
                           </div>
                           <div>
-                            <span className="text-slate-500 text-[11px] block">IGST Reversal</span>
-                            <span className="font-semibold text-sm text-[#0F172A] tabular-nums">₹{reportData?.gstSchedule?.section34?.igst || "0.00"}</span>
+                            <span className="text-[#66758A] text-[11px] block">IGST Reversal</span>
+                            <span className="font-medium text-[14px] text-[#243247] tabular-nums">{formatReportInr(reportData?.gstSchedule?.section34?.igst)}</span>
                           </div>
-                          <div className="col-span-2 pt-3 border-t border-[#E2E8F0] flex justify-between items-center">
-                            <span className="font-medium text-slate-700">Total Statutory Credit:</span>
-                            <span className="font-bold text-base text-[#0F172A] tabular-nums">₹{reportData?.gstSchedule?.section34?.total || "0.00"}</span>
+                          <div className="col-span-2 pt-3 border-t border-[#DCE3EC] flex justify-between items-center">
+                            <span className="font-medium text-[#43536A]">Total Statutory Credit:</span>
+                            <span className="font-medium text-[15px] text-[#243247] tabular-nums">{formatReportInr(reportData?.gstSchedule?.section34?.total)}</span>
                           </div>
                         </div>
                       </div>
 
                       {/* Commercial Notes Card */}
-                      <div className="p-5 bg-white border border-[#E2E8F0] rounded-xl space-y-3 shadow-2xs">
+                      <div className="p-4 sm:p-5 bg-white border border-[#DCE3EC] rounded-[10px] space-y-3 shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-sm text-[#0F172A]">Commercial / Financial Credit Notes</span>
-                          <span className="text-xs text-slate-500 font-medium">
+                          <span className="font-medium text-[14px] text-[#243247]">Commercial / Financial Credit Notes</span>
+                          <span className="text-[12px] text-[#66758A] font-medium">
                             {reportData?.gstSchedule?.commercial?.count || 0} Notes
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500">
+                        <p className="text-[12px] text-[#66758A]">
                           Commercial discounts, post-sale volume rebates, and rate differences without GST adjustment as per Section 15(3)(b).
                           Debited to Commercial Discounts &amp; Rebates (5150) without adjusting output tax.
                         </p>
-                        <div className="grid grid-cols-2 gap-2 text-xs pt-3 border-t border-[#E2E8F0]">
+                        <div className="grid grid-cols-2 gap-3 text-[12px] pt-3 border-t border-[#DCE3EC]">
                           <div>
-                            <span className="text-slate-500 text-[11px] block">Rebates &amp; Discount Total</span>
-                            <span className="font-semibold text-sm text-[#0F172A] tabular-nums">₹{reportData?.gstSchedule?.commercial?.rebateAmount || "0.00"}</span>
+                            <span className="text-[#66758A] text-[11px] block">Rebates &amp; Discount Total</span>
+                            <span className="font-medium text-[14px] text-[#243247] tabular-nums">{formatReportInr(reportData?.gstSchedule?.commercial?.rebateAmount)}</span>
                           </div>
                           <div>
-                            <span className="text-slate-500 text-[11px] block">GST Liability Impact</span>
-                            <span className="font-semibold text-sm text-slate-600">₹ 0.00 (No Tax Reversal)</span>
+                            <span className="text-[#66758A] text-[11px] block">GST Liability Impact</span>
+                            <span className="font-medium text-[14px] text-[#66758A]">₹0.00 (No Tax Reversal)</span>
                           </div>
-                          <div className="col-span-2 pt-3 border-t border-[#E2E8F0] flex justify-between items-center">
-                            <span className="font-medium text-slate-700">Total Commercial Credit:</span>
-                            <span className="font-bold text-base text-[#0F172A] tabular-nums">₹{reportData?.gstSchedule?.commercial?.rebateAmount || "0.00"}</span>
+                          <div className="col-span-2 pt-3 border-t border-[#DCE3EC] flex justify-between items-center">
+                            <span className="font-medium text-[#43536A]">Total Commercial Credit:</span>
+                            <span className="font-medium text-[15px] text-[#243247] tabular-nums">{formatReportInr(reportData?.gstSchedule?.commercial?.rebateAmount)}</span>
                           </div>
                         </div>
                       </div>
@@ -2277,24 +2383,35 @@ export default function ReportsPage({
                   </div>
                 ) : (
                   /* Subtab: Customer Credits & Refunds */
-                  <div className="space-y-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div className="p-4 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                        <span className="text-[11px] text-slate-500 uppercase font-semibold block">Available Customer Credit</span>
-                        <p className="tabular-nums font-bold text-xl text-[#0F172A] mt-1">₹{reportData?.summary?.totalRemainingCredit || "0.00"}</p>
-                        <span className="text-[11px] text-slate-400">Can be adjusted against future invoices</span>
-                      </div>
-                      <div className="p-4 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                        <span className="text-[11px] text-slate-500 uppercase font-semibold block">Allocated to Invoice Dues</span>
-                        <p className="tabular-nums font-bold text-xl text-[#0F172A] mt-1">₹{reportData?.summary?.totalAllocatedCredit || "0.00"}</p>
-                        <span className="text-[11px] text-slate-400">Applied against customer receivables</span>
-                      </div>
-                      <div className="p-4 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                        <span className="text-[11px] text-slate-500 uppercase font-semibold block">Direct Cash / Bank Refunds</span>
-                        <p className="tabular-nums font-bold text-xl text-[#0F172A] mt-1">₹{reportData?.summary?.totalRefunds || "0.00"}</p>
-                        <span className="text-[11px] text-slate-400">Disbursed via Cash or Bank transfers</span>
-                      </div>
-                    </div>
+                  <div className="space-y-4">
+                    <ReportSummaryCards
+                      metrics={[
+                        {
+                          id: "sr-cr-open",
+                          label: "Available Customer Credit",
+                          value: formatReportInr(reportData?.summary?.totalRemainingCredit),
+                          subtext: "Can be adjusted against future invoices",
+                          tone: "blue",
+                          icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
+                        },
+                        {
+                          id: "sr-cr-alloc",
+                          label: "Allocated to Invoice Dues",
+                          value: formatReportInr(reportData?.summary?.totalAllocatedCredit),
+                          subtext: "Applied against customer receivables",
+                          tone: "green",
+                          icon: <CheckCircle2 className="w-4 h-4" strokeWidth={1.8} />,
+                        },
+                        {
+                          id: "sr-cr-refund",
+                          label: "Direct Cash / Bank Refunds",
+                          value: formatReportInr(reportData?.summary?.totalRefunds),
+                          subtext: "Disbursed via Cash or Bank transfers",
+                          tone: "purple",
+                          icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                        },
+                      ]}
+                    />
 
                     {/* Table of credits & refunds */}
                     {(() => {
@@ -2306,43 +2423,43 @@ export default function ReportsPage({
                       );
                       const { paginatedList, safePage, totalEntries } = paginateList(returnsWithBalance);
                       return (
-                        <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                        <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                           <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                             <DraggableReportTable storageKey="main-reports-10">
-<table className="w-full min-w-[750px] text-left text-xs border-collapse">
+<table className="w-full min-w-[750px] text-left border-collapse">
                               <thead>
-                                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                                  <th className="py-2.5 px-3">Return / Note #</th>
-                                  <th className="py-2.5 px-3">Date</th>
-                                  <th className="py-2.5 px-3">Customer</th>
-                                  <th className="py-2.5 px-3">Settlement Mode</th>
-                                  <th className="py-2.5 px-3 text-right">Grand Total (₹)</th>
-                                  <th className="py-2.5 px-3 text-right">Direct Refund (₹)</th>
-                                  <th className="py-2.5 px-3 text-right">Available Credit (₹)</th>
+                                <tr>
+                                  <th>Return / Note #</th>
+                                  <th>Date</th>
+                                  <th>Customer</th>
+                                  <th>Settlement Mode</th>
+                                  <th className="text-right">Grand Total (₹)</th>
+                                  <th className="text-right">Direct Refund (₹)</th>
+                                  <th className="text-right">Available Credit (₹)</th>
                                 </tr>
                               </thead>
-                              <tbody className="divide-y divide-[#E2E8F0]">
+                              <tbody>
                                 {paginatedList.length === 0 ? (
                                   <tr>
-                                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                                    <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
                                       No credit balances or refund records
                                     </td>
                                   </tr>
                                 ) : (
                                   paginatedList.map((r: any, idx: number) => (
-                                    <tr key={r.id || `cr-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                      <td className="py-2.5 px-3 tabular-nums font-semibold text-[#0F172A]">
+                                    <tr key={r.id || `cr-${idx}`}>
+                                      <td className="tabular-nums font-medium text-[#397DBB]">
                                         {r.creditNoteNumber || r.returnNumber}
                                       </td>
-                                      <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{r.returnDate}</td>
-                                      <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{r.partyName}</td>
-                                      <td className="py-2.5 px-3 text-[#64748B]">{r.settlementMode || "CREDIT"}</td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums font-bold text-[#0F172A]">₹{r.grandTotal}</td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums text-slate-700 font-medium">
-                                        ₹{r.refundAmount || "0.00"}
+                                      <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(r.returnDate)}</td>
+                                      <td className="font-medium text-[#243247]">{r.partyName}</td>
+                                      <td className="text-[#66758A]">{r.settlementMode || "CREDIT"}</td>
+                                      <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(r.grandTotal)}</td>
+                                      <td className="text-right tabular-nums text-[#243247]">
+                                        {formatReportInr(r.refundAmount)}
                                       </td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums text-[#0F172A] font-semibold">
-                                        ₹{r.remainingCredit || "0.00"}
+                                      <td className="text-right tabular-nums font-medium text-[#243247]">
+                                        {formatReportInr(r.remainingCredit)}
                                       </td>
                                     </tr>
                                   ))
@@ -2367,17 +2484,25 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "quotations" ? (
               /* Quotations / Estimates */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Quotations</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalQuotations || 0}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Pipeline Value</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalValue || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "qt-count",
+                      label: "Total Quotations",
+                      value: reportData.summary?.totalQuotations || 0,
+                      tone: "blue",
+                      icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "qt-val",
+                      label: "Pipeline Value",
+                      value: formatReportInr(reportData.summary?.totalValue),
+                      tone: "green",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawQuotes = reportData.quotations || [];
@@ -2397,26 +2522,41 @@ export default function ReportsPage({
                     return true;
                   });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(quotations);
+                  const sortedQuotes = sortRowsWithConfig(quotations, sortConfig, (qRow: any, key: string) => {
+                    switch (key) {
+                      case "quoteNumber":
+                        return qRow.quoteNumber || qRow.quotationNumber || "";
+                      case "date":
+                        return qRow.date || "";
+                      case "party":
+                        return qRow.partyName || qRow.party?.name || "";
+                      case "amount":
+                        return Number(qRow.totalAmount || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedQuotes);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-11">
-<table className="w-full min-w-[750px] text-left text-xs border-collapse">
+<table className="w-full min-w-[750px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Quote / Estimate #</th>
-                              <th className="py-2.5 px-3">Date</th>
-                              <th className="py-2.5 px-3">Party Name</th>
-                              <th className="py-2.5 px-3">Phone</th>
-                              <th className="py-2.5 px-3 text-right">Total Amount (₹)</th>
-                              <th className="py-2.5 px-3">Status</th>
+                            <tr>
+                              <SortableTh label="Quote / Estimate #" sortKey="quoteNumber" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Party Name" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Phone</th>
+                              <SortableTh label="Total Amount (₹)" sortKey="amount" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <th className="text-center">Status</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={6} className="py-8 text-center text-slate-400">
+                                <td colSpan={6} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ ક્વોટેશન મળ્યા નથી" : "No quotations match your filters"}
                                 </td>
                               </tr>
@@ -2425,14 +2565,14 @@ export default function ReportsPage({
                                 <tr
                                   key={qRow.id || `quote-${idx}`}
                                   onClick={() => qRow.id && router.push(`/sales/quotations/${qRow.id}`)}
-                                  className={`hover:bg-[#F8FAFC] transition-colors ${qRow.id ? "cursor-pointer" : ""}`}
+                                  className={qRow.id ? "cursor-pointer" : ""}
                                 >
-                                  <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A]">{qRow.quoteNumber || qRow.quotationNumber}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{qRow.date}</td>
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{qRow.partyName || qRow.party?.name}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{qRow.phone || "—"}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{qRow.totalAmount}</td>
-                                  <td className="py-2.5 px-3"><StatusBadge status={qRow.status} /></td>
+                                  <td className="tabular-nums font-medium text-[#397DBB]">{qRow.quoteNumber || qRow.quotationNumber}</td>
+                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(qRow.date)}</td>
+                                  <td className="font-medium text-[#243247]">{qRow.partyName || qRow.party?.name}</td>
+                                  <td className="tabular-nums text-[#66758A]">{qRow.phone || "—"}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(qRow.totalAmount)}</td>
+                                  <td className="text-center"><ReportStatusBadge status={qRow.status} /></td>
                                 </tr>
                               ))
                             )}
@@ -2454,12 +2594,7 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "delivery-challans" ? (
               /* Delivery Challans */
-              <div className="space-y-6">
-                <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs max-w-xs">
-                  <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Challans Dispatched</span>
-                  <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalChallans || 0}</p>
-                </div>
-
+              <div className="space-y-4">
                 {(() => {
                   const rawChallans = reportData.challans || [];
                   const q = (filterPartyQuery || "").trim().toLowerCase();
@@ -2471,26 +2606,41 @@ export default function ReportsPage({
                     return cn.includes(q) || party.includes(q) || phone.includes(q);
                   });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(challans);
+                  const sortedChallans = sortRowsWithConfig(challans, sortConfig, (c: any, key: string) => {
+                    switch (key) {
+                      case "challanNumber":
+                        return c.challanNumber || "";
+                      case "date":
+                        return c.date || "";
+                      case "party":
+                        return c.partyName || c.party?.name || "";
+                      case "items":
+                        return Number(c.itemsCount || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedChallans);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-12">
-<table className="w-full min-w-[700px] text-left text-xs border-collapse">
+<table className="w-full min-w-[700px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Challan #</th>
-                              <th className="py-2.5 px-3">Date</th>
-                              <th className="py-2.5 px-3">Customer</th>
-                              <th className="py-2.5 px-3">Phone</th>
-                              <th className="py-2.5 px-3 text-right">Items Dispatched</th>
-                              <th className="py-2.5 px-3">Status</th>
+                            <tr>
+                              <SortableTh label="Challan #" sortKey="challanNumber" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Customer" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Phone</th>
+                              <SortableTh label="Items Dispatched" sortKey="items" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <th className="text-center">Status</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={6} className="py-8 text-center text-slate-400">
+                                <td colSpan={6} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ ચલણ મળ્યા નથી" : "No delivery challans match your search"}
                                 </td>
                               </tr>
@@ -2499,14 +2649,14 @@ export default function ReportsPage({
                                 <tr
                                   key={c.id || `challan-${idx}`}
                                   onClick={() => c.id && router.push(`/sales/delivery-challan/${c.id}`)}
-                                  className={`hover:bg-[#F8FAFC] transition-colors ${c.id ? "cursor-pointer" : ""}`}
+                                  className={c.id ? "cursor-pointer" : ""}
                                 >
-                                  <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A]">{c.challanNumber}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{c.date}</td>
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{c.partyName || c.party?.name}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{c.phone || "—"}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium">{c.itemsCount}</td>
-                                  <td className="py-2.5 px-3"><StatusBadge status={c.status} /></td>
+                                  <td className="tabular-nums font-medium text-[#397DBB]">{c.challanNumber}</td>
+                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(c.date)}</td>
+                                  <td className="font-medium text-[#243247]">{c.partyName || c.party?.name}</td>
+                                  <td className="tabular-nums text-[#66758A]">{c.phone || "—"}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{c.itemsCount}</td>
+                                  <td className="text-center"><ReportStatusBadge status={c.status} /></td>
                                 </tr>
                               ))
                             )}
@@ -2543,110 +2693,131 @@ export default function ReportsPage({
                     return inv.includes(q) || origInv.includes(q) || gstin.includes(q) || party.includes(q) || itName.includes(q) || hsn.includes(q);
                   });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(items);
+                  const sortedItems = sortRowsWithConfig(items, sortConfig, (item: any, key: string) => {
+                    switch (key) {
+                      case "date":
+                        return item.date || "";
+                      case "invoice":
+                        return item.invoiceNumber || "";
+                      case "party":
+                        return item.partyName || "";
+                      case "item":
+                        return item.itemName || "";
+                      case "hsn":
+                        return item.hsnCode || "";
+                      case "qty":
+                        return Number(item.quantity || 0);
+                      case "amount":
+                        return Number(item.amount || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-13">
-<table className="w-full min-w-[950px] text-left text-xs border-collapse">
+<table className="w-full min-w-[950px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-semibold uppercase tracking-wider">
-                              <th className="py-3 px-3.5 whitespace-nowrap">DATE</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">INVOICE NO</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">ORIGINAL INV NO</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">PARTY GSTIN</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">PARTY NAME</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">ITEM NAME</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">HSN CODE</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">QTY</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">PRICE/UNIT</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">SGST</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">CGST</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">IGST</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">AMOUNT</th>
+                            <tr>
+                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Invoice No" sortKey="invoice" sortConfig={sortConfig} onSort={handleSort} />
+                              <th className="whitespace-nowrap">Original Inv No</th>
+                              <th className="whitespace-nowrap">Party GSTIN</th>
+                              <SortableTh label="Party Name" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Item Name" sortKey="item" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="HSN Code" sortKey="hsn" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Qty" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} />
+                              <th className="text-right whitespace-nowrap">Price/Unit</th>
+                              <th className="text-right whitespace-nowrap">SGST</th>
+                              <th className="text-right whitespace-nowrap">CGST</th>
+                              <th className="text-right whitespace-nowrap">IGST</th>
+                              <SortableTh label="Amount" sortKey="amount" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={13} className="py-12 text-center text-slate-400">
+                                <td colSpan={13} className="py-12 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ રેકોર્ડ મળ્યો નથી" : "No records found matching your filters"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((item: any) => (
-                                <tr key={item.id} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-3 px-3.5 text-[#1E293B] whitespace-nowrap font-normal">
-                                    {formatDisplayDate(item.date)}
+                                <tr key={item.id}>
+                                  <td className="text-[#66758A] whitespace-nowrap tabular-nums">
+                                    {formatReportShortDate(item.date)}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#1E293B] font-normal">
+                                  <td className="font-medium text-[#397DBB] tabular-nums whitespace-nowrap">
                                     {item.invoiceNumber || "-"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#1E293B] font-normal">
+                                  <td className="text-[#66758A] tabular-nums whitespace-nowrap">
                                     {item.originalInvoiceNumber || "-"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#64748B] font-normal">
+                                  <td className="text-[#66758A] tabular-nums whitespace-nowrap">
                                     {item.partyGstin || "-"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#1E293B] font-normal uppercase">
+                                  <td className="text-[#243247] font-medium uppercase">
                                     {item.partyName || "-"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#1E293B] font-normal uppercase">
+                                  <td className="text-[#243247] uppercase">
                                     {item.itemName || "-"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#64748B] font-normal">
+                                  <td className="text-[#66758A] tabular-nums">
                                     {item.hsnCode || "-"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#1E293B] font-normal whitespace-nowrap">
+                                  <td className="text-[#243247] tabular-nums whitespace-nowrap">
                                     {Number(item.quantity).toFixed(1)} {item.unit || "BOX"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-right text-[#1E293B] font-normal whitespace-nowrap">
-                                    ₹ {Number(item.pricePerUnit || 0).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                                  <td className="text-right text-[#243247] tabular-nums whitespace-nowrap">
+                                    {formatReportInr(item.pricePerUnit)}
                                   </td>
-                                  <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                                  <td className="text-right tabular-nums whitespace-nowrap">
                                     {item.sgstAmount && item.sgstAmount !== "-" && Number(item.sgstAmount) > 0 ? (
                                       <div>
-                                        <div className="text-[#1E293B] font-normal">
-                                          ₹ {Number(item.sgstAmount).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                                        <div className="text-[#243247]">
+                                          {formatReportInr(item.sgstAmount)}
                                         </div>
                                         {item.sgstRate > 0 && (
-                                          <div className="text-[11px] text-[#64748B]">({item.sgstRate}%)</div>
+                                          <div className="text-[11px] text-[#66758A]">({item.sgstRate}%)</div>
                                         )}
                                       </div>
                                     ) : (
-                                      <span className="text-[#64748B]">-</span>
+                                      <span className="text-[#8A96A8]">-</span>
                                     )}
                                   </td>
-                                  <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                                  <td className="text-right tabular-nums whitespace-nowrap">
                                     {item.cgstAmount && item.cgstAmount !== "-" && Number(item.cgstAmount) > 0 ? (
                                       <div>
-                                        <div className="text-[#1E293B] font-normal">
-                                          ₹ {Number(item.cgstAmount).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                                        <div className="text-[#243247]">
+                                          {formatReportInr(item.cgstAmount)}
                                         </div>
                                         {item.cgstRate > 0 && (
-                                          <div className="text-[11px] text-[#64748B]">({item.cgstRate}%)</div>
+                                          <div className="text-[11px] text-[#66758A]">({item.cgstRate}%)</div>
                                         )}
                                       </div>
                                     ) : (
-                                      <span className="text-[#64748B]">-</span>
+                                      <span className="text-[#8A96A8]">-</span>
                                     )}
                                   </td>
-                                  <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                                  <td className="text-right tabular-nums whitespace-nowrap">
                                     {item.igstAmount && item.igstAmount !== "-" && Number(item.igstAmount) > 0 ? (
                                       <div>
-                                        <div className="text-[#1E293B] font-normal">
-                                          ₹ {Number(item.igstAmount).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                                        <div className="text-[#243247]">
+                                          {formatReportInr(item.igstAmount)}
                                         </div>
                                         {item.igstRate > 0 && (
-                                          <div className="text-[11px] text-[#64748B]">({item.igstRate}%)</div>
+                                          <div className="text-[11px] text-[#66758A]">({item.igstRate}%)</div>
                                         )}
                                       </div>
                                     ) : (
-                                      <span className="text-[#64748B]">-</span>
+                                      <span className="text-[#8A96A8]">-</span>
                                     )}
                                   </td>
-                                  <td className="py-3 px-3.5 text-right text-[#1E293B] font-normal whitespace-nowrap">
-                                    ₹ {Number(item.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                                  <td className="text-right text-[#243247] font-medium tabular-nums whitespace-nowrap">
+                                    {formatReportInr(item.amount)}
                                   </td>
                                 </tr>
                               ))
@@ -2683,106 +2854,127 @@ export default function ReportsPage({
                     return inv.includes(q) || gstin.includes(q) || cust.includes(q) || itName.includes(q) || hsn.includes(q);
                   });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(items);
+                  const sortedItems = sortRowsWithConfig(items, sortConfig, (item: any, key: string) => {
+                    switch (key) {
+                      case "date":
+                        return item.date || "";
+                      case "invoice":
+                        return item.invoiceNumber || "";
+                      case "party":
+                        return item.customerName || item.partyName || "";
+                      case "item":
+                        return item.itemName || "";
+                      case "hsn":
+                        return item.hsnCode || "";
+                      case "qty":
+                        return Number(item.quantity || 0);
+                      case "amount":
+                        return Number(item.amount || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-14">
-<table className="w-full min-w-[950px] text-left text-xs border-collapse">
+<table className="w-full min-w-[950px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-semibold uppercase tracking-wider">
-                              <th className="py-3 px-3.5 whitespace-nowrap">DATE</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">INVOICE NO</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">CUSTOMER GSTIN</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">CUSTOMER NAME</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">ITEM NAME</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">HSN CODE</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">QTY</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">PRICE/UNIT</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">SGST</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">CGST</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">IGST</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">AMOUNT</th>
+                            <tr>
+                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Invoice No" sortKey="invoice" sortConfig={sortConfig} onSort={handleSort} />
+                              <th className="whitespace-nowrap">Customer GSTIN</th>
+                              <SortableTh label="Customer Name" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Item Name" sortKey="item" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="HSN Code" sortKey="hsn" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Qty" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} />
+                              <th className="text-right whitespace-nowrap">Price/Unit</th>
+                              <th className="text-right whitespace-nowrap">SGST</th>
+                              <th className="text-right whitespace-nowrap">CGST</th>
+                              <th className="text-right whitespace-nowrap">IGST</th>
+                              <SortableTh label="Amount" sortKey="amount" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={12} className="py-12 text-center text-slate-400">
+                                <td colSpan={12} className="py-12 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ રેકોર્ડ મળ્યો નથી" : "No records found matching your filters"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((item: any) => (
-                                <tr key={item.id} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-3 px-3.5 text-[#1E293B] whitespace-nowrap font-normal">
-                                    {formatDisplayDate(item.date)}
+                                <tr key={item.id}>
+                                  <td className="text-[#66758A] whitespace-nowrap tabular-nums">
+                                    {formatReportShortDate(item.date)}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#1E293B] font-normal">
+                                  <td className="font-medium text-[#397DBB] tabular-nums whitespace-nowrap">
                                     {item.invoiceNumber || "-"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#64748B] font-normal">
+                                  <td className="text-[#66758A] tabular-nums whitespace-nowrap">
                                     {item.customerGstin || item.partyGstin || "-"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#1E293B] font-normal uppercase">
+                                  <td className="text-[#243247] font-medium uppercase">
                                     {item.customerName || item.partyName || "-"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#1E293B] font-normal uppercase">
+                                  <td className="text-[#243247] uppercase">
                                     {item.itemName || "-"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#64748B] font-normal">
+                                  <td className="text-[#66758A] tabular-nums">
                                     {item.hsnCode || "-"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-[#1E293B] font-normal whitespace-nowrap">
+                                  <td className="text-[#243247] tabular-nums whitespace-nowrap">
                                     {Number(item.quantity).toFixed(1)} {item.unit || "PCS"}
                                   </td>
-                                  <td className="py-3 px-3.5 text-right text-[#1E293B] font-normal whitespace-nowrap">
-                                    ₹ {Number(item.pricePerUnit || 0).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                                  <td className="text-right text-[#243247] tabular-nums whitespace-nowrap">
+                                    {formatReportInr(item.pricePerUnit)}
                                   </td>
-                                  <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                                  <td className="text-right tabular-nums whitespace-nowrap">
                                     {item.sgstAmount && item.sgstAmount !== "-" && Number(item.sgstAmount) > 0 ? (
                                       <div>
-                                        <div className="text-[#1E293B] font-normal">
-                                          ₹ {Number(item.sgstAmount).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                                        <div className="text-[#243247]">
+                                          {formatReportInr(item.sgstAmount)}
                                         </div>
                                         {item.sgstRate > 0 && (
-                                          <div className="text-[11px] text-[#64748B]">({item.sgstRate}%)</div>
+                                          <div className="text-[11px] text-[#66758A]">({item.sgstRate}%)</div>
                                         )}
                                       </div>
                                     ) : (
-                                      <span className="text-[#64748B]">-</span>
+                                      <span className="text-[#8A96A8]">-</span>
                                     )}
                                   </td>
-                                  <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                                  <td className="text-right tabular-nums whitespace-nowrap">
                                     {item.cgstAmount && item.cgstAmount !== "-" && Number(item.cgstAmount) > 0 ? (
                                       <div>
-                                        <div className="text-[#1E293B] font-normal">
-                                          ₹ {Number(item.cgstAmount).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                                        <div className="text-[#243247]">
+                                          {formatReportInr(item.cgstAmount)}
                                         </div>
                                         {item.cgstRate > 0 && (
-                                          <div className="text-[11px] text-[#64748B]">({item.cgstRate}%)</div>
+                                          <div className="text-[11px] text-[#66758A]">({item.cgstRate}%)</div>
                                         )}
                                       </div>
                                     ) : (
-                                      <span className="text-[#64748B]">-</span>
+                                      <span className="text-[#8A96A8]">-</span>
                                     )}
                                   </td>
-                                  <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                                  <td className="text-right tabular-nums whitespace-nowrap">
                                     {item.igstAmount && item.igstAmount !== "-" && Number(item.igstAmount) > 0 ? (
                                       <div>
-                                        <div className="text-[#1E293B] font-normal">
-                                          ₹ {Number(item.igstAmount).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                                        <div className="text-[#243247]">
+                                          {formatReportInr(item.igstAmount)}
                                         </div>
                                         {item.igstRate > 0 && (
-                                          <div className="text-[11px] text-[#64748B]">({item.igstRate}%)</div>
+                                          <div className="text-[11px] text-[#66758A]">({item.igstRate}%)</div>
                                         )}
                                       </div>
                                     ) : (
-                                      <span className="text-[#64748B]">-</span>
+                                      <span className="text-[#8A96A8]">-</span>
                                     )}
                                   </td>
-                                  <td className="py-3 px-3.5 text-right text-[#1E293B] font-normal whitespace-nowrap">
-                                    ₹ {Number(item.amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}
+                                  <td className="text-right text-[#243247] font-medium tabular-nums whitespace-nowrap">
+                                    {formatReportInr(item.amount)}
                                   </td>
                                 </tr>
                               ))
@@ -2840,11 +3032,11 @@ export default function ReportsPage({
 
                   if (bills.length === 0) {
                     return (
-                      <div className="py-12 px-4 text-center bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                        <p className="text-sm font-semibold text-slate-800">
+                      <div className="py-12 px-4 text-center bg-white border border-[#DCE3EC] rounded-[10px] shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
+                        <p className="text-[14px] font-medium text-[#243247]">
                           {lang === "gu" ? "ફિલ્ટર સાથે મેળ ખાતા કોઈ બિલ મળ્યા નથી" : "No purchase bills match your search or filters"}
                         </p>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-[12px] text-[#66758A] mt-1">
                           {lang === "gu" ? "કૃપા કરીને સર્ચ કીવર્ડ અથવા સ્ટેટસ ફિલ્ટર બદલો" : "Try clearing your search query or changing status filters."}
                         </p>
                         <button
@@ -2853,7 +3045,7 @@ export default function ReportsPage({
                             setFilterPartyQuery("");
                             setFilterInvoiceStatus("ALL");
                           }}
-                          className="mt-3 h-9 px-3 text-[13px] font-medium text-[#0047BA] hover:text-[#00358A] bg-blue-50/80 hover:bg-blue-100/80 border border-blue-200 rounded-lg transition-colors cursor-pointer"
+                          className="mt-3 h-9 px-3 text-[13px] font-medium text-[#397DBB] hover:text-[#286BA9] bg-[#EAF2FA] border border-[#DCE3EC] rounded-[8px] transition-colors cursor-pointer"
                         >
                           Clear Filters
                         </button>
@@ -2861,41 +3053,62 @@ export default function ReportsPage({
                     );
                   }
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(bills);
+                  const sortedBills = sortRowsWithConfig(bills, sortConfig, (bill: any, key: string) => {
+                    switch (key) {
+                      case "date":
+                        return bill.invoiceDate || "";
+                      case "billNumber":
+                        return bill.vendorInvoiceNumber || bill.billNumber || "";
+                      case "supplier":
+                        return bill.supplierName || bill.party?.name || "";
+                      case "taxable":
+                        return Number(bill.taxableAmount || 0);
+                      case "cgst":
+                        return Number(bill.cgstAmount || 0);
+                      case "sgst":
+                        return Number(bill.sgstAmount || 0);
+                      case "total":
+                        return Number(bill.grandTotal || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedBills);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-15">
-<table className="w-full min-w-[850px] text-left text-xs border-collapse">
+<table className="w-full min-w-[850px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-semibold uppercase tracking-wider">
-                              <th className="py-3 px-3.5 whitespace-nowrap">DATE</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">BILL NO</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">SUPPLIER NAME</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">GSTIN</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">TAXABLE (₹)</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">CGST (₹)</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">SGST (₹)</th>
-                              <th className="py-3 px-3.5 text-right whitespace-nowrap">TOTAL (₹)</th>
-                              <th className="py-3 px-3.5 whitespace-nowrap">STATUS</th>
+                            <tr>
+                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Bill No." sortKey="billNumber" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Supplier Name" sortKey="supplier" sortConfig={sortConfig} onSort={handleSort} />
+                              <th className="whitespace-nowrap">GSTIN</th>
+                              <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="CGST (₹)" sortKey="cgst" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="SGST (₹)" sortKey="sgst" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Total (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <th className="text-center whitespace-nowrap">Status</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.map((bill: any) => (
                               <tr
                                 key={bill.id}
                                 onClick={() => bill.id && router.push(`/purchases/invoices/${bill.id}`)}
-                                className={`hover:bg-[#F8FAFC] transition-colors ${bill.id ? "cursor-pointer" : ""}`}
+                                className={bill.id ? "cursor-pointer" : ""}
                               >
-                                <td className="py-3 px-3.5 text-[#1E293B] font-normal whitespace-nowrap">{formatDisplayDate(bill.invoiceDate)}</td>
-                                <td className="py-3 px-3.5 font-normal text-[#1E293B]">{bill.vendorInvoiceNumber || bill.billNumber || "—"}</td>
-                                <td className="py-3 px-3.5 font-normal text-[#1E293B] uppercase">{bill.supplierName || bill.party?.name}</td>
-                                <td className="py-3 px-3.5 text-[#64748B] font-normal">{bill.supplierGstin || bill.party?.gstin || "—"}</td>
-                                <td className="py-3 px-3.5 text-right text-[#1E293B] font-normal">₹{Number(bill.taxableAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
-                                <td className="py-3 px-3.5 text-right text-[#1E293B] font-normal">₹{Number(bill.cgstAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
-                                <td className="py-3 px-3.5 text-right text-[#1E293B] font-normal">₹{Number(bill.sgstAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
-                                <td className="py-3 px-3.5 text-right text-[#1E293B] font-semibold">₹{Number(bill.grandTotal || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td>
-                                <td className="py-3 px-3.5"><StatusBadge status={bill.status || "PAID"} /></td>
+                                <td className="text-[#66758A] tabular-nums whitespace-nowrap">{formatReportShortDate(bill.invoiceDate)}</td>
+                                <td className="font-medium text-[#397DBB] tabular-nums whitespace-nowrap">{bill.vendorInvoiceNumber || bill.billNumber || "—"}</td>
+                                <td className="font-medium text-[#243247] uppercase">{bill.supplierName || bill.party?.name}</td>
+                                <td className="text-[#66758A] tabular-nums">{bill.supplierGstin || bill.party?.gstin || "—"}</td>
+                                <td className="text-right text-[#243247] tabular-nums">{formatReportInr(bill.taxableAmount)}</td>
+                                <td className="text-right text-[#243247] tabular-nums">{formatReportInr(bill.cgstAmount)}</td>
+                                <td className="text-right text-[#243247] tabular-nums">{formatReportInr(bill.sgstAmount)}</td>
+                                <td className="text-right text-[#243247] font-medium tabular-nums">{formatReportInr(bill.grandTotal)}</td>
+                                <td className="text-center"><ReportStatusBadge status={bill.status || "PAID"} /></td>
                               </tr>
                             ))}
                           </tbody>
@@ -2916,21 +3129,32 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "item-purchase-report" ? (
               /* Item Wise Purchase */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Unique Items</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalUniqueItems || 0}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Inward Qty</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalQuantity || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Purchases (₹)</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalPurchases || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "ip-unique",
+                      label: "Unique Items",
+                      value: reportData.summary?.totalUniqueItems || 0,
+                      tone: "blue",
+                      icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "ip-qty",
+                      label: "Total Inward Qty",
+                      value: reportData.summary?.totalQuantity || "0.00",
+                      tone: "purple",
+                      icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "ip-total",
+                      label: "Total Purchases",
+                      value: formatReportInr(reportData.summary?.totalPurchases),
+                      tone: "green",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawItems = reportData.items || [];
@@ -2943,40 +3167,57 @@ export default function ReportsPage({
                     return name.includes(q) || code.includes(q) || cat.includes(q);
                   });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(items);
+                  const sortedItems = sortRowsWithConfig(items, sortConfig, (it: any, key: string) => {
+                    switch (key) {
+                      case "name":
+                        return it.itemName || it.name || "";
+                      case "code":
+                        return it.itemCode || it.sku || "";
+                      case "qty":
+                        return Number(it.totalQuantity || 0);
+                      case "avgRate":
+                        return Number(it.avgRate || 0);
+                      case "total":
+                        return Number(it.totalPurchases || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-16">
-<table className="w-full min-w-[800px] text-left text-xs border-collapse">
+<table className="w-full min-w-[800px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Item Name</th>
-                              <th className="py-2.5 px-3">Code</th>
-                              <th className="py-2.5 px-3">Category</th>
-                              <th className="py-2.5 px-3">UOM</th>
-                              <th className="py-2.5 px-3 text-right">Qty Purchased</th>
-                              <th className="py-2.5 px-3 text-right">Avg Rate (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Total Purchases (₹)</th>
+                            <tr>
+                              <SortableTh label="Item Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Code" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Category</th>
+                              <th>UOM</th>
+                              <SortableTh label="Qty Purchased" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Avg Rate (₹)" sortKey="avgRate" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Total Purchases (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={7} className="py-8 text-center text-slate-400">
+                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ આઇટમ મળી નથી" : "No items match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((it: any, idx: number) => (
-                                <tr key={it.itemId || it.id || `item-purch-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{it.itemName || it.name}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{it.itemCode || it.sku}</td>
-                                  <td className="py-2.5 px-3 text-[#64748B]">{it.category || "—"}</td>
-                                  <td className="py-2.5 px-3 tabular-nums">{it.uom || "PCS"}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium">{it.totalQuantity}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums">₹{it.avgRate}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{it.totalPurchases}</td>
+                                <tr key={it.itemId || it.id || `item-purch-${idx}`}>
+                                  <td className="font-medium text-[#243247]">{it.itemName || it.name}</td>
+                                  <td className="tabular-nums text-[#66758A]">{it.itemCode || it.sku}</td>
+                                  <td className="text-[#66758A]">{it.category || "—"}</td>
+                                  <td className="tabular-nums text-[#66758A]">{it.uom || "PCS"}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{it.totalQuantity}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(it.avgRate)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(it.totalPurchases)}</td>
                                 </tr>
                               ))
                             )}
@@ -2998,25 +3239,39 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "party-purchase-report" ? (
               /* Party Wise Purchase */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Suppliers</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalSuppliers || 0}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Purchases</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalPurchases || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Paid</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalPaid || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Balance Payable</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalPayable || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "pp-suppliers",
+                      label: "Total Suppliers",
+                      value: reportData.summary?.totalSuppliers || 0,
+                      tone: "blue",
+                      icon: <Users className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pp-total",
+                      label: "Total Purchases",
+                      value: formatReportInr(reportData.summary?.totalPurchases),
+                      tone: "green",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pp-paid",
+                      label: "Total Paid",
+                      value: formatReportInr(reportData.summary?.totalPaid),
+                      tone: "purple",
+                      icon: <CheckCircle2 className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pp-payable",
+                      label: "Balance Payable",
+                      value: formatReportInr(reportData.summary?.totalPayable),
+                      tone: "amber",
+                      icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawParties = reportData.parties || [];
@@ -3029,40 +3284,57 @@ export default function ReportsPage({
                     return name.includes(q) || phone.includes(q) || gstin.includes(q);
                   });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(parties);
+                  const sortedParties = sortRowsWithConfig(parties, sortConfig, (p: any, key: string) => {
+                    switch (key) {
+                      case "name":
+                        return p.partyName || p.name || "";
+                      case "bills":
+                        return Number(p.billCount || 0);
+                      case "purchases":
+                        return Number(p.totalPurchases || 0);
+                      case "paid":
+                        return Number(p.totalPaid || 0);
+                      case "payable":
+                        return Number(p.balancePayable || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedParties);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-17">
-<table className="w-full min-w-[800px] text-left text-xs border-collapse">
+<table className="w-full min-w-[800px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Supplier Name</th>
-                              <th className="py-2.5 px-3">Phone</th>
-                              <th className="py-2.5 px-3">GSTIN</th>
-                              <th className="py-2.5 px-3 text-right">Bills Count</th>
-                              <th className="py-2.5 px-3 text-right">Purchases (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Paid (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Balance Payable (₹)</th>
+                            <tr>
+                              <SortableTh label="Supplier Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Phone</th>
+                              <th>GSTIN</th>
+                              <SortableTh label="Bills Count" sortKey="bills" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Purchases (₹)" sortKey="purchases" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Paid (₹)" sortKey="paid" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Balance Payable (₹)" sortKey="payable" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={7} className="py-8 text-center text-slate-400">
+                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ વેપારી મળ્યા નથી" : "No suppliers match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((p: any, idx: number) => (
-                                <tr key={p.partyId || p.id || `party-purch-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{p.partyName || p.name}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{p.phone || "—"}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{p.gstin || "—"}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium">{p.billCount || 0}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{p.totalPurchases}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums">₹{p.totalPaid}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{p.balancePayable}</td>
+                                <tr key={p.partyId || p.id || `party-purch-${idx}`}>
+                                  <td className="font-medium text-[#243247]">{p.partyName || p.name}</td>
+                                  <td className="tabular-nums text-[#66758A]">{p.phone || "—"}</td>
+                                  <td className="tabular-nums text-[#66758A]">{p.gstin || "—"}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{p.billCount || 0}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.totalPurchases)}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.totalPaid)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.balancePayable)}</td>
                                 </tr>
                               ))
                             )}
@@ -3084,21 +3356,32 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "purchase-returns" ? (
               /* Purchase Returns (Debit Notes) */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Returns</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalReturns || 0}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Taxable Reversal</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalTaxable || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Debit Note Amount</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.grandTotal || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "pr-count",
+                      label: "Total Returns",
+                      value: reportData.summary?.totalReturns || 0,
+                      tone: "blue",
+                      icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pr-taxable",
+                      label: "Taxable Reversal",
+                      value: formatReportInr(reportData.summary?.totalTaxable),
+                      tone: "green",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pr-total",
+                      label: "Total Debit Note Amount",
+                      value: formatReportInr(reportData.summary?.grandTotal),
+                      tone: "amber",
+                      icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawReturns = reportData.returns || [];
@@ -3111,38 +3394,55 @@ export default function ReportsPage({
                     return dn.includes(q) || party.includes(q) || reason.includes(q);
                   });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(returns);
+                  const sortedReturns = sortRowsWithConfig(returns, sortConfig, (r: any, key: string) => {
+                    switch (key) {
+                      case "doc":
+                        return r.debitNoteNumber || r.returnNumber || "";
+                      case "date":
+                        return r.returnDate || "";
+                      case "supplier":
+                        return r.partyName || r.party?.name || "";
+                      case "taxable":
+                        return Number(r.taxableAmount || 0);
+                      case "total":
+                        return Number(r.grandTotal || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedReturns);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-18">
-<table className="w-full min-w-[700px] text-left text-xs border-collapse">
+<table className="w-full min-w-[700px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Debit Note #</th>
-                              <th className="py-2.5 px-3">Date</th>
-                              <th className="py-2.5 px-3">Supplier Name</th>
-                              <th className="py-2.5 px-3">Reason</th>
-                              <th className="py-2.5 px-3 text-right">Taxable (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Debit Amount (₹)</th>
+                            <tr>
+                              <SortableTh label="Debit Note #" sortKey="doc" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Supplier Name" sortKey="supplier" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Reason</th>
+                              <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Debit Amount (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={6} className="py-8 text-center text-slate-400">
+                                <td colSpan={6} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ ડેબિટ નોટ મળી નથી" : "No returns found matching search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((r: any, idx: number) => (
-                                <tr key={r.id || `debit-note-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A]">{r.debitNoteNumber || r.returnNumber}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{r.returnDate}</td>
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{r.partyName || r.party?.name}</td>
-                                  <td className="py-2.5 px-3 text-[#64748B]">{r.reason || "—"}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums">₹{r.taxableAmount}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-amber-700">₹{r.grandTotal}</td>
+                                <tr key={r.id || `debit-note-${idx}`}>
+                                  <td className="tabular-nums font-medium text-[#397DBB]">{r.debitNoteNumber || r.returnNumber}</td>
+                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(r.returnDate)}</td>
+                                  <td className="font-medium text-[#243247]">{r.partyName || r.party?.name}</td>
+                                  <td className="text-[#66758A]">{r.reason || "—"}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(r.taxableAmount)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(r.grandTotal)}</td>
                                 </tr>
                               ))
                             )}
@@ -3163,8 +3463,8 @@ export default function ReportsPage({
                 })()}
               </div>
             ) : activeTab === "stock-summary" ? (
-              /* Stock Summary matching MyBillBook exact layout */
-              <div className="space-y-6">
+              /* Stock Summary */
+              <div className="space-y-4">
                 {(() => {
                   const rawItems = reportData.items || [];
                   const q = (filterPartyQuery || "").trim().toLowerCase();
@@ -3184,75 +3484,96 @@ export default function ReportsPage({
                     ? items.reduce((sum: number, it: any) => sum + Number(it.currentStockQuantity ?? it.currentStock ?? 0), 0)
                     : Number(reportData.totals?.grandStockQuantity ?? reportData.summary?.totalQuantity ?? 0);
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(items);
+                  const sortedItems = sortRowsWithConfig(items, sortConfig, (it: any, key: string) => {
+                    switch (key) {
+                      case "name":
+                        return it.name || it.itemName || "";
+                      case "batch":
+                        return it.batchNumber || "";
+                      case "code":
+                        return it.sku || it.barcode || it.itemCode || "";
+                      case "purchaseRate":
+                        return Number(it.purchaseRate || 0);
+                      case "salePrice":
+                        return Number(it.retailPrice || it.salePrice || 0);
+                      case "qty":
+                        return Number(it.currentStockQuantity ?? it.currentStock ?? 0);
+                      case "valuation":
+                        return Number(it.totalValuation ?? it.valuation ?? 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
 
                   return (
                     <>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
-                        <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs">
-                          <span className="text-xs text-[#2563EB] font-medium flex items-center gap-1.5">
-                            <svg className="w-4 h-4 text-[#2563EB]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                            </svg>
-                            <span className="text-slate-500 font-normal">Total Stock Value</span>
-                          </span>
-                          <p className="font-bold text-xl sm:text-2xl text-slate-800 mt-1">
-                            ₹ {Number(displayValuation).toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
-                          </p>
-                        </div>
+                      <ReportSummaryCards
+                        metrics={[
+                          {
+                            id: "ss-items",
+                            label: "Total Items",
+                            value: items.length,
+                            tone: "blue",
+                            icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
+                          },
+                          {
+                            id: "ss-qty",
+                            label: "Total Stock Quantity",
+                            value: Math.round(Number(displayQuantity)).toLocaleString("en-IN"),
+                            tone: "purple",
+                            icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+                          },
+                          {
+                            id: "ss-val",
+                            label: "Total Stock Value",
+                            value: formatReportInr(displayValuation),
+                            tone: "green",
+                            icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                          },
+                        ]}
+                      />
 
-                        <div className="p-4 bg-white border border-slate-200 rounded-xl shadow-2xs">
-                          <span className="text-xs text-[#2563EB] font-medium flex items-center gap-1.5">
-                            <svg className="w-4 h-4 text-[#2563EB]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
-                            </svg>
-                            <span className="text-slate-500 font-normal">Total Stock Quantity</span>
-                          </span>
-                          <p className="font-bold text-xl sm:text-2xl text-slate-800 mt-1">
-                            {Math.round(Number(displayQuantity))}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="border border-slate-200 rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-19">
-<table className="w-full min-w-[750px] text-left text-xs border-collapse">
+<table className="w-full min-w-[750px] text-left border-collapse">
                             <thead>
-                              <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-semibold">
-                                <th className="py-2.5 px-3">Item Name</th>
-                                <th className="py-2.5 px-3">Batch Number</th>
-                                <th className="py-2.5 px-3">Item Code</th>
-                                <th className="py-2.5 px-3 text-right">Purchase Price</th>
-                                <th className="py-2.5 px-3 text-right">Selling Price</th>
-                                <th className="py-2.5 px-3 text-right">Stock Quantity</th>
-                                <th className="py-2.5 px-3 text-right">Stock Value</th>
+                              <tr>
+                                <SortableTh label="Item Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                                <SortableTh label="Batch Number" sortKey="batch" sortConfig={sortConfig} onSort={handleSort} />
+                                <SortableTh label="Item Code" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
+                                <SortableTh label="Purchase Price" sortKey="purchaseRate" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label="Selling Price" sortKey="salePrice" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label="Stock Quantity" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label="Stock Value" sortKey="valuation" sortConfig={sortConfig} onSort={handleSort} align="right" />
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-100">
+                            <tbody>
                               {paginatedList.length === 0 ? (
                                 <tr>
-                                  <td colSpan={7} className="py-8 text-center text-slate-400">
+                                  <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
                                     {lang === "gu" ? "કોઈ આઇટમ મળી નથી" : "No items match your search"}
                                   </td>
                                 </tr>
                               ) : (
                                 paginatedList.map((it: any, idx: number) => (
-                                  <tr key={it.id || it.itemId || it.sku || `stock-item-${idx}`} className="hover:bg-slate-50 transition-colors">
-                                    <td className="py-2.5 px-3 font-semibold text-slate-900">{it.name || it.itemName}</td>
-                                    <td className="py-2.5 px-3 tabular-nums text-slate-500">{it.batchNumber || "—"}</td>
-                                    <td className="py-2.5 px-3 tabular-nums text-slate-500">{it.sku || it.barcode || it.itemCode || "—"}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums">
-                                      {Number(it.purchaseRate || 0) > 0 ? `₹ ${Number(it.purchaseRate).toLocaleString("en-IN")}` : "—"}
+                                  <tr key={it.id || it.itemId || it.sku || `stock-item-${idx}`}>
+                                    <td className="font-medium text-[#243247]">{it.name || it.itemName}</td>
+                                    <td className="tabular-nums text-[#66758A]">{it.batchNumber || "—"}</td>
+                                    <td className="tabular-nums text-[#66758A]">{it.sku || it.barcode || it.itemCode || "—"}</td>
+                                    <td className="text-right tabular-nums text-[#243247]">
+                                      {Number(it.purchaseRate || 0) > 0 ? formatReportInr(it.purchaseRate) : "—"}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums">
-                                      {Number(it.retailPrice || it.salePrice || 0) > 0 ? `₹ ${Number(it.retailPrice || it.salePrice).toLocaleString("en-IN")}` : "—"}
+                                    <td className="text-right tabular-nums text-[#243247]">
+                                      {Number(it.retailPrice || it.salePrice || 0) > 0 ? formatReportInr(it.retailPrice || it.salePrice) : "—"}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums font-medium text-slate-900">
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">
                                       {Number(it.currentStockQuantity ?? it.currentStock ?? 0).toFixed(1)} {it.uomSymbol || it.uom || "PCS"}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums font-medium text-slate-900">
-                                      ₹ {Number(it.totalValuation ?? it.valuation ?? 0).toLocaleString("en-IN")}
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">
+                                      {formatReportInr(it.totalValuation ?? it.valuation ?? 0)}
                                     </td>
                                   </tr>
                                 ))
@@ -3276,21 +3597,32 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "stock-movement" ? (
               /* Stock Movement */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Transactions</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{(reportData.transactions || []).length}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Inward Qty</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.totalInward || 0}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Outward Qty</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.totalOutward || 0}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "sm-txns",
+                      label: "Total Transactions",
+                      value: (reportData.transactions || []).length,
+                      tone: "blue",
+                      icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "sm-in",
+                      label: "Total Inward Qty",
+                      value: reportData.totalInward || 0,
+                      tone: "green",
+                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "sm-out",
+                      label: "Total Outward Qty",
+                      value: reportData.totalOutward || 0,
+                      tone: "amber",
+                      icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawTxns = reportData.transactions || [];
@@ -3303,40 +3635,59 @@ export default function ReportsPage({
                     return doc.includes(q) || it.includes(q) || wh.includes(q);
                   });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(transactions);
+                  const sortedTxns = sortRowsWithConfig(transactions, sortConfig, (t: any, key: string) => {
+                    switch (key) {
+                      case "date":
+                        return t.date ? String(t.date).slice(0, 10) : "";
+                      case "docType":
+                        return t.docType || "";
+                      case "item":
+                        return t.item || t.itemName || "";
+                      case "qty":
+                        return Number(t.quantity || 0);
+                      case "rate":
+                        return Number(t.rate || 0);
+                      case "valuation":
+                        return Number(t.valuation || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedTxns);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-20">
-<table className="w-full min-w-[750px] text-left text-xs border-collapse">
+<table className="w-full min-w-[750px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Date</th>
-                              <th className="py-2.5 px-3">Document Type</th>
-                              <th className="py-2.5 px-3">Item Name</th>
-                              <th className="py-2.5 px-3">Godown / Warehouse</th>
-                              <th className="py-2.5 px-3 text-right">Quantity</th>
-                              <th className="py-2.5 px-3 text-right">Rate (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Valuation (₹)</th>
+                            <tr>
+                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Document Type" sortKey="docType" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Item Name" sortKey="item" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Godown / Warehouse</th>
+                              <SortableTh label="Quantity" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Rate (₹)" sortKey="rate" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Valuation (₹)" sortKey="valuation" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={7} className="py-8 text-center text-slate-400">
+                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ વ્યવહાર મળ્યા નથી" : "No stock transactions match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((t: any, idx: number) => (
-                                <tr key={t.id || `tx-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{t.date ? String(t.date).slice(0, 10) : "—"}</td>
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{t.docType}</td>
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{t.item || t.itemName}</td>
-                                  <td className="py-2.5 px-3 text-[#64748B]">{t.warehouse || "Default"}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium">{t.quantity}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums">₹{t.rate}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{t.valuation}</td>
+                                <tr key={t.id || `tx-${idx}`}>
+                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{t.date ? formatReportShortDate(String(t.date).slice(0, 10)) : "—"}</td>
+                                  <td className="font-medium text-[#243247]">{t.docType}</td>
+                                  <td className="font-medium text-[#243247]">{t.item || t.itemName}</td>
+                                  <td className="text-[#66758A]">{t.warehouse || "Default"}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{t.quantity}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(t.rate)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(t.valuation)}</td>
                                 </tr>
                               ))
                             )}
@@ -3358,21 +3709,32 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "item-batch-report" ? (
               /* Item Batch & Expiry */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Batches</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalBatches || 0}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Expiring Soon (30d)</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.expiringSoonCount || 0}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Expired Batches</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.expiredCount || 0}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "ib-total",
+                      label: "Total Batches",
+                      value: reportData.summary?.totalBatches || 0,
+                      tone: "blue",
+                      icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "ib-soon",
+                      label: "Expiring Soon (30d)",
+                      value: reportData.summary?.expiringSoonCount || 0,
+                      tone: "amber",
+                      icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "ib-expired",
+                      label: "Expired Batches",
+                      value: reportData.summary?.expiredCount || 0,
+                      tone: "rose",
+                      icon: <AlertTriangle className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawBatches = reportData.batches || [];
@@ -3384,50 +3746,67 @@ export default function ReportsPage({
                     return it.includes(q) || batch.includes(q);
                   });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(batches);
+                  const sortedBatches = sortRowsWithConfig(batches, sortConfig, (b: any, key: string) => {
+                    switch (key) {
+                      case "item":
+                        return b.itemName || "";
+                      case "batch":
+                        return b.batchNumber || "";
+                      case "expiry":
+                        return b.expiryDate || "";
+                      case "days":
+                        return b.daysToExpiry ?? 999999;
+                      case "stock":
+                        return Number(b.currentStock || 0);
+                      case "valuation":
+                        return Number(b.valuation || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedBatches);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-21">
-<table className="w-full min-w-[800px] text-left text-xs border-collapse">
+<table className="w-full min-w-[800px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Item Name</th>
-                              <th className="py-2.5 px-3">Batch Number</th>
-                              <th className="py-2.5 px-3">Mfg Date</th>
-                              <th className="py-2.5 px-3">Expiry Date</th>
-                              <th className="py-2.5 px-3 text-right">Days Left</th>
-                              <th className="py-2.5 px-3 text-right">Stock Qty</th>
-                              <th className="py-2.5 px-3 text-right">Valuation (₹)</th>
-                              <th className="py-2.5 px-3">Status</th>
+                            <tr>
+                              <SortableTh label="Item Name" sortKey="item" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Batch Number" sortKey="batch" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Mfg Date</th>
+                              <SortableTh label="Expiry Date" sortKey="expiry" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Days Left" sortKey="days" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Stock Qty" sortKey="stock" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Valuation (₹)" sortKey="valuation" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <th className="text-center">Status</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={8} className="py-8 text-center text-slate-400">
+                                <td colSpan={8} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ બેચ મળ્યા નથી" : "No batches match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((b: any, idx: number) => (
-                                <tr key={b.id || `batch-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{b.itemName}</td>
-                                  <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A]">{b.batchNumber}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{b.mfgDate}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{b.expiryDate}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium">
+                                <tr key={b.id || `batch-${idx}`}>
+                                  <td className="font-medium text-[#243247]">{b.itemName}</td>
+                                  <td className="tabular-nums font-medium text-[#243247]">{b.batchNumber}</td>
+                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(b.mfgDate)}</td>
+                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(b.expiryDate)}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">
                                     {b.daysToExpiry !== null ? `${b.daysToExpiry}d` : "—"}
                                   </td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium">{b.currentStock} {b.uom}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-slate-700 font-medium">₹{b.valuation}</td>
-                                  <td className="py-2.5 px-3">
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800">
-                                      <span className={`w-1.5 h-1.5 rounded-full ${
-                                        b.status === "EXPIRED" ? "bg-rose-500" : b.status === "EXPIRING_SOON" ? "bg-amber-500" : "bg-emerald-500"
-                                      }`} />
-                                      <span>{b.status}</span>
-                                    </span>
+                                  <td className="text-right tabular-nums text-[#243247]">{b.currentStock} {b.uom}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(b.valuation)}</td>
+                                  <td className="text-center">
+                                    <ReportStatusBadge
+                                      status={b.status}
+                                      tone={b.status === "EXPIRED" ? "overdue" : b.status === "EXPIRING_SOON" ? "partially_paid" : "paid"}
+                                    />
                                   </td>
                                 </tr>
                               ))
@@ -3450,11 +3829,18 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "low-stock-alert" ? (
               /* Low Stock Alert */
-              <div className="space-y-6">
-                <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs max-w-xs">
-                  <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Items Below Reorder Level</span>
-                  <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalLowStockCount || 0}</p>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "ls-count",
+                      label: "Items Below Reorder Level",
+                      value: reportData.summary?.totalLowStockCount || 0,
+                      tone: "amber",
+                      icon: <AlertTriangle className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawItems = reportData.items || [];
@@ -3466,40 +3852,59 @@ export default function ReportsPage({
                     return name.includes(q) || cat.includes(q);
                   });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(items);
+                  const sortedItems = sortRowsWithConfig(items, sortConfig, (it: any, key: string) => {
+                    switch (key) {
+                      case "name":
+                        return it.name || it.itemName || "";
+                      case "stock":
+                        return Number(it.currentStock || 0);
+                      case "min":
+                        return Number(it.minStockLevel || 0);
+                      case "deficit":
+                        return Number(it.deficit || 0);
+                      case "reorder":
+                        return Number(it.reorderQuantity || 0);
+                      case "rate":
+                        return Number(it.purchaseRate || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-22">
-<table className="w-full min-w-[750px] text-left text-xs border-collapse">
+<table className="w-full min-w-[750px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Item Name</th>
-                              <th className="py-2.5 px-3">Category</th>
-                              <th className="py-2.5 px-3 text-right">Current Stock</th>
-                              <th className="py-2.5 px-3 text-right">Min Level</th>
-                              <th className="py-2.5 px-3 text-right">Deficit</th>
-                              <th className="py-2.5 px-3 text-right">Suggested Reorder</th>
-                              <th className="py-2.5 px-3 text-right">Purchase Rate (₹)</th>
+                            <tr>
+                              <SortableTh label="Item Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Category</th>
+                              <SortableTh label="Current Stock" sortKey="stock" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Min Level" sortKey="min" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Deficit" sortKey="deficit" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Suggested Reorder" sortKey="reorder" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Purchase Rate (₹)" sortKey="rate" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={7} className="py-8 text-center text-slate-400">
+                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ આઇટમ મળી નથી" : "No low stock items match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((it: any, idx: number) => (
-                                <tr key={it.id || it.itemId || `low-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{it.name}</td>
-                                  <td className="py-2.5 px-3 text-[#64748B]">{it.category || "—"}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">{it.currentStock} {it.uom}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">{it.minStockLevel}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">{it.deficit}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">{it.reorderQuantity}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums">₹{it.purchaseRate}</td>
+                                <tr key={it.id || it.itemId || `low-${idx}`}>
+                                  <td className="font-medium text-[#243247]">{it.name}</td>
+                                  <td className="text-[#66758A]">{it.category || "—"}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{it.currentStock} {it.uom}</td>
+                                  <td className="text-right tabular-nums text-[#66758A]">{it.minStockLevel}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#C75B5B]">{it.deficit}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{it.reorderQuantity}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(it.purchaseRate)}</td>
                                 </tr>
                               ))
                             )}
@@ -3520,104 +3925,99 @@ export default function ReportsPage({
                 })()}
               </div>
             ) : activeTab === "party-ledger" ? (
-              /* Party Statement (Ledger) matching MyBillBook exact layout */
-              <div className="space-y-6">
-                {/* 4 Top KPI Cards */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] font-semibold uppercase flex items-center gap-1.5">
-                      <RefreshCw className="w-3.5 h-3.5 text-slate-500" />
-                      <span>
-                        {reportData?.closingBalance?.type === "CR"
+              /* Party Statement (Ledger) */
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "pl-closing",
+                      label:
+                        reportData?.closingBalance?.type === "CR"
                           ? "Total Payable (Cr)"
-                          : "Total Receivable (Dr)"}
-                      </span>
-                    </span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">
-                      {selectedPartyId
-                        ? `₹ ${Math.abs(
+                          : "Total Receivable (Dr)",
+                      value: selectedPartyId
+                        ? `${formatReportInr(
+                            Math.abs(
+                              Number(
+                                reportData?.closingBalance?.amount ??
+                                  reportData?.summary?.closingBalance ??
+                                  reportData?.summary?.totalReceivable ??
+                                  0
+                              )
+                            )
+                          )} ${reportData?.closingBalance?.type || "DR"}`
+                        : "—",
+                      subtext: selectedPartyId
+                        ? `Opening: ${formatReportInr(
+                            Math.abs(
+                              Number(
+                                reportData?.openingBalance?.amount ??
+                                  reportData?.summary?.openingBalance ??
+                                  0
+                              )
+                            )
+                          )} ${reportData?.openingBalance?.type || "DR"}`
+                        : undefined,
+                      tone: "blue",
+                      icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pl-overdue",
+                      label: "Overdue Amount",
+                      value: selectedPartyId
+                        ? formatReportInr(
                             Number(
-                              reportData?.closingBalance?.amount ??
-                                reportData?.summary?.closingBalance ??
-                                reportData?.summary?.totalReceivable ??
+                              reportData?.summary?.overdueAmount ??
+                                (reportData?.closingBalance?.type === "DR" ? reportData?.closingBalance?.amount : 0) ??
                                 0
                             )
-                          ).toLocaleString("en-IN")} ${reportData?.closingBalance?.type || "DR"}`
-                        : "—"}
-                    </p>
-                    {selectedPartyId && (
-                      <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
-                        Opening: ₹{" "}
-                        {Math.abs(
-                          Number(
-                            reportData?.openingBalance?.amount ??
-                              reportData?.summary?.openingBalance ??
-                              0
                           )
-                        ).toLocaleString("en-IN")}{" "}
-                        {reportData?.openingBalance?.type || "DR"}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] font-semibold uppercase flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Overdue Amount</span>
-                    </span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">
-                      {selectedPartyId
-                        ? `₹ ${Number(
-                            reportData?.summary?.overdueAmount ??
-                            (reportData?.closingBalance?.type === "DR" ? reportData?.closingBalance?.amount : 0) ??
-                            0
-                          ).toLocaleString("en-IN")}`
-                        : "—"}
-                    </p>
-                  </div>
-
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] font-semibold uppercase flex items-center gap-1.5">
-                      <TrendingUp className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Total Sales</span>
-                    </span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">
-                      {selectedPartyId
-                        ? `₹ ${Number(
-                            reportData?.summary?.totalSales ??
-                            reportData?.summary?.totalDebits ??
-                            reportData?.totalDebit ??
-                            0
-                          ).toLocaleString("en-IN")}`
-                        : "—"}
-                    </p>
-                  </div>
-
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] font-semibold uppercase flex items-center gap-1.5">
-                      <CreditCard className="w-3.5 h-3.5 text-slate-400" />
-                      <span>Total Received</span>
-                    </span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">
-                      {selectedPartyId
-                        ? `₹ ${Number(
-                            reportData?.summary?.totalReceived ??
-                            reportData?.summary?.totalCredits ??
-                            reportData?.totalCredit ??
-                            0
-                          ).toLocaleString("en-IN")}`
-                        : "—"}
-                    </p>
-                  </div>
-                </div>
+                        : "—",
+                      tone: "amber",
+                      icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pl-sales",
+                      label: "Total Sales",
+                      value: selectedPartyId
+                        ? formatReportInr(
+                            Number(
+                              reportData?.summary?.totalSales ??
+                                reportData?.summary?.totalDebits ??
+                                reportData?.totalDebit ??
+                                0
+                            )
+                          )
+                        : "—",
+                      tone: "purple",
+                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pl-received",
+                      label: "Total Received",
+                      value: selectedPartyId
+                        ? formatReportInr(
+                            Number(
+                              reportData?.summary?.totalReceived ??
+                                reportData?.summary?.totalCredits ??
+                                reportData?.totalCredit ??
+                                0
+                            )
+                          )
+                        : "—",
+                      tone: "green",
+                      icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {!selectedPartyId ? (
-                  <div className="py-24 text-center space-y-3 bg-white border border-[#E2E8F0] rounded-xl">
-                    <div className="w-14 h-14 mx-auto rounded-full bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center text-slate-400">
-                      <Search className="w-6 h-6 text-slate-400" />
+                  <div className="py-20 text-center space-y-3 bg-white border border-[#DCE3EC] rounded-[10px] shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
+                    <div className="w-12 h-12 mx-auto rounded-full bg-[#EAF2FA] border border-[#DCE3EC] flex items-center justify-center text-[#397DBB]">
+                      <Search className="w-5 h-5" />
                     </div>
-                    <p className="text-xs sm:text-sm font-semibold text-slate-500">
-                      {lang === "gu" ? "રિપોર્ટ જોવા માટે પ્રથમ પાર્ટી પસંદ કરો" : "Select a Party first to see the reports"}
+                    <p className="text-[13px] font-medium text-[#66758A]">
+                      {lang === "gu" ? "રિપોર્ટ જોવા માટે પ્રથમ પાર્ટી પસંદ કરો" : "Select a Party first to see the ledger statement"}
                     </p>
                   </div>
                 ) : (() => {
@@ -3639,7 +4039,7 @@ export default function ReportsPage({
 
                   if (txns.length === 0 && openingAmt <= 0) {
                     return (
-                      <div className="py-16 text-center text-xs text-slate-400 italic bg-white border border-[#E2E8F0] rounded-xl">
+                      <div className="py-14 text-center text-[13px] text-[#8A96A8] bg-white border border-[#DCE3EC] rounded-[10px] shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
                         {rawTxns.length === 0
                           ? (lang === "gu" ? "આ સમયગાળા માટે કોઈ વ્યવહાર મળ્યા નથી." : "No transactions recorded for this party in the selected date range.")
                           : (lang === "gu" ? "કોઈ વ્યવહાર ફિલ્ટર સાથે મેળ ખાતો નથી." : "No transactions match your search filter.")}
@@ -3649,63 +4049,63 @@ export default function ReportsPage({
                   const { paginatedList, safePage, totalEntries } = paginateList(txns);
                   const showOpeningRow = safePage === 1 && !q;
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
-                      <div className="overflow-x-auto w-full">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-23">
-<table className="w-full min-w-max text-left text-xs border-collapse">
+<table className="w-full min-w-[780px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3 whitespace-nowrap">Date</th>
-                              <th className="py-2.5 px-3 whitespace-nowrap">Voucher Type</th>
-                              <th className="py-2.5 px-3 whitespace-nowrap">Voucher No</th>
-                              <th className="py-2.5 px-3 whitespace-nowrap">Narration</th>
-                              <th className="py-2.5 px-3 text-right whitespace-nowrap">Debit (Dr)</th>
-                              <th className="py-2.5 px-3 text-right whitespace-nowrap">Credit (Cr)</th>
-                              <th className="py-2.5 px-3 text-right whitespace-nowrap">Balance Amount</th>
+                            <tr>
+                              <th className="whitespace-nowrap">Date</th>
+                              <th className="whitespace-nowrap">Voucher Type</th>
+                              <th className="whitespace-nowrap">Voucher No</th>
+                              <th className="whitespace-nowrap">Narration</th>
+                              <th className="text-right whitespace-nowrap">Debit (Dr)</th>
+                              <th className="text-right whitespace-nowrap">Credit (Cr)</th>
+                              <th className="text-right whitespace-nowrap">Balance Amount</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {showOpeningRow && (
-                              <tr className="bg-amber-50/40 font-medium">
-                                <td className="py-2.5 px-3 tabular-nums text-[#64748B] whitespace-nowrap">
-                                  {reportData?.period?.fromDate || "—"}
+                              <tr className="bg-[#FFFBEB]/60">
+                                <td className="tabular-nums text-[#66758A] whitespace-nowrap">
+                                  {reportData?.period?.fromDate ? formatReportShortDate(reportData.period.fromDate) : "—"}
                                 </td>
-                                <td className="py-2.5 px-3 font-semibold text-amber-800 whitespace-nowrap">
+                                <td className="font-medium text-[#B47B27] whitespace-nowrap">
                                   OPENING
                                 </td>
-                                <td className="py-2.5 px-3 tabular-nums text-slate-500 whitespace-nowrap">—</td>
-                                <td className="py-2.5 px-3 text-slate-700 whitespace-nowrap">
+                                <td className="tabular-nums text-[#8A96A8] whitespace-nowrap">—</td>
+                                <td className="text-[#43536A] whitespace-nowrap">
                                   {lang === "gu"
                                     ? "શરૂઆતની બાકી (ગયા વર્ષની બાકી)"
                                     : "Opening Balance (Carried forward from previous year)"}
                                 </td>
-                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium whitespace-nowrap">
+                                <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">
                                   {openingType === "DR"
-                                    ? `₹ ${Math.abs(openingAmt).toLocaleString("en-IN")}`
+                                    ? formatReportInr(Math.abs(openingAmt))
                                     : "—"}
                                 </td>
-                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium whitespace-nowrap">
+                                <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">
                                   {openingType === "CR"
-                                    ? `₹ ${Math.abs(openingAmt).toLocaleString("en-IN")}`
+                                    ? formatReportInr(Math.abs(openingAmt))
                                     : "—"}
                                 </td>
-                                <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A] whitespace-nowrap">
-                                  ₹ {Math.abs(openingAmt).toLocaleString("en-IN")} {openingType}
+                                <td className="text-right tabular-nums font-medium text-[#243247] whitespace-nowrap">
+                                  {formatReportInr(Math.abs(openingAmt))} {openingType}
                                 </td>
                               </tr>
                             )}
                             {paginatedList.map((t: any, idx: number) => (
-                              <tr key={t.id || `txn-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                <td className="py-2.5 px-3 tabular-nums text-[#64748B] whitespace-nowrap">{t.date || t.voucherDate}</td>
-                                <td className="py-2.5 px-3 font-semibold text-[#0F172A] whitespace-nowrap">{t.voucherType || t.type}</td>
-                                <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A] whitespace-nowrap">{t.refNo || t.voucherNumber}</td>
-                                <td className="py-2.5 px-3 text-[#64748B] whitespace-nowrap">{formatPartyLedgerNarration(t) || "—"}</td>
-                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium whitespace-nowrap">{t.debit ? `₹ ${Number(t.debit).toLocaleString("en-IN")}` : "—"}</td>
-                                <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium whitespace-nowrap">{t.credit ? `₹ ${Number(t.credit).toLocaleString("en-IN")}` : "—"}</td>
-                                <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A] whitespace-nowrap">
-                                  ₹ {Number(t.balance || t.runningBalance || 0).toLocaleString("en-IN")}
+                              <tr key={t.id || `txn-${idx}`}>
+                                <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(t.date || t.voucherDate)}</td>
+                                <td className="font-medium text-[#243247] whitespace-nowrap">{t.voucherType || t.type}</td>
+                                <td className="tabular-nums font-medium text-[#397DBB] whitespace-nowrap">{t.refNo || t.voucherNumber}</td>
+                                <td className="text-[#66758A] whitespace-nowrap">{formatPartyLedgerNarration(t) || "—"}</td>
+                                <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">{t.debit ? formatReportInr(t.debit) : "—"}</td>
+                                <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">{t.credit ? formatReportInr(t.credit) : "—"}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247] whitespace-nowrap">
+                                  {formatReportInr(t.balance || t.runningBalance || 0)}
                                   {t.balanceType ? (
-                                    <span className={`ml-1 text-[10px] font-semibold ${t.balanceType === "CR" ? "text-emerald-700" : "text-slate-600"}`}>
+                                    <span className={`ml-1 text-[10px] font-medium ${t.balanceType === "CR" ? "text-[#27966A]" : "text-[#66758A]"}`}>
                                       {t.balanceType}
                                     </span>
                                   ) : null}
@@ -3730,25 +4130,39 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "party-aging" ? (
               /* Party Aging */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Receivables</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalReceivable || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Not Due</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.notDue || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">0 - 30 Days Overdue</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.overdue0to30 || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">60+ Days Overdue</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.overdue90Plus || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "pa-total",
+                      label: "Total Receivables",
+                      value: formatReportInr(reportData.summary?.totalReceivable),
+                      tone: "blue",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pa-notdue",
+                      label: "Not Due",
+                      value: formatReportInr(reportData.summary?.notDue),
+                      tone: "green",
+                      icon: <CheckCircle2 className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pa-30",
+                      label: "0 - 30 Days Overdue",
+                      value: formatReportInr(reportData.summary?.overdue0to30),
+                      tone: "amber",
+                      icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pa-90",
+                      label: "90+ Days Overdue",
+                      value: formatReportInr(reportData.summary?.overdue90Plus),
+                      tone: "rose",
+                      icon: <AlertTriangle className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawParties = reportData.parties || reportData.aging || [];
@@ -3759,44 +4173,68 @@ export default function ReportsPage({
                     const phone = (p.phone || "").toLowerCase();
                     return name.includes(q) || phone.includes(q);
                   });
-                  const { paginatedList, safePage, totalEntries } = paginateList(parties);
+
+                  const sortedParties = sortRowsWithConfig(parties, sortConfig, (p: any, key: string) => {
+                    switch (key) {
+                      case "name":
+                        return p.partyName || "";
+                      case "creditDays":
+                        return Number(p.creditDays || 0);
+                      case "notDue":
+                        return Number(p.notDue || 0);
+                      case "d30":
+                        return Number(p.overdue0to30 || 0);
+                      case "d60":
+                        return Number(p.overdue31to60 || 0);
+                      case "d90":
+                        return Number(p.overdue61to90 || 0);
+                      case "d90p":
+                        return Number(p.overdue90Plus || 0);
+                      case "totalDue":
+                        return Number(p.totalDue || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedParties);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-24">
-<table className="w-full min-w-[850px] text-left text-xs border-collapse">
+<table className="w-full min-w-[850px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Customer Name</th>
-                              <th className="py-2.5 px-3">Phone</th>
-                              <th className="py-2.5 px-3 text-center">Credit Days</th>
-                              <th className="py-2.5 px-3 text-right">Not Due (₹)</th>
-                              <th className="py-2.5 px-3 text-right">0 - 30 Days (₹)</th>
-                              <th className="py-2.5 px-3 text-right">31 - 60 Days (₹)</th>
-                              <th className="py-2.5 px-3 text-right">61 - 90 Days (₹)</th>
-                              <th className="py-2.5 px-3 text-right">90+ Days (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Total Due (₹)</th>
+                            <tr>
+                              <SortableTh label="Customer Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Phone</th>
+                              <SortableTh label="Credit Days" sortKey="creditDays" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                              <SortableTh label="Not Due (₹)" sortKey="notDue" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="0 - 30 Days (₹)" sortKey="d30" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="31 - 60 Days (₹)" sortKey="d60" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="61 - 90 Days (₹)" sortKey="d90" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="90+ Days (₹)" sortKey="d90p" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Total Due (₹)" sortKey="totalDue" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={9} className="py-8 text-center text-slate-400">
+                                <td colSpan={9} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ ગ્રાહક મળ્યા નથી" : "No customer aging records match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((p: any, idx: number) => (
-                                <tr key={p.partyId || p.id || `party-aging-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{p.partyName}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{p.phone || "—"}</td>
-                                  <td className="py-2.5 px-3 text-center tabular-nums">{p.creditDays || 0}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-slate-600">₹{p.notDue}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">₹{p.overdue0to30}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">₹{p.overdue31to60}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-slate-700">₹{p.overdue61to90}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-slate-800 font-medium">₹{p.overdue90Plus}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[#0F172A]">₹{p.totalDue}</td>
+                                <tr key={p.partyId || p.id || `party-aging-${idx}`}>
+                                  <td className="font-medium text-[#243247]">{p.partyName}</td>
+                                  <td className="tabular-nums text-[#66758A]">{p.phone || "—"}</td>
+                                  <td className="text-center tabular-nums text-[#66758A]">{p.creditDays || 0}</td>
+                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(p.notDue)}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.overdue0to30)}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.overdue31to60)}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.overdue61to90)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#C75B5B]">{formatReportInr(p.overdue90Plus)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.totalDue)}</td>
                                 </tr>
                               ))
                             )}
@@ -3818,25 +4256,39 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "outstanding" ? (
               /* Outstanding Balances */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Parties</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalParties || 0}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Receivables (Debtors)</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalReceivables || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Payables (Creditors)</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalPayables || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Net Outstanding</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.netOutstanding || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "out-parties",
+                      label: "Total Parties",
+                      value: reportData.summary?.totalParties || 0,
+                      tone: "blue",
+                      icon: <Users className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "out-recv",
+                      label: "Total Receivables (Debtors)",
+                      value: formatReportInr(reportData.summary?.totalReceivables),
+                      tone: "green",
+                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "out-pay",
+                      label: "Total Payables (Creditors)",
+                      value: formatReportInr(reportData.summary?.totalPayables),
+                      tone: "amber",
+                      icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "out-net",
+                      label: "Net Outstanding",
+                      value: formatReportInr(reportData.summary?.netOutstanding),
+                      tone: "purple",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawItems = reportData.items || [];
@@ -3849,47 +4301,68 @@ export default function ReportsPage({
                     const gstin = (b.gstin || "").toLowerCase();
                     return name.includes(q) || phone.includes(q) || gstin.includes(q);
                   });
-                  const { paginatedList, safePage, totalEntries } = paginateList(items);
+
+                  const sortedItems = sortRowsWithConfig(items, sortConfig, (b: any, key: string) => {
+                    switch (key) {
+                      case "name":
+                        return b.name || "";
+                      case "type":
+                        return b.partyType || "";
+                      case "unpaid":
+                        return Number(b.unpaidInvoicesCount || 0);
+                      case "salesOut":
+                        return Number(b.salesOutstanding || 0);
+                      case "purchOut":
+                        return Number(b.purchaseOutstanding || 0);
+                      case "ledgerBal":
+                        return Number(b.ledgerBalance || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-25">
-<table className="w-full min-w-[850px] text-left text-xs border-collapse">
+<table className="w-full min-w-[850px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Party Name</th>
-                              <th className="py-2.5 px-3">Type</th>
-                              <th className="py-2.5 px-3">Phone</th>
-                              <th className="py-2.5 px-3">GSTIN</th>
-                              <th className="py-2.5 px-3 text-right">Unpaid Bills</th>
-                              <th className="py-2.5 px-3 text-right">Sales Outstanding (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Purchase Outstanding (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Ledger Balance (₹)</th>
+                            <tr>
+                              <SortableTh label="Party Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Type" sortKey="type" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                              <th>Phone</th>
+                              <th>GSTIN</th>
+                              <SortableTh label="Unpaid Bills" sortKey="unpaid" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Sales Outstanding (₹)" sortKey="salesOut" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Purchase Outstanding (₹)" sortKey="purchOut" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Ledger Balance (₹)" sortKey="ledgerBal" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={8} className="py-8 text-center text-slate-400">
+                                <td colSpan={8} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ પાર્ટી મળી નથી" : "No outstanding parties match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((b: any, idx: number) => (
-                                <tr key={b.partyId || b.id || `outst-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{b.name}</td>
-                                  <td className="py-2.5 px-3">
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">
-                                      {b.partyType}
-                                    </span>
+                                <tr key={b.partyId || b.id || `outst-${idx}`}>
+                                  <td className="font-medium text-[#243247]">{b.name}</td>
+                                  <td className="text-center">
+                                    <ReportStatusBadge
+                                      status={b.partyType || "PARTY"}
+                                      tone={b.partyType === "SUPPLIER" || b.partyType === "VENDOR" ? "partially_paid" : "issued"}
+                                    />
                                   </td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{b.phone || "—"}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{b.gstin || "—"}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums">{b.unpaidInvoicesCount}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums">₹{b.salesOutstanding}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums">₹{b.purchaseOutstanding}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">
-                                    ₹{b.ledgerBalance} <span className="text-[10px] font-normal text-[#64748B]">{b.balanceType}</span>
+                                  <td className="tabular-nums text-[#66758A]">{b.phone || "—"}</td>
+                                  <td className="tabular-nums text-[#66758A]">{b.gstin || "—"}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{b.unpaidInvoicesCount}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(b.salesOutstanding)}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(b.purchaseOutstanding)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">
+                                    {formatReportInr(b.ledgerBalance)} <span className="text-[10px] font-normal text-[#66758A]">{b.balanceType}</span>
                                   </td>
                                 </tr>
                               ))
@@ -3912,54 +4385,60 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "profit-loss" ? (
               /* Profit & Loss */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Gross Profit</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">
-                      ₹{Number(reportData.tradingAccount?.tradingGrossProfit ?? reportData.grossProfit ?? reportData.summary?.grossProfit ?? 0).toFixed(2)}
-                    </p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Net Profit</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">
-                      ₹{Number(reportData.tradingAccount?.tradingNetProfit ?? reportData.netProfit ?? reportData.summary?.netProfit ?? 0).toFixed(2)}
-                    </p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Cost of Goods Sold</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">
-                      ₹{Number(reportData.tradingAccount?.costOfGoodsSold ?? reportData.costOfGoodsSold ?? 0).toFixed(2)}
-                    </p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Closing Stock Valuation</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">
-                      ₹{Number(reportData.tradingAccount?.closingStockValuation ?? reportData.closingStockValuation ?? 0).toFixed(2)}
-                    </p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "pnl-gross",
+                      label: "Gross Profit",
+                      value: formatReportInr(reportData.tradingAccount?.tradingGrossProfit ?? reportData.grossProfit ?? reportData.summary?.grossProfit ?? 0),
+                      tone: "blue",
+                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pnl-net",
+                      label: "Net Profit",
+                      value: formatReportInr(reportData.tradingAccount?.tradingNetProfit ?? reportData.netProfit ?? reportData.summary?.netProfit ?? 0),
+                      tone: "green",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pnl-cogs",
+                      label: "Cost of Goods Sold",
+                      value: formatReportInr(reportData.tradingAccount?.costOfGoodsSold ?? reportData.costOfGoodsSold ?? 0),
+                      tone: "amber",
+                      icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "pnl-stock",
+                      label: "Closing Stock Valuation",
+                      value: formatReportInr(reportData.tradingAccount?.closingStockValuation ?? reportData.closingStockValuation ?? 0),
+                      tone: "purple",
+                      icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  <div className="border border-[#E2E8F0] rounded-xl p-4 bg-white shadow-2xs">
-                    <div className="flex justify-between items-center pb-2.5 mb-3 border-b border-[#E2E8F0] font-bold text-[#0F172A] text-xs">
-                      <span className="tracking-wider uppercase">EXPENSES (DEBIT)</span>
-                      <span className="tabular-nums">₹{Number(reportData.summary?.totalExpenses ?? reportData.totalExpenses ?? 0).toFixed(2)}</span>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <div className="border border-[#CCD6E2] rounded-[9px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
+                    <div className="flex justify-between items-center px-4 py-2.5 bg-[#F1F4F8] border-b border-[#DCE3EC] font-medium text-[#43536A] text-[12px]">
+                      <span className="tracking-wide uppercase">EXPENSES (DEBIT)</span>
+                      <span className="tabular-nums text-[#243247]">{formatReportInr(reportData.summary?.totalExpenses ?? reportData.totalExpenses ?? 0)}</span>
                     </div>
-                    <div className="space-y-3 text-xs">
+                    <div className="p-4 space-y-3.5 text-[13px]">
                       <div>
-                        <div className="flex justify-between font-semibold text-[#0F172A]">
+                        <div className="flex justify-between font-medium text-[#243247]">
                           <span>Direct Expenses</span>
-                          <span className="tabular-nums text-[#0F172A]">
-                            ₹{Number(reportData.directExpenses?.total ?? reportData.summary?.directExpenses ?? (typeof reportData.directExpenses === "number" ? reportData.directExpenses : 0)).toFixed(2)}
+                          <span className="tabular-nums text-[#243247]">
+                            {formatReportInr(reportData.directExpenses?.total ?? reportData.summary?.directExpenses ?? (typeof reportData.directExpenses === "number" ? reportData.directExpenses : 0))}
                           </span>
                         </div>
                         {Array.isArray(reportData.directExpenses?.accounts) && reportData.directExpenses.accounts.length > 0 && (
-                          <div className="pl-3 mt-1 space-y-0.5 border-l-2 border-slate-200">
+                          <div className="pl-3 mt-1.5 space-y-1 border-l border-[#DCE3EC]">
                             {reportData.directExpenses.accounts.map((acc: any) => (
-                              <div key={acc.id || acc.name} className="flex justify-between text-[11px] text-[#64748B]">
+                              <div key={acc.id || acc.name} className="flex justify-between text-[12px] text-[#66758A]">
                                 <span>{acc.name}</span>
-                                <span className="tabular-nums">₹{Number(acc.amount || 0).toFixed(2)}</span>
+                                <span className="tabular-nums">{formatReportInr(acc.amount || 0)}</span>
                               </div>
                             ))}
                           </div>
@@ -3967,18 +4446,18 @@ export default function ReportsPage({
                       </div>
 
                       <div>
-                        <div className="flex justify-between font-semibold text-[#0F172A]">
+                        <div className="flex justify-between font-medium text-[#243247]">
                           <span>Indirect Expenses</span>
-                          <span className="tabular-nums text-[#0F172A]">
-                            ₹{Number(reportData.indirectExpenses?.total ?? reportData.summary?.indirectExpenses ?? (typeof reportData.indirectExpenses === "number" ? reportData.indirectExpenses : 0)).toFixed(2)}
+                          <span className="tabular-nums text-[#243247]">
+                            {formatReportInr(reportData.indirectExpenses?.total ?? reportData.summary?.indirectExpenses ?? (typeof reportData.indirectExpenses === "number" ? reportData.indirectExpenses : 0))}
                           </span>
                         </div>
                         {Array.isArray(reportData.indirectExpenses?.accounts) && reportData.indirectExpenses.accounts.length > 0 && (
-                          <div className="pl-3 mt-1 space-y-0.5 border-l-2 border-slate-200">
+                          <div className="pl-3 mt-1.5 space-y-1 border-l border-[#DCE3EC]">
                             {reportData.indirectExpenses.accounts.map((acc: any) => (
-                              <div key={acc.id || acc.name} className="flex justify-between text-[11px] text-[#64748B]">
+                              <div key={acc.id || acc.name} className="flex justify-between text-[12px] text-[#66758A]">
                                 <span>{acc.name}</span>
-                                <span className="tabular-nums">₹{Number(acc.amount || 0).toFixed(2)}</span>
+                                <span className="tabular-nums">{formatReportInr(acc.amount || 0)}</span>
                               </div>
                             ))}
                           </div>
@@ -3987,25 +4466,25 @@ export default function ReportsPage({
                     </div>
                   </div>
 
-                  <div className="border border-[#E2E8F0] rounded-xl p-4 bg-white shadow-2xs">
-                    <div className="flex justify-between items-center pb-2.5 mb-3 border-b border-[#E2E8F0] font-bold text-[#0F172A] text-xs">
-                      <span className="tracking-wider uppercase">INCOME (CREDIT)</span>
-                      <span className="tabular-nums">₹{Number(reportData.summary?.totalIncome ?? reportData.totalIncome ?? 0).toFixed(2)}</span>
+                  <div className="border border-[#CCD6E2] rounded-[9px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
+                    <div className="flex justify-between items-center px-4 py-2.5 bg-[#F1F4F8] border-b border-[#DCE3EC] font-medium text-[#43536A] text-[12px]">
+                      <span className="tracking-wide uppercase">INCOME (CREDIT)</span>
+                      <span className="tabular-nums text-[#243247]">{formatReportInr(reportData.summary?.totalIncome ?? reportData.totalIncome ?? 0)}</span>
                     </div>
-                    <div className="space-y-3 text-xs">
+                    <div className="p-4 space-y-3.5 text-[13px]">
                       <div>
-                        <div className="flex justify-between font-semibold text-[#0F172A]">
+                        <div className="flex justify-between font-medium text-[#243247]">
                           <span>Direct Income / Sales</span>
-                          <span className="tabular-nums text-[#0F172A]">
-                            ₹{Number(reportData.directIncome?.total ?? reportData.summary?.directIncome ?? (typeof reportData.directIncome === "number" ? reportData.directIncome : 0)).toFixed(2)}
+                          <span className="tabular-nums text-[#243247]">
+                            {formatReportInr(reportData.directIncome?.total ?? reportData.summary?.directIncome ?? (typeof reportData.directIncome === "number" ? reportData.directIncome : 0))}
                           </span>
                         </div>
                         {Array.isArray(reportData.directIncome?.accounts) && reportData.directIncome.accounts.length > 0 && (
-                          <div className="pl-3 mt-1 space-y-0.5 border-l-2 border-slate-200">
+                          <div className="pl-3 mt-1.5 space-y-1 border-l border-[#DCE3EC]">
                             {reportData.directIncome.accounts.map((acc: any) => (
-                              <div key={acc.id || acc.name} className="flex justify-between text-[11px] text-[#64748B]">
+                              <div key={acc.id || acc.name} className="flex justify-between text-[12px] text-[#66758A]">
                                 <span>{acc.name}</span>
-                                <span className="tabular-nums">₹{Number(acc.amount || 0).toFixed(2)}</span>
+                                <span className="tabular-nums">{formatReportInr(acc.amount || 0)}</span>
                               </div>
                             ))}
                           </div>
@@ -4013,18 +4492,18 @@ export default function ReportsPage({
                       </div>
 
                       <div>
-                        <div className="flex justify-between font-semibold text-[#0F172A]">
+                        <div className="flex justify-between font-medium text-[#243247]">
                           <span>Indirect Income</span>
-                          <span className="tabular-nums text-[#0F172A]">
-                            ₹{Number(reportData.indirectIncome?.total ?? reportData.summary?.indirectIncome ?? (typeof reportData.indirectIncome === "number" ? reportData.indirectIncome : 0)).toFixed(2)}
+                          <span className="tabular-nums text-[#243247]">
+                            {formatReportInr(reportData.indirectIncome?.total ?? reportData.summary?.indirectIncome ?? (typeof reportData.indirectIncome === "number" ? reportData.indirectIncome : 0))}
                           </span>
                         </div>
                         {Array.isArray(reportData.indirectIncome?.accounts) && reportData.indirectIncome.accounts.length > 0 && (
-                          <div className="pl-3 mt-1 space-y-0.5 border-l-2 border-slate-200">
+                          <div className="pl-3 mt-1.5 space-y-1 border-l border-[#DCE3EC]">
                             {reportData.indirectIncome.accounts.map((acc: any) => (
-                              <div key={acc.id || acc.name} className="flex justify-between text-[11px] text-[#64748B]">
+                              <div key={acc.id || acc.name} className="flex justify-between text-[12px] text-[#66758A]">
                                 <span>{acc.name}</span>
-                                <span className="tabular-nums">₹{Number(acc.amount || 0).toFixed(2)}</span>
+                                <span className="tabular-nums">{formatReportInr(acc.amount || 0)}</span>
                               </div>
                             ))}
                           </div>
@@ -4202,37 +4681,71 @@ export default function ReportsPage({
 
                 return (
                   <div className="space-y-4">
+                    <ReportSummaryCards
+                      metrics={[
+                        {
+                          id: "bs-assets",
+                          label: "Total Assets",
+                          value: formatReportInr(totalAssets),
+                          tone: "blue",
+                          icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+                        },
+                        {
+                          id: "bs-liab",
+                          label: "Total Liabilities & Equity",
+                          value: formatReportInr(totalLiabilitiesAndEquity),
+                          tone: "purple",
+                          icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
+                        },
+                        {
+                          id: "bs-net",
+                          label: "Net Profit / (Loss)",
+                          value: formatReportInr(netIncomeTotal),
+                          tone: netIncomeTotal >= 0 ? "green" : "rose",
+                          icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                        },
+                        {
+                          id: "bs-diff",
+                          label: "Books Status",
+                          value: isBalanced ? "Balanced" : formatReportInr(differenceAmount),
+                          subtext: isBalanced ? "Assets = Liabilities + Equity" : "Opening difference",
+                          tone: isBalanced ? "green" : "amber",
+                          icon: <CheckCircle2 className="w-4 h-4" strokeWidth={1.8} />,
+                        },
+                      ]}
+                    />
+
                     {!isBalanced && differenceAmount > 0.01 && (
-                      <div className="p-3 bg-amber-50/80 border border-amber-200 rounded-xl text-amber-900 text-xs flex items-center justify-between">
+                      <div className="p-3 bg-[#FFF5E5] border border-[#E7D4B2] rounded-[9px] text-[#8A5A17] text-[12px] flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                          <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+                          <AlertTriangle className="w-4 h-4 text-[#B47B27] shrink-0" />
                           <span>
-                            <strong>Unbalanced Books Notice:</strong> There is an accounting difference of ₹{differenceAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })} between Total Assets (₹{totalAssets.toLocaleString("en-IN", { minimumFractionDigits: 2 })}) and Total Liabilities & Equity (₹{totalLiabilitiesAndEquity.toLocaleString("en-IN", { minimumFractionDigits: 2 })}). This difference originates from unbalanced opening balances in the General Ledger.
+                            <span className="font-medium">Unbalanced Books Notice:</span> There is an accounting difference of {formatReportInr(differenceAmount)} between Total Assets ({formatReportInr(totalAssets)}) and Total Liabilities &amp; Equity ({formatReportInr(totalLiabilitiesAndEquity)}). This difference originates from unbalanced opening balances in the General Ledger.
                           </span>
                         </div>
                       </div>
                     )}
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#E2E8F0] border border-[#E2E8F0] rounded-xl overflow-hidden bg-white shadow-2xs">
+                    <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#DCE3EC] border border-[#CCD6E2] rounded-[9px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
                       {/* LIABILITIES COLUMN */}
                       <div className="flex flex-col justify-between">
                         <div>
-                          <div className="bg-[#F8FAFC] px-4 py-2.5 border-b border-[#E2E8F0]">
-                            <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
-                              LIABILITIES & CAPITAL
+                          <div className="bg-[#F1F4F8] px-4 py-2.5 border-b border-[#DCE3EC]">
+                            <span className="text-[11px] font-medium text-[#43536A] uppercase tracking-wider">
+                              LIABILITIES &amp; CAPITAL
                             </span>
                           </div>
 
-                          <div className="divide-y divide-[#E2E8F0] text-xs">
+                          <div className="divide-y divide-[#E0E6ED] text-[13px]">
                             {/* Capital */}
                             <div className="p-3.5 space-y-1">
-                              <div className="flex items-center justify-between font-bold text-[#0F172A]">
+                              <div className="flex items-center justify-between font-medium text-[#243247]">
                                 <span className="flex items-center gap-1.5">
-                                  <span>Capital & Owner Equity</span>
-                                  <span className="text-slate-400 font-normal text-[10px]">ℹ</span>
+                                  <span>Capital &amp; Owner Equity</span>
+                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
                                 </span>
                                 <span className="tabular-nums">
-                                  ₹ {capitalTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                  {formatReportInr(capitalTotal)}
                                 </span>
                               </div>
                               <button
@@ -4242,7 +4755,7 @@ export default function ReportsPage({
                                     "/accounting/vouchers/new?type=JOURNAL&accountName=Proprietor+Capital+Account&narration=Owner+Capital+Investment"
                                   )
                                 }
-                                className="text-[11px] text-[#0047BA] hover:underline font-medium cursor-pointer"
+                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
                               >
                                 + Add New Entry
                               </button>
@@ -4250,33 +4763,33 @@ export default function ReportsPage({
 
                             {/* Current Liability */}
                             <div className="p-3.5 space-y-2">
-                              <div className="flex items-center justify-between font-bold text-[#0F172A]">
+                              <div className="flex items-center justify-between font-medium text-[#243247]">
                                 <span className="flex items-center gap-1.5">
                                   <span>Current Liabilities</span>
-                                  <span className="text-slate-400 font-normal text-[10px]">ℹ</span>
+                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
                                 </span>
                                 <span className="tabular-nums">
-                                  ₹ {currentLiabilitiesTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                  {formatReportInr(currentLiabilitiesTotal)}
                                 </span>
                               </div>
-                              <div className="pl-3 space-y-1.5 text-[#64748B] text-[11px]">
+                              <div className="pl-3 space-y-1.5 text-[#66758A] text-[12px]">
                                 <div className="flex justify-between">
-                                  <span>Duties & Taxes (Tax Payable)</span>
+                                  <span>Duties &amp; Taxes (Tax Payable)</span>
                                   <span className="tabular-nums">
-                                    ₹ {taxPayableTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                    {formatReportInr(taxPayableTotal)}
                                   </span>
                                 </div>
                                 <div className="flex justify-between">
                                   <span>Accounts Payable (Sundry Creditors)</span>
                                   <span className="tabular-nums">
-                                    ₹ {creditorsTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                    {formatReportInr(creditorsTotal)}
                                   </span>
                                 </div>
                                 {otherLiabilitiesTotal !== 0 && (
                                   <div className="flex justify-between">
                                     <span>Other Current Liabilities</span>
                                     <span className="tabular-nums">
-                                      ₹ {otherLiabilitiesTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                      {formatReportInr(otherLiabilitiesTotal)}
                                     </span>
                                   </div>
                                 )}
@@ -4288,7 +4801,7 @@ export default function ReportsPage({
                                     "/accounting/vouchers/new?type=JOURNAL&narration=Record+Current+Liability"
                                   )
                                 }
-                                className="text-[11px] text-[#0047BA] hover:underline font-medium cursor-pointer"
+                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
                               >
                                 + Add New Entry
                               </button>
@@ -4296,13 +4809,13 @@ export default function ReportsPage({
 
                             {/* Loans */}
                             <div className="p-3.5 space-y-1">
-                              <div className="flex items-center justify-between font-bold text-[#0F172A]">
+                              <div className="flex items-center justify-between font-medium text-[#243247]">
                                 <span className="flex items-center gap-1.5">
-                                  <span>Loans & Borrowings</span>
-                                  <span className="text-slate-400 font-normal text-[10px]">ℹ</span>
+                                  <span>Loans &amp; Borrowings</span>
+                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
                                 </span>
                                 <span className="tabular-nums">
-                                  ₹ {loansTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                  {formatReportInr(loansTotal)}
                                 </span>
                               </div>
                               <button
@@ -4312,34 +4825,33 @@ export default function ReportsPage({
                                     "/accounting/vouchers/new?type=RECEIPT&narration=Bank+or+Director+Loan+Received"
                                   )
                                 }
-                                className="text-[11px] text-[#0047BA] hover:underline font-medium cursor-pointer"
+                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
                               >
                                 + Add New Entry
                               </button>
                             </div>
 
                             {/* Net Income */}
-                            <div className="p-3.5 flex items-center justify-between font-bold text-[#0F172A] bg-[#F8FAFC]">
+                            <div className="p-3.5 flex items-center justify-between font-medium text-[#243247] bg-[#F6F8FB]">
                               <span className="flex items-center gap-1.5">
                                 <span>Net Profit / (Loss) for the Period</span>
-                                <span className="text-slate-400 font-normal text-[10px]">ℹ</span>
                               </span>
                               <span
-                                className={`tabular-nums font-bold ${
-                                  netIncomeTotal >= 0 ? "text-[#0F172A]" : "text-rose-700"
+                                className={`tabular-nums font-medium ${
+                                  netIncomeTotal >= 0 ? "text-[#243247]" : "text-[#C75B5B]"
                                 }`}
                               >
-                                ₹ {netIncomeTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                {formatReportInr(netIncomeTotal)}
                               </span>
                             </div>
                           </div>
                         </div>
 
                         {/* Total Liabilities & Equity Footer */}
-                        <div className="bg-[#F8FAFC] px-4 py-3 border-t border-[#E2E8F0] flex items-center justify-between font-bold text-[#0F172A] text-xs sm:text-sm">
-                          <span>Total Liabilities & Equity</span>
+                        <div className="bg-[#FAFBFD] px-4 py-3 border-t border-[#DCE3EC] flex items-center justify-between font-medium text-[#243247] text-[13px]">
+                          <span>Total Liabilities &amp; Equity</span>
                           <span className="tabular-nums">
-                            ₹ {totalLiabilitiesAndEquity.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                            {formatReportInr(totalLiabilitiesAndEquity)}
                           </span>
                         </div>
                       </div>
@@ -4347,48 +4859,48 @@ export default function ReportsPage({
                       {/* ASSETS COLUMN */}
                       <div className="flex flex-col justify-between">
                         <div>
-                          <div className="bg-[#F8FAFC] px-4 py-2.5 border-b border-[#E2E8F0]">
-                            <span className="text-[11px] font-bold text-[#64748B] uppercase tracking-wider">
+                          <div className="bg-[#F1F4F8] px-4 py-2.5 border-b border-[#DCE3EC]">
+                            <span className="text-[11px] font-medium text-[#43536A] uppercase tracking-wider">
                               ASSETS
                             </span>
                           </div>
 
-                          <div className="divide-y divide-[#E2E8F0] text-xs">
+                          <div className="divide-y divide-[#E0E6ED] text-[13px]">
                             {/* Current Assets */}
                             <div className="p-3.5 space-y-2">
-                              <div className="flex items-center justify-between font-bold text-[#0F172A]">
+                              <div className="flex items-center justify-between font-medium text-[#243247]">
                                 <span className="flex items-center gap-1.5">
                                   <span>Current Assets</span>
-                                  <span className="text-slate-400 font-normal text-[10px]">ℹ</span>
+                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
                                 </span>
                                 <span className="tabular-nums">
-                                  ₹ {(cashInHandTotal + bankTotal + debtorsTotal + taxReceivableTotal + inventoryInAssetsTotal).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                  {formatReportInr(cashInHandTotal + bankTotal + debtorsTotal + taxReceivableTotal + inventoryInAssetsTotal)}
                                 </span>
                               </div>
 
-                              <div className="pl-3 space-y-1.5 text-[#64748B] text-[11px]">
+                              <div className="pl-3 space-y-1.5 text-[#66758A] text-[12px]">
                                 <div className="flex justify-between">
                                   <span>Cash In Hand</span>
                                   <span className="tabular-nums">
-                                    ₹ {cashInHandTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                    {formatReportInr(cashInHandTotal)}
                                   </span>
                                 </div>
                                 <div className="flex justify-between">
                                   <span>Cash In Bank</span>
                                   <span className="tabular-nums">
-                                    ₹ {bankTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                    {formatReportInr(bankTotal)}
                                   </span>
                                 </div>
                                 <div className="flex justify-between">
                                   <span>Accounts Receivables (Sundry Debtors)</span>
                                   <span className="tabular-nums">
-                                    ₹ {debtorsTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                    {formatReportInr(debtorsTotal)}
                                   </span>
                                 </div>
                                 <div className="flex justify-between">
-                                  <span>Duties & Taxes (ITC Tax Receivable)</span>
+                                  <span>Duties &amp; Taxes (ITC Tax Receivable)</span>
                                   <span className="tabular-nums">
-                                    ₹ {taxReceivableTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                    {formatReportInr(taxReceivableTotal)}
                                   </span>
                                 </div>
                                 <div className="flex justify-between">
@@ -4396,7 +4908,7 @@ export default function ReportsPage({
                                     Stock-in-hand (General Ledger Asset)
                                   </span>
                                   <span className="tabular-nums">
-                                    ₹ {inventoryInAssetsTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                    {formatReportInr(inventoryInAssetsTotal)}
                                   </span>
                                 </div>
                               </div>
@@ -4407,7 +4919,7 @@ export default function ReportsPage({
                                     "/accounting/vouchers/new?type=JOURNAL&narration=Record+Current+Asset"
                                   )
                                 }
-                                className="text-[11px] text-[#0047BA] hover:underline font-medium cursor-pointer block pt-0.5"
+                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer block pt-0.5"
                               >
                                 + Add New Entry
                               </button>
@@ -4415,13 +4927,13 @@ export default function ReportsPage({
 
                             {/* Fixed Assets */}
                             <div className="p-3.5 space-y-1">
-                              <div className="flex items-center justify-between font-bold text-[#0F172A]">
+                              <div className="flex items-center justify-between font-medium text-[#243247]">
                                 <span className="flex items-center gap-1.5">
                                   <span>Fixed Assets</span>
-                                  <span className="text-slate-400 font-normal text-[10px]">ℹ</span>
+                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
                                 </span>
                                 <span className="tabular-nums">
-                                  ₹ {fixedAssetsTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                  {formatReportInr(fixedAssetsTotal)}
                                 </span>
                               </div>
                               <button
@@ -4431,7 +4943,7 @@ export default function ReportsPage({
                                     "/accounting/vouchers/new?type=PAYMENT&narration=Purchase+of+Fixed+Asset"
                                   )
                                 }
-                                className="text-[11px] text-[#0047BA] hover:underline font-medium cursor-pointer"
+                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
                               >
                                 + Add New Entry
                               </button>
@@ -4439,13 +4951,13 @@ export default function ReportsPage({
 
                             {/* Investments */}
                             <div className="p-3.5 space-y-1">
-                              <div className="flex items-center justify-between font-bold text-[#0F172A]">
+                              <div className="flex items-center justify-between font-medium text-[#243247]">
                                 <span className="flex items-center gap-1.5">
                                   <span>Investments</span>
-                                  <span className="text-slate-400 font-normal text-[10px]">ℹ</span>
+                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
                                 </span>
                                 <span className="tabular-nums">
-                                  ₹ {investmentsTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                  {formatReportInr(investmentsTotal)}
                                 </span>
                               </div>
                               <button
@@ -4455,7 +4967,7 @@ export default function ReportsPage({
                                     "/accounting/vouchers/new?type=PAYMENT&narration=Investment+Purchase"
                                   )
                                 }
-                                className="text-[11px] text-[#0047BA] hover:underline font-medium cursor-pointer"
+                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
                               >
                                 + Add New Entry
                               </button>
@@ -4463,13 +4975,13 @@ export default function ReportsPage({
 
                             {/* Loans Advance */}
                             <div className="p-3.5 space-y-1">
-                              <div className="flex items-center justify-between font-bold text-[#0F172A]">
+                              <div className="flex items-center justify-between font-medium text-[#243247]">
                                 <span className="flex items-center gap-1.5">
-                                  <span>Loans & Advances</span>
-                                  <span className="text-slate-400 font-normal text-[10px]">ℹ</span>
+                                  <span>Loans &amp; Advances</span>
+                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
                                 </span>
                                 <span className="tabular-nums">
-                                  ₹ {loanAdvancesTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                  {formatReportInr(loanAdvancesTotal)}
                                 </span>
                               </div>
                               <button
@@ -4479,7 +4991,7 @@ export default function ReportsPage({
                                     "/accounting/vouchers/new?type=PAYMENT&narration=Staff+Advance+or+Security+Deposit"
                                   )
                                 }
-                                className="text-[11px] text-[#0047BA] hover:underline font-medium cursor-pointer"
+                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
                               >
                                 + Add New Entry
                               </button>
@@ -4488,10 +5000,10 @@ export default function ReportsPage({
                         </div>
 
                         {/* Total Assets Footer */}
-                        <div className="bg-[#F8FAFC] px-4 py-3 border-t border-[#E2E8F0] flex items-center justify-between font-bold text-[#0F172A] text-xs sm:text-sm">
+                        <div className="bg-[#FAFBFD] px-4 py-3 border-t border-[#DCE3EC] flex items-center justify-between font-medium text-[#243247] text-[13px]">
                           <span>Total Assets</span>
                           <span className="tabular-nums">
-                            ₹ {totalAssets.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                            {formatReportInr(totalAssets)}
                           </span>
                         </div>
                       </div>
@@ -4501,17 +5013,25 @@ export default function ReportsPage({
               })()
             ) : activeTab === "expense-category" ? (
               /* Expense Category Report */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 gap-4 max-w-md">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Expense Categories</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalCategories || 0}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Expenses</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalExpenseAmount || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "ec-cats",
+                      label: "Expense Categories",
+                      value: reportData.summary?.totalCategories || 0,
+                      tone: "blue",
+                      icon: <Tag className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "ec-total",
+                      label: "Total Expenses",
+                      value: formatReportInr(reportData.summary?.totalExpenseAmount),
+                      tone: "rose",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawCategories = reportData.categories || [];
@@ -4522,34 +5042,50 @@ export default function ReportsPage({
                     const grp = (c.groupName || "").toLowerCase();
                     return name.includes(q) || grp.includes(q);
                   });
-                  const { paginatedList, safePage, totalEntries } = paginateList(categories);
+
+                  const sortedCats = sortRowsWithConfig(categories, sortConfig, (c: any, key: string) => {
+                    switch (key) {
+                      case "name":
+                        return c.categoryName || "";
+                      case "group":
+                        return c.groupName || "";
+                      case "vouchers":
+                        return Number(c.voucherCount || 0);
+                      case "total":
+                        return Number(c.totalAmount || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedCats);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-26">
-<table className="w-full min-w-[650px] text-left text-xs border-collapse">
+<table className="w-full min-w-[650px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Expense Category / Ledger</th>
-                              <th className="py-2.5 px-3">Account Group</th>
-                              <th className="py-2.5 px-3 text-right">Voucher Entries</th>
-                              <th className="py-2.5 px-3 text-right">Total Amount (₹)</th>
+                            <tr>
+                              <SortableTh label="Expense Category / Ledger" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Account Group" sortKey="group" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Voucher Entries" sortKey="vouchers" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Total Amount (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={4} className="py-8 text-center text-slate-400">
+                                <td colSpan={4} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ કેટેગરી મળી નથી" : "No expense categories match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((c: any, idx: number) => (
-                                <tr key={c.id || `exp-cat-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{c.categoryName}</td>
-                                  <td className="py-2.5 px-3 text-[#64748B]">{c.groupName}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">{c.voucherCount}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{c.totalAmount}</td>
+                                <tr key={c.id || `exp-cat-${idx}`}>
+                                  <td className="font-medium text-[#243247]">{c.categoryName}</td>
+                                  <td className="text-[#66758A]">{c.groupName}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{c.voucherCount}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(c.totalAmount)}</td>
                                 </tr>
                               ))
                             )}
@@ -4571,25 +5107,39 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "hsn-sales-summary" ? (
               /* HSN Summary */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total HSN Codes</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalHsns || 0}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Qty Sold</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalQuantity || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Taxable Amount</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalTaxable || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Outward Value</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalValue || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "hsn-sum-codes",
+                      label: "Total HSN Codes",
+                      value: reportData.summary?.totalHsns || 0,
+                      tone: "blue",
+                      icon: <Tag className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "hsn-sum-qty",
+                      label: "Total Qty Sold",
+                      value: reportData.summary?.totalQuantity || "0.00",
+                      tone: "purple",
+                      icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "hsn-sum-tax",
+                      label: "Taxable Amount",
+                      value: formatReportInr(reportData.summary?.totalTaxable),
+                      tone: "green",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "hsn-sum-val",
+                      label: "Total Outward Value",
+                      value: formatReportInr(reportData.summary?.totalValue),
+                      tone: "blue",
+                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawRecords = reportData.records || [];
@@ -4600,44 +5150,60 @@ export default function ReportsPage({
                     const desc = (h.description || "").toLowerCase();
                     return code.includes(q) || desc.includes(q);
                   });
-                  const { paginatedList, safePage, totalEntries } = paginateList(records);
+
+                  const sortedRecords = sortRowsWithConfig(records, sortConfig, (h: any, key: string) => {
+                    switch (key) {
+                      case "code":
+                        return h.hsnCode || "";
+                      case "qty":
+                        return Number(h.totalQuantity || 0);
+                      case "taxable":
+                        return Number(h.totalTaxable || 0);
+                      case "total":
+                        return Number(h.totalValue || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedRecords);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-27">
-<table className="w-full min-w-[850px] text-left text-xs border-collapse">
+<table className="w-full min-w-[850px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">HSN / SAC Code</th>
-                              <th className="py-2.5 px-3">Description</th>
-                              <th className="py-2.5 px-3">UOM</th>
-                              <th className="py-2.5 px-3 text-right">Total Qty</th>
-                              <th className="py-2.5 px-3 text-right">Taxable (₹)</th>
-                              <th className="py-2.5 px-3 text-right">CGST (₹)</th>
-                              <th className="py-2.5 px-3 text-right">SGST (₹)</th>
-                              <th className="py-2.5 px-3 text-right">IGST (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Total Value (₹)</th>
+                            <tr>
+                              <SortableTh label="HSN / SAC Code" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Description</th>
+                              <th>UOM</th>
+                              <SortableTh label="Total Qty" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <th className="text-right">CGST (₹)</th>
+                              <th className="text-right">SGST (₹)</th>
+                              <th className="text-right">IGST (₹)</th>
+                              <SortableTh label="Total Value (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={9} className="py-8 text-center text-slate-400">
+                                <td colSpan={9} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ HSN કોડ મળ્યા નથી" : "No HSN records match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((h: any, idx: number) => (
-                                <tr key={h.hsnCode || `hsn-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A]">{h.hsnCode}</td>
-                                  <td className="py-2.5 px-3 font-medium text-[#0F172A]">{h.description}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{h.uom}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">{h.totalQuantity}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-[#0F172A]">₹{h.totalTaxable}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{h.cgstAmount}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{h.sgstAmount}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{h.igstAmount}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{h.totalValue}</td>
+                                <tr key={h.hsnCode || `hsn-${idx}`}>
+                                  <td className="tabular-nums font-medium text-[#397DBB]">{h.hsnCode}</td>
+                                  <td className="font-medium text-[#243247]">{h.description}</td>
+                                  <td className="tabular-nums text-[#66758A]">{h.uom}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{h.totalQuantity}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(h.totalTaxable)}</td>
+                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(h.cgstAmount)}</td>
+                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(h.sgstAmount)}</td>
+                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(h.igstAmount)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(h.totalValue)}</td>
                                 </tr>
                               ))
                             )}
@@ -4659,25 +5225,39 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "receipt-payment" ? (
               /* Receipt & Payment Register (Cash & Bank Book) */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Receipts (Inflows)</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalReceipts || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Payments (Outflows)</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalPayments || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Contra</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.totalContra || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Net Cash Movement</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.summary?.netCashMovement || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "rp-receipts",
+                      label: "Total Receipts (Inflows)",
+                      value: formatReportInr(reportData.summary?.totalReceipts),
+                      tone: "green",
+                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "rp-payments",
+                      label: "Total Payments (Outflows)",
+                      value: formatReportInr(reportData.summary?.totalPayments),
+                      tone: "rose",
+                      icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "rp-contra",
+                      label: "Total Contra",
+                      value: formatReportInr(reportData.summary?.totalContra),
+                      tone: "blue",
+                      icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "rp-net",
+                      label: "Net Cash Movement",
+                      value: formatReportInr(reportData.summary?.netCashMovement),
+                      tone: "purple",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawItems = reportData.items || [];
@@ -4690,51 +5270,69 @@ export default function ReportsPage({
                     const bk = (v.bankCashAccount || "").toLowerCase();
                     return p.includes(q) || vn.includes(q) || narr.includes(q) || bk.includes(q);
                   });
-                  const { paginatedList, safePage, totalEntries } = paginateList(items);
+
+                  const sortedItems = sortRowsWithConfig(items, sortConfig, (v: any, key: string) => {
+                    switch (key) {
+                      case "voucherNumber":
+                        return v.voucherNumber || "";
+                      case "date":
+                        return v.voucherDate || "";
+                      case "type":
+                        return v.voucherType || "";
+                      case "party":
+                        return v.partyOrAccountName || "";
+                      case "amount":
+                        return Number(v.totalAmount || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-28">
-<table className="w-full min-w-[800px] text-left text-xs border-collapse">
+<table className="w-full min-w-[800px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Voucher No</th>
-                              <th className="py-2.5 px-3">Date</th>
-                              <th className="py-2.5 px-3">Type</th>
-                              <th className="py-2.5 px-3">Party / Ledger Account</th>
-                              <th className="py-2.5 px-3">Bank / Cash Ledger</th>
-                              <th className="py-2.5 px-3">Narration</th>
-                              <th className="py-2.5 px-3 text-right">Amount (₹)</th>
+                            <tr>
+                              <SortableTh label="Voucher No" sortKey="voucherNumber" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Type" sortKey="type" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                              <SortableTh label="Party / Ledger Account" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Bank / Cash Ledger</th>
+                              <th>Narration</th>
+                              <SortableTh label="Amount (₹)" sortKey="amount" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={7} className="py-8 text-center text-slate-400">
+                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ વાઉચર મળ્યા નથી" : "No receipt/payment vouchers match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((v: any, idx: number) => (
-                                <tr key={v.id || v.voucherNumber || `vouch-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 tabular-nums font-semibold text-[#0F172A]">{v.voucherNumber}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{v.voucherDate}</td>
-                                  <td className="py-2.5 px-3">
-                                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800">
-                                      <span className={`w-1.5 h-1.5 rounded-full ${
+                                <tr key={v.id || v.voucherNumber || `vouch-${idx}`}>
+                                  <td className="tabular-nums font-medium text-[#397DBB] whitespace-nowrap">{v.voucherNumber}</td>
+                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(v.voucherDate)}</td>
+                                  <td className="text-center">
+                                    <ReportStatusBadge
+                                      status={v.voucherType}
+                                      tone={
                                         v.voucherType === "RECEIPT"
-                                          ? "bg-emerald-500"
+                                          ? "paid"
                                           : v.voucherType === "PAYMENT"
-                                          ? "bg-rose-500"
-                                          : "bg-blue-500"
-                                      }`} />
-                                      <span>{v.voucherType}</span>
-                                    </span>
+                                          ? "overdue"
+                                          : "issued"
+                                      }
+                                    />
                                   </td>
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{v.partyOrAccountName}</td>
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{v.bankCashAccount}</td>
-                                  <td className="py-2.5 px-3 text-[#64748B] max-w-xs truncate">{formatPartyLedgerNarration(v) || "—"}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{v.totalAmount}</td>
+                                  <td className="font-medium text-[#243247]">{v.partyOrAccountName}</td>
+                                  <td className="tabular-nums text-[#66758A]">{v.bankCashAccount}</td>
+                                  <td className="text-[#66758A] max-w-xs truncate">{formatPartyLedgerNarration(v) || "—"}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(v.totalAmount)}</td>
                                 </tr>
                               ))
                             )}
@@ -4756,25 +5354,39 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "trial-balance" ? (
               /* Trial Balance */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Period Debits</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.totals?.totalPeriodDebit || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Period Credits</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.totals?.totalPeriodCredit || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Closing Debit Total</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.totals?.totalClosingDebit || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Closing Credit Total</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.totals?.totalClosingCredit || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "tb-pdr",
+                      label: "Period Debits",
+                      value: formatReportInr(reportData.totals?.totalPeriodDebit),
+                      tone: "blue",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "tb-pcr",
+                      label: "Period Credits",
+                      value: formatReportInr(reportData.totals?.totalPeriodCredit),
+                      tone: "green",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "tb-cdr",
+                      label: "Closing Debit Total",
+                      value: formatReportInr(reportData.totals?.totalClosingDebit),
+                      tone: "purple",
+                      icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "tb-ccr",
+                      label: "Closing Credit Total",
+                      value: formatReportInr(reportData.totals?.totalClosingCredit),
+                      tone: "amber",
+                      icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawAccounts = reportData.accounts || [];
@@ -4786,46 +5398,66 @@ export default function ReportsPage({
                     const grp = (a.groupName || "").toLowerCase();
                     return name.includes(q) || code.includes(q) || grp.includes(q);
                   });
-                  const { paginatedList, safePage, totalEntries } = paginateList(accounts);
+
+                  const sortedAccounts = sortRowsWithConfig(accounts, sortConfig, (a: any, key: string) => {
+                    switch (key) {
+                      case "code":
+                        return a.accountCode || "";
+                      case "name":
+                        return a.accountName || "";
+                      case "group":
+                        return a.groupName || "";
+                      case "pdr":
+                        return Number(a.periodDebit || 0);
+                      case "pcr":
+                        return Number(a.periodCredit || 0);
+                      case "cdr":
+                        return Number(a.closingDebit || 0);
+                      case "ccr":
+                        return Number(a.closingCredit || 0);
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedAccounts);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-29">
-<table className="w-full min-w-[850px] text-left text-xs border-collapse">
+<table className="w-full min-w-[850px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                              <th className="py-2.5 px-3">Account Code</th>
-                              <th className="py-2.5 px-3">Ledger Account</th>
-                              <th className="py-2.5 px-3">Group</th>
-                              <th className="py-2.5 px-3">Nature</th>
-                              <th className="py-2.5 px-3 text-right">Period Debit (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Period Credit (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Closing Debit (₹)</th>
-                              <th className="py-2.5 px-3 text-right">Closing Credit (₹)</th>
+                            <tr>
+                              <SortableTh label="Account Code" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Ledger Account" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Group" sortKey="group" sortConfig={sortConfig} onSort={handleSort} />
+                              <th className="text-center">Nature</th>
+                              <SortableTh label="Period Debit (₹)" sortKey="pdr" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Period Credit (₹)" sortKey="pcr" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Closing Debit (₹)" sortKey="cdr" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Closing Credit (₹)" sortKey="ccr" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={8} className="py-8 text-center text-slate-400">
+                                <td colSpan={8} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ ખાતા મળ્યા નથી" : "No ledger accounts match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((a: any, idx: number) => (
-                                <tr key={a.accountCode || a.accountName || `acc-${idx}`} className="hover:bg-[#F8FAFC] transition-colors">
-                                  <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{a.accountCode || "—"}</td>
-                                  <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{a.accountName}</td>
-                                  <td className="py-2.5 px-3 text-[#64748B]">{a.groupName}</td>
-                                  <td className="py-2.5 px-3">
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">
-                                      {a.nature}
-                                    </span>
+                                <tr key={a.accountCode || a.accountName || `acc-${idx}`}>
+                                  <td className="tabular-nums text-[#66758A]">{a.accountCode || "—"}</td>
+                                  <td className="font-medium text-[#243247]">{a.accountName}</td>
+                                  <td className="text-[#66758A]">{a.groupName}</td>
+                                  <td className="text-center">
+                                    <ReportStatusBadge status={a.nature || "LEDGER"} tone="cancelled" />
                                   </td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-[#0F172A]">₹{a.periodDebit}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums text-[#0F172A]">₹{a.periodCredit}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{a.closingDebit}</td>
-                                  <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{a.closingCredit}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(a.periodDebit)}</td>
+                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(a.periodCredit)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(a.closingDebit)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(a.closingCredit)}</td>
                                 </tr>
                               ))
                             )}
@@ -4846,8 +5478,8 @@ export default function ReportsPage({
                 })()}
               </div>
             ) : activeTab === "daybook" ? (
-              /* Daybook (Rojmel / Daily Register - Matching MyBillBook) */
-              <div className="space-y-6">
+              /* Daybook (Rojmel / Daily Register) */
+              <div className="space-y-4">
                 {(() => {
                   const rawEntries = reportData.entries || [];
                   const filteredEntries = rawEntries.filter((e: any) => {
@@ -4888,46 +5520,85 @@ export default function ReportsPage({
                   );
                   const netAmount = totalMoneyIn - totalMoneyOut;
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(filteredEntries);
+                  const sortedEntries = sortRowsWithConfig(filteredEntries, sortConfig, (e: any, key: string) => {
+                    const moneyIn = Number(e.credit) > 0 ? Number(e.credit) : (e.type === "JAMA" ? Number(e.totalAmount || 0) : 0);
+                    const moneyOut = Number(e.debit) > 0 ? Number(e.debit) : (e.type === "UDHAR" ? Number(e.totalAmount || 0) : 0);
+                    const totalAmt = Number(e.totalAmount || (moneyIn > 0 ? moneyIn : moneyOut));
+                    switch (key) {
+                      case "date":
+                        return e.date || reportData.date || "";
+                      case "party":
+                        return e.partyName || formatPartyLedgerNarration(e) || "";
+                      case "voucherNumber":
+                        return e.voucherNumber || "";
+                      case "total":
+                        return totalAmt;
+                      case "in":
+                        return moneyIn;
+                      case "out":
+                        return moneyOut;
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedEntries);
 
                   return (
                     <>
-                      {/* MyBillBook Clean Daybook Metric Strip */}
-                      <div className="bg-white border border-[#E2E8F0] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs font-medium text-[#0F172A] shadow-2xs">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[#64748B]">Net Amount:</span>
-                          <span className="tabular-nums font-bold text-sm text-[#0F172A]">
-                            {netAmount < 0
-                              ? `- ₹ ${Math.abs(netAmount).toLocaleString("en-IN", { minimumFractionDigits: 1 })}`
-                              : `₹ ${netAmount.toLocaleString("en-IN", { minimumFractionDigits: 1 })}`}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-[#64748B] tabular-nums">
-                          Closing Cash: <span className="font-bold text-[#0F172A]">₹ {Number(reportData.closingCashBalance || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
-                        </div>
-                      </div>
+                      <ReportSummaryCards
+                        metrics={[
+                          {
+                            id: "db-in",
+                            label: "Total Money In",
+                            value: formatReportInr(totalMoneyIn),
+                            tone: "green",
+                            icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                          },
+                          {
+                            id: "db-out",
+                            label: "Total Money Out",
+                            value: formatReportInr(totalMoneyOut),
+                            tone: "rose",
+                            icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
+                          },
+                          {
+                            id: "db-net",
+                            label: "Net Cash Flow",
+                            value: formatReportInr(netAmount),
+                            tone: netAmount >= 0 ? "blue" : "amber",
+                            icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                          },
+                          {
+                            id: "db-closing",
+                            label: "Closing Cash",
+                            value: formatReportInr(reportData.closingCashBalance || 0),
+                            tone: "purple",
+                            icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
+                          },
+                        ]}
+                      />
 
-                      {/* MyBillBook Exact Column Table */}
-                      <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-30">
-<table className="w-full min-w-[850px] text-left text-xs border-collapse">
+<table className="w-full min-w-[850px] text-left border-collapse">
                             <thead>
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase text-[10px] font-bold tracking-wider">
-                                <th className="py-2.5 px-3">{lang === "gu" ? "તારીખ" : "DATE"}</th>
-                                <th className="py-2.5 px-3">{lang === "gu" ? "પાર્ટીનું નામ" : "PARTY NAME"}</th>
-                                <th className="py-2.5 px-3">{lang === "gu" ? "વ્યવહાર પ્રકાર" : "TRANSACTION TYPE"}</th>
-                                <th className="py-2.5 px-3">{lang === "gu" ? "વ્યવહાર નં." : "TRANSACTION NO."}</th>
-                                <th className="py-2.5 px-3 text-right">{lang === "gu" ? "કુલ રકમ" : "TOTAL AMOUNT"}</th>
-                                <th className="py-2.5 px-3 text-right">{lang === "gu" ? "આવેલી રકમ" : "MONEY IN"}</th>
-                                <th className="py-2.5 px-3 text-right">{lang === "gu" ? "ગયેલી રકમ" : "MONEY OUT"}</th>
-                                <th className="py-2.5 px-3 text-right">{lang === "gu" ? "બાકી રકમ" : "BALANCE AMOUNT"}</th>
+                              <tr>
+                                <SortableTh label={lang === "gu" ? "તારીખ" : "Date"} sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                                <SortableTh label={lang === "gu" ? "પાર્ટીનું નામ" : "Party Name"} sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                                <th>{lang === "gu" ? "વ્યવહાર પ્રકાર" : "Transaction Type"}</th>
+                                <SortableTh label={lang === "gu" ? "વ્યવહાર નં." : "Transaction No."} sortKey="voucherNumber" sortConfig={sortConfig} onSort={handleSort} />
+                                <SortableTh label={lang === "gu" ? "કુલ રકમ" : "Total Amount"} sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label={lang === "gu" ? "આવેલી રકમ" : "Money In"} sortKey="in" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label={lang === "gu" ? "ગયેલી રકમ" : "Money Out"} sortKey="out" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <th className="text-right">{lang === "gu" ? "બાકી રકમ" : "Balance Amount"}</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E2E8F0]">
+                            <tbody>
                               {paginatedList.length === 0 ? (
                                 <tr>
-                                  <td colSpan={8} className="py-8 text-center text-slate-400">
+                                  <td colSpan={8} className="py-8 text-center text-[#8A96A8]">
                                     {lang === "gu" ? "કોઈ વ્યવહાર મળ્યો નથી" : "No daybook transactions match your filters"}
                                   </td>
                                 </tr>
@@ -4950,32 +5621,28 @@ export default function ReportsPage({
                                     <tr
                                       key={idx}
                                       onClick={() => targetLink && router.push(targetLink)}
-                                      className={`hover:bg-[#F8FAFC] transition-colors ${targetLink ? "cursor-pointer" : ""}`}
+                                      className={targetLink ? "cursor-pointer" : ""}
                                     >
-                                      <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{e.date || reportData.date || "—"}</td>
-                                      <td className="py-2.5 px-3 font-medium text-[#0F172A]">{party}</td>
-                                      <td className="py-2.5 px-3">
-                                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800">
-                                          <span className={`w-1.5 h-1.5 rounded-full ${
-                                            e.type === "JAMA" || moneyIn > 0
-                                              ? "bg-emerald-500"
-                                              : "bg-rose-500"
-                                          }`} />
-                                          <span>{e.voucherType || e.type || "Transaction"}</span>
-                                        </span>
+                                      <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(e.date || reportData.date)}</td>
+                                      <td className="font-medium text-[#243247]">{party}</td>
+                                      <td>
+                                        <ReportStatusBadge
+                                          status={e.voucherType || e.type || "Transaction"}
+                                          tone={e.type === "JAMA" || moneyIn > 0 ? "paid" : "overdue"}
+                                        />
                                       </td>
-                                      <td className="py-2.5 px-3 tabular-nums font-semibold text-[#0F172A]">{e.voucherNumber || "—"}</td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">
-                                        ₹{totalAmt.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                      <td className="tabular-nums font-medium text-[#397DBB]">{e.voucherNumber || "—"}</td>
+                                      <td className="text-right tabular-nums font-medium text-[#243247]">
+                                        {formatReportInr(totalAmt)}
                                       </td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums text-[#0F172A] font-medium">
-                                        {moneyIn > 0 ? `₹${moneyIn.toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "—"}
+                                      <td className="text-right tabular-nums text-[#27966A] font-medium">
+                                        {moneyIn > 0 ? formatReportInr(moneyIn) : "—"}
                                       </td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums text-[#0F172A] font-medium">
-                                        {moneyOut > 0 ? `₹${moneyOut.toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "—"}
+                                      <td className="text-right tabular-nums text-[#C75B5B] font-medium">
+                                        {moneyOut > 0 ? formatReportInr(moneyOut) : "—"}
                                       </td>
-                                      <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">
-                                        ₹{Number(e.balanceAmount || reportData.closingCashBalance || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                                      <td className="text-right tabular-nums text-[#66758A]">
+                                        {formatReportInr(e.balanceAmount || reportData.closingCashBalance || 0)}
                                       </td>
                                     </tr>
                                   );
@@ -5000,68 +5667,83 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "cash-flow" ? (
               /* Cash Flow Statement */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Opening Cash & Bank</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.openingCashAndBank || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Net Operating Cash</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.operatingActivities?.netOperatingCashFlow || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Net Investing & Financing</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">
-                      ₹{(Number(reportData.investingActivities?.netInvestingCashFlow || 0) + Number(reportData.financingActivities?.netFinancingCashFlow || 0)).toFixed(2)}
-                    </p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Closing Cash & Bank</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.closingCashAndBank || "0.00"}</p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "cf-open",
+                      label: "Opening Cash & Bank",
+                      value: formatReportInr(reportData.openingCashAndBank),
+                      tone: "blue",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "cf-op",
+                      label: "Net Operating Cash",
+                      value: formatReportInr(reportData.operatingActivities?.netOperatingCashFlow),
+                      tone: "green",
+                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "cf-inv",
+                      label: "Net Investing & Financing",
+                      value: formatReportInr(
+                        Number(reportData.investingActivities?.netInvestingCashFlow || 0) +
+                          Number(reportData.financingActivities?.netFinancingCashFlow || 0)
+                      ),
+                      tone: "amber",
+                      icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "cf-close",
+                      label: "Closing Cash & Bank",
+                      value: formatReportInr(reportData.closingCashAndBank),
+                      tone: "purple",
+                      icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
-                <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                   <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                     <DraggableReportTable storageKey="main-reports-31">
-<table className="w-full min-w-[650px] text-left text-xs border-collapse">
+<table className="w-full min-w-[650px] text-left border-collapse">
                       <thead>
-                        <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                          <th className="py-2.5 px-3">Activity Classification</th>
-                          <th className="py-2.5 px-3">Particulars / Source</th>
-                          <th className="py-2.5 px-3 text-right">Inflow / (Outflow) (₹)</th>
+                        <tr>
+                          <th>Activity Classification</th>
+                          <th>Particulars / Source</th>
+                          <th className="text-right">Inflow / (Outflow) (₹)</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E2E8F0]">
-                        <tr className="bg-[#F8FAFC] font-bold text-[#0F172A]">
-                          <td colSpan={2} className="py-2.5 px-3">1. CASH FLOW FROM OPERATING ACTIVITIES</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums">₹{reportData.operatingActivities?.netOperatingCashFlow}</td>
+                      <tbody>
+                        <tr className="bg-[#F6F8FB] font-medium text-[#243247]">
+                          <td colSpan={2}>1. CASH FLOW FROM OPERATING ACTIVITIES</td>
+                          <td className="text-right tabular-nums">{formatReportInr(reportData.operatingActivities?.netOperatingCashFlow)}</td>
                         </tr>
                         <tr>
-                          <td className="py-2 px-3 text-[#64748B] pl-6">Inflow</td>
-                          <td className="py-2 px-3 text-[#0F172A]">Receipts from Customers & Sales</td>
-                          <td className="py-2 px-3 text-right tabular-nums text-[#0F172A] font-medium">₹{reportData.operatingActivities?.inflows?.totalInflows || "0.00"}</td>
+                          <td className="text-[#66758A] pl-6">Inflow</td>
+                          <td className="text-[#243247]">Receipts from Customers &amp; Sales</td>
+                          <td className="text-right tabular-nums text-[#27966A] font-medium">{formatReportInr(reportData.operatingActivities?.inflows?.totalInflows)}</td>
                         </tr>
                         <tr>
-                          <td className="py-2 px-3 text-[#64748B] pl-6">Outflow</td>
-                          <td className="py-2 px-3 text-[#0F172A]">Payments to Suppliers & Operating Expenses</td>
-                          <td className="py-2 px-3 text-right tabular-nums text-[#0F172A] font-medium">(₹{reportData.operatingActivities?.outflows?.totalOutflows || "0.00"})</td>
+                          <td className="text-[#66758A] pl-6">Outflow</td>
+                          <td className="text-[#243247]">Payments to Suppliers &amp; Operating Expenses</td>
+                          <td className="text-right tabular-nums text-[#C75B5B] font-medium">({formatReportInr(reportData.operatingActivities?.outflows?.totalOutflows)})</td>
                         </tr>
 
-                        <tr className="bg-[#F8FAFC] font-bold text-[#0F172A]">
-                          <td colSpan={2} className="py-2.5 px-3">2. CASH FLOW FROM INVESTING ACTIVITIES</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums">₹{reportData.investingActivities?.netInvestingCashFlow || "0.00"}</td>
+                        <tr className="bg-[#F6F8FB] font-medium text-[#243247]">
+                          <td colSpan={2}>2. CASH FLOW FROM INVESTING ACTIVITIES</td>
+                          <td className="text-right tabular-nums">{formatReportInr(reportData.investingActivities?.netInvestingCashFlow)}</td>
                         </tr>
 
-                        <tr className="bg-[#F8FAFC] font-bold text-[#0F172A]">
-                          <td colSpan={2} className="py-2.5 px-3">3. CASH FLOW FROM FINANCING ACTIVITIES</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums">₹{reportData.financingActivities?.netFinancingCashFlow || "0.00"}</td>
+                        <tr className="bg-[#F6F8FB] font-medium text-[#243247]">
+                          <td colSpan={2}>3. CASH FLOW FROM FINANCING ACTIVITIES</td>
+                          <td className="text-right tabular-nums">{formatReportInr(reportData.financingActivities?.netFinancingCashFlow)}</td>
                         </tr>
 
-                        <tr className="bg-[#F8FAFC] font-bold text-[#0F172A] border-t-2 border-[#CBD5E1]">
-                          <td colSpan={2} className="py-2.5 px-3">NET INCREASE / (DECREASE) IN CASH & CASH EQUIVALENTS</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums font-semibold text-[13px] text-[#0F172A]">₹{reportData.netChangeInCashAndBank || "0.00"}</td>
+                        <tr className="bg-[#FAFBFD] font-medium text-[#243247] border-t-2 border-[#CCD6E2]">
+                          <td colSpan={2}>NET INCREASE / (DECREASE) IN CASH &amp; CASH EQUIVALENTS</td>
+                          <td className="text-right tabular-nums text-[14px] text-[#243247]">{formatReportInr(reportData.netChangeInCashAndBank)}</td>
                         </tr>
                       </tbody>
                     </table>
@@ -5071,11 +5753,18 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "audit-trail" ? (
               /* Audit Trail */
-              <div className="space-y-6">
-                <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs max-w-xs">
-                  <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Security Audit Events</span>
-                  <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">{reportData.summary?.totalLogs || 0}</p>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "at-events",
+                      label: "Total Security Audit Events",
+                      value: reportData.summary?.totalLogs || 0,
+                      tone: "blue",
+                      icon: <ShieldAlert className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {(() => {
                   const rawLogs = reportData.logs || [];
@@ -5088,78 +5777,99 @@ export default function ReportsPage({
                     const id = (l.entityId || "").toLowerCase();
                     return u.includes(q) || act.includes(q) || ent.includes(q) || id.includes(q);
                   });
-                  const { paginatedList, safePage, totalEntries } = paginateList(logs);
+
+                  const sortedLogs = sortRowsWithConfig(logs, sortConfig, (l: any, key: string) => {
+                    switch (key) {
+                      case "timestamp":
+                        return l.timestamp || "";
+                      case "user":
+                        return l.userName || "";
+                      case "action":
+                        return l.action || "";
+                      case "entity":
+                        return l.entityName || "";
+                      default:
+                        return "";
+                    }
+                  });
+
+                  const { paginatedList, safePage, totalEntries } = paginateList(sortedLogs);
                   return (
-                    <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-32">
-<table className="w-full min-w-[750px] text-left text-xs border-collapse">
+<table className="w-full min-w-[750px] text-left border-collapse">
                           <thead>
-                            <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold text-[11px]">
-                              <th className="py-2.5 px-3">Timestamp</th>
-                              <th className="py-2.5 px-3">User / Performed By</th>
-                              <th className="py-2.5 px-3">Action</th>
-                              <th className="py-2.5 px-3">Module / Entity</th>
-                              <th className="py-2.5 px-3">Reference ID</th>
-                              <th className="py-2.5 px-3">Diff Summary</th>
-                              <th className="py-2.5 px-3 text-right">Details</th>
+                            <tr>
+                              <SortableTh label="Timestamp" sortKey="timestamp" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="User / Performed By" sortKey="user" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Action" sortKey="action" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Module / Entity" sortKey="entity" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>Reference ID</th>
+                              <th>Diff Summary</th>
+                              <th className="text-right">Details</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#E2E8F0]">
+                          <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
-                                <td colSpan={7} className="py-8 text-center text-slate-400">
+                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
                                   {lang === "gu" ? "કોઈ ઓડિટ ઇવેન્ટ્સ મળ્યા નથી" : "No audit trail events match your search"}
                                 </td>
                               </tr>
                             ) : (
                               paginatedList.map((l: any, idx: number) => {
                                 const changesCount = l.changes?.length || 0;
+                                const actionUpper = String(l.action || "").toUpperCase();
                                 return (
                                   <tr
                                     key={l.id || `audit-${idx}`}
-                                    className="hover:bg-[#F8FAFC] transition-colors cursor-pointer"
+                                    className="cursor-pointer"
                                     onClick={() => {
                                       setSelectedAuditLog(l);
                                       setIsAuditDrawerOpen(true);
                                     }}
                                   >
-                                    <td className="py-2.5 px-3 tabular-nums text-[#64748B]">
+                                    <td className="tabular-nums text-[#66758A] whitespace-nowrap">
                                       {new Date(l.timestamp).toLocaleString("en-IN")}
                                     </td>
-                                    <td className="py-2.5 px-3 font-semibold text-[#0F172A]">{l.userName || "System"}</td>
-                                    <td className="py-2.5 px-3">
-                                      <div className="flex items-center gap-1.5">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-[#0F172A]" />
-                                        <span className="font-mono text-[11px] font-semibold text-[#0F172A]">
-                                          {l.action}
-                                        </span>
-                                      </div>
+                                    <td className="font-medium text-[#243247]">{l.userName || "System"}</td>
+                                    <td>
+                                      <ReportStatusBadge
+                                        status={l.action || "EVENT"}
+                                        tone={
+                                          actionUpper.includes("DELETE")
+                                            ? "overdue"
+                                            : actionUpper.includes("CREATE")
+                                            ? "paid"
+                                            : "issued"
+                                        }
+                                      />
                                     </td>
-                                    <td className="py-2.5 px-3 tabular-nums text-[#0F172A]">{l.entityName}</td>
-                                    <td className="py-2.5 px-3 tabular-nums font-mono text-[#64748B]">
+                                    <td className="tabular-nums text-[#243247]">{l.entityName}</td>
+                                    <td className="tabular-nums font-mono text-[12px] text-[#66758A]">
                                       {l.entityId ? (l.entityId.length > 12 ? l.entityId.slice(0, 12) + "..." : l.entityId) : "—"}
                                     </td>
-                                    <td className="py-2.5 px-3 text-[#0F172A]">
+                                    <td className="text-[#243247]">
                                       {changesCount > 0 ? (
-                                        <span className="text-xs font-semibold text-[#0F172A]">
+                                        <span className="text-[12px] font-medium text-[#243247]">
                                           {changesCount} {changesCount === 1 ? "field changed" : "fields changed"}
                                         </span>
                                       ) : l.action?.includes("CREATE") ? (
-                                        <span className="text-xs text-[#64748B]">Created</span>
+                                        <span className="text-[12px] text-[#66758A]">Created</span>
                                       ) : l.action?.includes("DELETE") ? (
-                                        <span className="text-xs text-[#64748B]">Deleted</span>
+                                        <span className="text-[12px] text-[#66758A]">Deleted</span>
                                       ) : (
-                                        <span className="text-xs text-[#94A3B8]">—</span>
+                                        <span className="text-[12px] text-[#8A96A8]">—</span>
                                       )}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right" onClick={(e) => e.stopPropagation()}>
+                                    <td className="text-right" onClick={(e) => e.stopPropagation()}>
                                       <button
                                         onClick={() => {
                                           setSelectedAuditLog(l);
                                           setIsAuditDrawerOpen(true);
                                         }}
-                                        className="px-2 py-1 text-xs font-semibold text-[#0F172A] bg-white border border-[#CBD5E1] rounded hover:bg-[#F1F5F9] transition-colors"
+                                        className="px-2.5 py-1 text-[12px] font-medium text-[#43536A] bg-white border border-[#DCE3EC] rounded-[6px] hover:bg-[#F6F8FB] transition-colors cursor-pointer"
                                       >
                                         Inspect
                                       </button>
@@ -5192,66 +5902,61 @@ export default function ReportsPage({
                 />
               </div>
             ) : activeTab === "gstr-1" ? (
-              /* GSTR-1 Return Preparation & Statutory Outward Supplies (Matching Video UI) */
-              <div className="space-y-6">
-                {/* 1. Statutory Summary Cards */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs min-w-0">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block truncate">
-                      {lang === "gu" ? "કુલ ઇનવોઇસ" : "Total Invoices"}
-                    </span>
-                    <p className="tabular-nums font-bold text-base sm:text-lg text-[#0F172A] mt-1 truncate">
-                      {reportData.summary?.totalInvoices ?? reportData.salesInvoices?.length ?? 0}
-                    </p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs min-w-0">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block truncate">
-                      {lang === "gu" ? "કરપાત્ર કિંમત" : "Taxable Value"}
-                    </span>
-                    <p className="tabular-nums font-bold text-base sm:text-lg text-[#0F172A] mt-1 truncate">
-                      ₹{Number(reportData.summary?.totalTaxable ?? reportData.totalTaxable ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs min-w-0">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block truncate">
-                      {lang === "gu" ? "કુલ જીએસટી કર" : "Total GST Tax"}
-                    </span>
-                    <p className="tabular-nums font-bold text-base sm:text-lg text-[#0F172A] mt-1 truncate">
-                      ₹{Number(reportData.summary?.totalTax ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </p>
-                    <span className="text-[10px] text-[#64748B] tabular-nums block mt-0.5 truncate">
-                      C: ₹{Number(reportData.summary?.totalCgst ?? reportData.totalCgst ?? 0).toFixed(2)} | S: ₹{Number(reportData.summary?.totalSgst ?? reportData.totalSgst ?? 0).toFixed(2)} | I: ₹{Number(reportData.summary?.totalIgst ?? reportData.totalIgst ?? 0).toFixed(2)}
-                    </span>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs min-w-0">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block truncate">
-                      {lang === "gu" ? "કુલ ટર્નઓવર" : "Gross Turnover"}
-                    </span>
-                    <p className="tabular-nums font-bold text-base sm:text-lg text-[#0F172A] mt-1 truncate">
-                      ₹{Number(reportData.summary?.grossTurnover ?? reportData.grossTurnover ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    </p>
-                  </div>
-                </div>
+              /* GSTR-1 Return Preparation & Statutory Outward Supplies */
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "gstr1-inv",
+                      label: lang === "gu" ? "કુલ ઇનવોઇસ" : "Total Invoices",
+                      value: reportData.summary?.totalInvoices ?? reportData.salesInvoices?.length ?? 0,
+                      tone: "blue",
+                      icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "gstr1-taxable",
+                      label: lang === "gu" ? "કરપાત્ર કિંમત" : "Taxable Value",
+                      value: formatReportInr(reportData.summary?.totalTaxable ?? reportData.totalTaxable ?? 0),
+                      tone: "green",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "gstr1-tax",
+                      label: lang === "gu" ? "કુલ જીએસટી કર" : "Total GST Tax",
+                      value: formatReportInr(reportData.summary?.totalTax ?? 0),
+                      subtext: `C: ₹${Number(reportData.summary?.totalCgst ?? reportData.totalCgst ?? 0).toFixed(2)} | S: ₹${Number(reportData.summary?.totalSgst ?? reportData.totalSgst ?? 0).toFixed(2)} | I: ₹${Number(reportData.summary?.totalIgst ?? reportData.totalIgst ?? 0).toFixed(2)}`,
+                      tone: "purple",
+                      icon: <Percent className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "gstr1-turnover",
+                      label: lang === "gu" ? "કુલ ટર્નઓવર" : "Gross Turnover",
+                      value: formatReportInr(reportData.summary?.grossTurnover ?? reportData.grossTurnover ?? 0),
+                      tone: "blue",
+                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
                 {/* 2. Subtabs Navigation */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-2">
-                  <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCE3EC] pb-2.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <button
                       type="button"
                       onClick={() => {
                         setGstr1SubTab("sales");
                         setGstr1Page(1);
                       }}
-                      className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                      className={`px-3.5 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
                         gstr1SubTab === "sales"
-                          ? "bg-[#0047BA] text-white shadow-xs"
-                          : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                          ? "bg-[#397DBB] text-white border-[#397DBB]"
+                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
                       }`}
                     >
                       <FileText className="w-3.5 h-3.5" />
                       <span>{lang === "gu" ? "વેચાણ" : "Sales"}</span>
                       <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        gstr1SubTab === "sales" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+                        gstr1SubTab === "sales" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
                       }`}>
                         {reportData.salesInvoices?.length || 0}
                       </span>
@@ -5263,15 +5968,16 @@ export default function ReportsPage({
                         setGstr1SubTab("credit-notes");
                         setGstr1Page(1);
                       }}
-                      className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer ${
+                      className={`px-3.5 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
                         gstr1SubTab === "credit-notes"
-                          ? "bg-[#0047BA] text-white shadow-xs"
-                          : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                          ? "bg-[#397DBB] text-white border-[#397DBB]"
+                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
                       }`}
                     >
-                      <span>↩️ {lang === "gu" ? "વેચાણ પરત / ક્રેડિટ નોટ" : "Sales Return / Credit Note"}</span>
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>{lang === "gu" ? "વેચાણ પરત / ક્રેડિટ નોટ" : "Sales Return / Credit Note"}</span>
                       <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        gstr1SubTab === "credit-notes" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+                        gstr1SubTab === "credit-notes" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
                       }`}>
                         {reportData.creditNotes?.length || 0}
                       </span>
@@ -5283,15 +5989,16 @@ export default function ReportsPage({
                         setGstr1SubTab("debit-notes");
                         setGstr1Page(1);
                       }}
-                      className={`px-4 py-2 text-xs font-bold rounded-lg transition-all flex items-center gap-2 cursor-pointer ${
+                      className={`px-3.5 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
                         gstr1SubTab === "debit-notes"
-                          ? "bg-[#0047BA] text-white shadow-xs"
-                          : "text-[#64748B] hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                          ? "bg-[#397DBB] text-white border-[#397DBB]"
+                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
                       }`}
                     >
-                      <span>↪️ {lang === "gu" ? "ખરીદ પરત / ડેબિટ નોટ" : "Purchase Return / Debit Note"}</span>
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>{lang === "gu" ? "ખરીદ પરત / ડેબિટ નોટ" : "Purchase Return / Debit Note"}</span>
                       <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        gstr1SubTab === "debit-notes" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+                        gstr1SubTab === "debit-notes" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
                       }`}>
                         {reportData.debitNotes?.length || 0}
                       </span>
@@ -5299,7 +6006,7 @@ export default function ReportsPage({
                   </div>
                 </div>
 
-                {/* 3. Statutory Two-Tier Table Matching Video with Paginated Slices */}
+                {/* 3. Statutory Two-Tier Table with Paginated Slices */}
                 {gstr1SubTab === "sales" ? (
                   (() => {
                     const rawRows = reportData.salesInvoices || [];
@@ -5337,90 +6044,90 @@ export default function ReportsPage({
                     const totalPages = Math.max(1, Math.ceil(totalEntries / gstr1PageSize));
                     const safePage = Math.min(Math.max(1, gstr1Page), totalPages);
                     const startIdx = (safePage - 1) * gstr1PageSize;
-                    const paginatedRows = rows.slice(startIdx, startIdx + gstr1PageSize);
+                    const paginatedRows = isPrinting ? rows : rows.slice(startIdx, startIdx + gstr1PageSize);
 
                     return (
-                      <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full max-w-full shadow-2xs bg-white">
+                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full max-w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-33">
-<table className="w-full min-w-[950px] text-left text-xs border-collapse">
+<table className="w-full min-w-[950px] text-left border-collapse">
                             <thead>
                               {/* Group Header Tier 1 */}
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-bold">
-                                <th colSpan={2} className="py-2 px-3 text-left border-r border-[#E2E8F0]">
+                              <tr>
+                                <th colSpan={2} className="text-left">
                                   {lang === "gu" ? "ગ્રાહક વિગતો" : "Customer Details"}
                                 </th>
-                                <th colSpan={2} className="py-2 px-3 text-center border-r border-[#E2E8F0]">
+                                <th colSpan={2} className="text-center">
                                   {lang === "gu" ? "સપ્લાયનું સ્થળ" : "Place of Supply"}
                                 </th>
-                                <th colSpan={8} className="py-2 px-3 text-center text-[#0F172A]">
+                                <th colSpan={8} className="text-center text-[#243247]">
                                   {lang === "gu" ? "ઇનવોઇસ અને કર વિગતો" : "Invoice & Tax Details"}
                                 </th>
                               </tr>
                               {/* Column Header Tier 2 */}
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase text-[10px] font-semibold tracking-wider">
-                                <th className="py-2.5 px-3 min-w-[130px]">GSTIN</th>
-                                <th className="py-2.5 px-3 min-w-[160px] border-r border-[#E2E8F0]">{lang === "gu" ? "ગ્રાહકનું નામ" : "Customer Name"}</th>
-                                <th className="py-2.5 px-3 text-center w-[70px]">{lang === "gu" ? "સ્ટેટ કોડ" : "State Code"}</th>
-                                <th className="py-2.5 px-3 min-w-[120px] border-r border-[#E2E8F0]">{lang === "gu" ? "રાજ્યનું નામ" : "State Name"}</th>
-                                <th className="py-2.5 px-3 tabular-nums">{lang === "gu" ? "ઇનવોઇસ નંબર" : "Invoice Number"}</th>
-                                <th className="py-2.5 px-3 tabular-nums">{lang === "gu" ? "તારીખ" : "Invoice Date"}</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">{lang === "gu" ? "કુલ રકમ (₹)" : "Invoice Value"}</th>
-                                <th className="py-2.5 px-3 text-center tabular-nums">{lang === "gu" ? "કર દર (%)" : "Total Tax(%)"}</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">{lang === "gu" ? "કરપાત્ર (₹)" : "Taxable Value"}</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">CGST</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">SGST / UTGST</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">IGST</th>
+                              <tr>
+                                <th className="min-w-[130px]">GSTIN</th>
+                                <th className="min-w-[160px]">{lang === "gu" ? "ગ્રાહકનું નામ" : "Customer Name"}</th>
+                                <th className="text-center w-[70px]">{lang === "gu" ? "સ્ટેટ કોડ" : "State Code"}</th>
+                                <th className="min-w-[120px]">{lang === "gu" ? "રાજ્યનું નામ" : "State Name"}</th>
+                                <th className="tabular-nums">{lang === "gu" ? "ઇનવોઇસ નંબર" : "Invoice Number"}</th>
+                                <th className="tabular-nums">{lang === "gu" ? "તારીખ" : "Invoice Date"}</th>
+                                <th className="text-right tabular-nums">{lang === "gu" ? "કુલ રકમ (₹)" : "Invoice Value"}</th>
+                                <th className="text-center tabular-nums">{lang === "gu" ? "કર દર (%)" : "Total Tax(%)"}</th>
+                                <th className="text-right tabular-nums">{lang === "gu" ? "કરપાત્ર (₹)" : "Taxable Value"}</th>
+                                <th className="text-right tabular-nums">CGST</th>
+                                <th className="text-right tabular-nums">SGST / UTGST</th>
+                                <th className="text-right tabular-nums">IGST</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E2E8F0] bg-white">
+                            <tbody>
                               {paginatedRows.map((r: any, idx: number) => {
                                 const d = r.invoiceDate ? new Date(r.invoiceDate) : null;
                                 const dateFormatted = d && !isNaN(d.getTime())
-                                  ? `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`
+                                  ? formatReportShortDate(r.invoiceDate)
                                   : (r.invoiceDate || "—");
 
                                 return (
-                                  <tr key={r.id || idx} className="hover:bg-[#F8FAFC] transition-colors">
-                                    <td className="py-2.5 px-3 tabular-nums text-[#64748B] font-semibold">
+                                  <tr key={r.id || idx}>
+                                    <td className="tabular-nums text-[#66758A]">
                                       {r.gstin ? (
-                                        <span className="text-[#0F172A]">{r.gstin}</span>
+                                        <span className="text-[#243247] font-medium">{r.gstin}</span>
                                       ) : (
-                                        <span className="text-slate-400 font-normal italic">—</span>
+                                        <span className="text-[#8A96A8]">—</span>
                                       )}
                                     </td>
-                                    <td className="py-2.5 px-3 font-semibold text-[#0F172A] border-r border-[#E2E8F0]">
+                                    <td className="font-medium text-[#243247]">
                                       {r.customerName}
                                     </td>
-                                    <td className="py-2.5 px-3 text-center tabular-nums text-[#64748B]">
+                                    <td className="text-center tabular-nums text-[#66758A]">
                                       {r.stateCode || "—"}
                                     </td>
-                                    <td className="py-2.5 px-3 text-[#64748B] border-r border-[#E2E8F0]">
+                                    <td className="text-[#66758A]">
                                       {r.stateName || "—"}
                                     </td>
-                                    <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A]">
+                                    <td className="tabular-nums font-medium text-[#397DBB]">
                                       {r.invoiceNumber}
                                     </td>
-                                    <td className="py-2.5 px-3 tabular-nums text-[#64748B]">
+                                    <td className="tabular-nums text-[#66758A] whitespace-nowrap">
                                       {dateFormatted}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">
-                                      ₹{Number(r.invoiceValue || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">
+                                      {formatReportInr(r.invoiceValue)}
                                     </td>
-                                    <td className="py-2.5 px-3 text-center tabular-nums text-[#64748B]">
+                                    <td className="text-center tabular-nums text-[#66758A]">
                                       {r.taxRate}%
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-[#0F172A]">
-                                      ₹{Number(r.taxableValue || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    <td className="text-right tabular-nums text-[#243247]">
+                                      {formatReportInr(r.taxableValue)}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">
-                                      ₹{Number(r.cgst || 0).toFixed(2)}
+                                    <td className="text-right tabular-nums text-[#66758A]">
+                                      {formatReportInr(r.cgst)}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">
-                                      ₹{Number(r.sgst || 0).toFixed(2)}
+                                    <td className="text-right tabular-nums text-[#66758A]">
+                                      {formatReportInr(r.sgst)}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">
-                                      ₹{Number(r.igst || 0).toFixed(2)}
+                                    <td className="text-right tabular-nums text-[#66758A]">
+                                      {formatReportInr(r.igst)}
                                     </td>
                                   </tr>
                                 );
@@ -5428,26 +6135,26 @@ export default function ReportsPage({
                             </tbody>
                             {/* Column Totals Footer */}
                             <tfoot>
-                              <tr className="bg-[#F8FAFC] border-t-2 border-[#CBD5E1] font-bold text-[#0F172A]">
-                                <td colSpan={4} className="py-3 px-3 border-r border-[#E2E8F0]">
+                              <tr className="bg-[#FAFBFD] border-t border-[#DCE3EC] font-medium text-[#243247]">
+                                <td colSpan={4}>
                                   {lang === "gu" ? "કુલ વેચાણ સમરી" : "Total Outward Supplies"} ({totalEntries} {lang === "gu" ? "રેકોર્ડ" : "records"})
                                 </td>
-                                <td colSpan={2} className="py-3 px-3 tabular-nums text-slate-500">—</td>
-                                <td className="py-3 px-3 text-right tabular-nums text-[#0F172A]">
-                                  ₹{totalInvVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                <td colSpan={2} className="tabular-nums text-[#8A96A8]">—</td>
+                                <td className="text-right tabular-nums text-[#243247]">
+                                  {formatReportInr(totalInvVal)}
                                 </td>
-                                <td className="py-3 px-3 text-center tabular-nums text-slate-400">—</td>
-                                <td className="py-3 px-3 text-right tabular-nums text-[#0F172A]">
-                                  ₹{totalTaxable.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                <td className="text-center tabular-nums text-[#8A96A8]">—</td>
+                                <td className="text-right tabular-nums text-[#243247]">
+                                  {formatReportInr(totalTaxable)}
                                 </td>
-                                <td className="py-3 px-3 text-right tabular-nums">
-                                  ₹{totalCgst.toFixed(2)}
+                                <td className="text-right tabular-nums">
+                                  {formatReportInr(totalCgst)}
                                 </td>
-                                <td className="py-3 px-3 text-right tabular-nums">
-                                  ₹{totalSgst.toFixed(2)}
+                                <td className="text-right tabular-nums">
+                                  {formatReportInr(totalSgst)}
                                 </td>
-                                <td className="py-3 px-3 text-right tabular-nums">
-                                  ₹{totalIgst.toFixed(2)}
+                                <td className="text-right tabular-nums">
+                                  {formatReportInr(totalIgst)}
                                 </td>
                               </tr>
                             </tfoot>
@@ -5505,84 +6212,84 @@ export default function ReportsPage({
                     const totalPages = Math.max(1, Math.ceil(totalEntries / gstr1PageSize));
                     const safePage = Math.min(Math.max(1, gstr1Page), totalPages);
                     const startIdx = (safePage - 1) * gstr1PageSize;
-                    const paginatedRows = rows.slice(startIdx, startIdx + gstr1PageSize);
+                    const paginatedRows = isPrinting ? rows : rows.slice(startIdx, startIdx + gstr1PageSize);
 
                     return (
-                      <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full max-w-full shadow-2xs bg-white">
+                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full max-w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-34">
-<table className="w-full min-w-[950px] text-left text-xs border-collapse">
+<table className="w-full min-w-[950px] text-left border-collapse">
                             <thead>
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-bold">
-                                <th colSpan={2} className="py-2 px-3 text-left border-r border-[#E2E8F0]">
+                              <tr>
+                                <th colSpan={2} className="text-left">
                                   {lang === "gu" ? "ગ્રાહક વિગતો" : "Customer Details"}
                                 </th>
-                                <th colSpan={2} className="py-2 px-3 text-center border-r border-[#E2E8F0]">
+                                <th colSpan={2} className="text-center">
                                   {lang === "gu" ? "સપ્લાયનું સ્થળ" : "Place of Supply"}
                                 </th>
-                                <th colSpan={8} className="py-2 px-3 text-center text-[#0F172A]">
+                                <th colSpan={8} className="text-center text-[#243247]">
                                   {lang === "gu" ? "ક્રેડિટ નોટ વિગતો" : "Credit Note Details"}
                                 </th>
                               </tr>
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase text-[10px] font-semibold tracking-wider">
-                                <th className="py-2.5 px-3 min-w-[130px]">GSTIN</th>
-                                <th className="py-2.5 px-3 min-w-[160px] border-r border-[#E2E8F0]">{lang === "gu" ? "ગ્રાહકનું નામ" : "Customer Name"}</th>
-                                <th className="py-2.5 px-3 text-center w-[70px]">{lang === "gu" ? "સ્ટેટ કોડ" : "State Code"}</th>
-                                <th className="py-2.5 px-3 min-w-[120px] border-r border-[#E2E8F0]">{lang === "gu" ? "રાજ્યનું નામ" : "State Name"}</th>
-                                <th className="py-2.5 px-3 tabular-nums">{lang === "gu" ? "ક્રેડિટ નોટ #" : "Credit Note #"}</th>
-                                <th className="py-2.5 px-3 tabular-nums">{lang === "gu" ? "તારીખ" : "Date"}</th>
-                                <th className="py-2.5 px-3 tabular-nums">{lang === "gu" ? "મૂળ બિલ #" : "Orig Invoice #"}</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">{lang === "gu" ? "નોટ વેલ્યુ (₹)" : "Note Value"}</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">{lang === "gu" ? "કરપાત્ર (₹)" : "Taxable Value"}</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">CGST</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">SGST</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">IGST</th>
+                              <tr>
+                                <th className="min-w-[130px]">GSTIN</th>
+                                <th className="min-w-[160px]">{lang === "gu" ? "ગ્રાહકનું નામ" : "Customer Name"}</th>
+                                <th className="text-center w-[70px]">{lang === "gu" ? "સ્ટેટ કોડ" : "State Code"}</th>
+                                <th className="min-w-[120px]">{lang === "gu" ? "રાજ્યનું નામ" : "State Name"}</th>
+                                <th className="tabular-nums">{lang === "gu" ? "ક્રેડિટ નોટ #" : "Credit Note #"}</th>
+                                <th className="tabular-nums">{lang === "gu" ? "તારીખ" : "Date"}</th>
+                                <th className="tabular-nums">{lang === "gu" ? "મૂળ બિલ #" : "Orig Invoice #"}</th>
+                                <th className="text-right tabular-nums">{lang === "gu" ? "નોટ વેલ્યુ (₹)" : "Note Value"}</th>
+                                <th className="text-right tabular-nums">{lang === "gu" ? "કરપાત્ર (₹)" : "Taxable Value"}</th>
+                                <th className="text-right tabular-nums">CGST</th>
+                                <th className="text-right tabular-nums">SGST</th>
+                                <th className="text-right tabular-nums">IGST</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E2E8F0] bg-white">
+                            <tbody>
                               {paginatedRows.map((r: any, idx: number) => {
                                 const d = r.noteDate ? new Date(r.noteDate) : null;
                                 const dateFormatted = d && !isNaN(d.getTime())
-                                  ? `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`
+                                  ? formatReportShortDate(r.noteDate)
                                   : (r.noteDate || "—");
 
                                 return (
-                                  <tr key={r.id || idx} className="hover:bg-[#F8FAFC] transition-colors">
-                                    <td className="py-2.5 px-3 tabular-nums text-[#64748B] font-semibold">{r.gstin || "—"}</td>
-                                    <td className="py-2.5 px-3 font-semibold text-[#0F172A] border-r border-[#E2E8F0]">{r.customerName}</td>
-                                    <td className="py-2.5 px-3 text-center tabular-nums text-[#64748B]">{r.stateCode || "—"}</td>
-                                    <td className="py-2.5 px-3 text-[#64748B] border-r border-[#E2E8F0]">{r.stateName || "—"}</td>
-                                    <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A]">{r.noteNumber}</td>
-                                    <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{dateFormatted}</td>
-                                    <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{r.originalInvoiceNumber || "—"}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">
-                                      ₹{Number(r.noteValue || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  <tr key={r.id || idx}>
+                                    <td className="tabular-nums text-[#66758A] font-medium">{r.gstin || "—"}</td>
+                                    <td className="font-medium text-[#243247]">{r.customerName}</td>
+                                    <td className="text-center tabular-nums text-[#66758A]">{r.stateCode || "—"}</td>
+                                    <td className="text-[#66758A]">{r.stateName || "—"}</td>
+                                    <td className="tabular-nums font-medium text-[#397DBB]">{r.noteNumber}</td>
+                                    <td className="tabular-nums text-[#66758A] whitespace-nowrap">{dateFormatted}</td>
+                                    <td className="tabular-nums text-[#66758A]">{r.originalInvoiceNumber || "—"}</td>
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">
+                                      {formatReportInr(r.noteValue)}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-[#0F172A]">
-                                      ₹{Number(r.taxableValue || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    <td className="text-right tabular-nums text-[#243247]">
+                                      {formatReportInr(r.taxableValue)}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{Number(r.cgst || 0).toFixed(2)}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{Number(r.sgst || 0).toFixed(2)}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{Number(r.igst || 0).toFixed(2)}</td>
+                                    <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.cgst)}</td>
+                                    <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.sgst)}</td>
+                                    <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.igst)}</td>
                                   </tr>
                                 );
                               })}
                             </tbody>
                             <tfoot>
-                              <tr className="bg-[#F8FAFC] border-t-2 border-[#CBD5E1] font-bold text-[#0F172A]">
-                                <td colSpan={4} className="py-3 px-3 border-r border-[#E2E8F0]">
+                              <tr className="bg-[#FAFBFD] border-t border-[#DCE3EC] font-medium text-[#243247]">
+                                <td colSpan={4}>
                                   {lang === "gu" ? "કુલ ક્રેડિટ નોટ્સ સમરી" : "Total Credit Notes"} ({totalEntries} {lang === "gu" ? "રેકોર્ડ" : "records"})
                                 </td>
-                                <td colSpan={3} className="py-3 px-3 tabular-nums text-slate-500">—</td>
-                                <td className="py-3 px-3 text-right tabular-nums text-[#0F172A]">
-                                  ₹{totalVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                <td colSpan={3} className="tabular-nums text-[#8A96A8]">—</td>
+                                <td className="text-right tabular-nums text-[#243247]">
+                                  {formatReportInr(totalVal)}
                                 </td>
-                                <td className="py-3 px-3 text-right tabular-nums text-[#0F172A]">
-                                  ₹{totalTaxable.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                <td className="text-right tabular-nums text-[#243247]">
+                                  {formatReportInr(totalTaxable)}
                                 </td>
-                                <td className="py-3 px-3 text-right tabular-nums">₹{totalCgst.toFixed(2)}</td>
-                                <td className="py-3 px-3 text-right tabular-nums">₹{totalSgst.toFixed(2)}</td>
-                                <td className="py-3 px-3 text-right tabular-nums">₹{totalIgst.toFixed(2)}</td>
+                                <td className="text-right tabular-nums">{formatReportInr(totalCgst)}</td>
+                                <td className="text-right tabular-nums">{formatReportInr(totalSgst)}</td>
+                                <td className="text-right tabular-nums">{formatReportInr(totalIgst)}</td>
                               </tr>
                             </tfoot>
                           </table>
@@ -5639,84 +6346,84 @@ export default function ReportsPage({
                     const totalPages = Math.max(1, Math.ceil(totalEntries / gstr1PageSize));
                     const safePage = Math.min(Math.max(1, gstr1Page), totalPages);
                     const startIdx = (safePage - 1) * gstr1PageSize;
-                    const paginatedRows = rows.slice(startIdx, startIdx + gstr1PageSize);
+                    const paginatedRows = isPrinting ? rows : rows.slice(startIdx, startIdx + gstr1PageSize);
 
                     return (
-                      <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full max-w-full shadow-2xs bg-white">
+                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full max-w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-35">
-<table className="w-full min-w-[950px] text-left text-xs border-collapse">
+<table className="w-full min-w-[950px] text-left border-collapse">
                             <thead>
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] text-[11px] font-bold">
-                                <th colSpan={2} className="py-2 px-3 text-left border-r border-[#E2E8F0]">
+                              <tr>
+                                <th colSpan={2} className="text-left">
                                   {lang === "gu" ? "વેપારી વિગતો" : "Supplier Details"}
                                 </th>
-                                <th colSpan={2} className="py-2 px-3 text-center border-r border-[#E2E8F0]">
+                                <th colSpan={2} className="text-center">
                                   {lang === "gu" ? "સપ્લાયનું સ્થળ" : "Place of Supply"}
                                 </th>
-                                <th colSpan={8} className="py-2 px-3 text-center text-[#0F172A]">
+                                <th colSpan={8} className="text-center text-[#243247]">
                                   {lang === "gu" ? "ડેબિટ નોટ વિગતો" : "Debit Note Details"}
                                 </th>
                               </tr>
-                              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase text-[10px] font-semibold tracking-wider">
-                                <th className="py-2.5 px-3 min-w-[130px]">GSTIN</th>
-                                <th className="py-2.5 px-3 min-w-[160px] border-r border-[#E2E8F0]">{lang === "gu" ? "વેપારીનું નામ" : "Supplier Name"}</th>
-                                <th className="py-2.5 px-3 text-center w-[70px]">{lang === "gu" ? "સ્ટેટ કોડ" : "State Code"}</th>
-                                <th className="py-2.5 px-3 min-w-[120px] border-r border-[#E2E8F0]">{lang === "gu" ? "રાજ્યનું નામ" : "State Name"}</th>
-                                <th className="py-2.5 px-3 tabular-nums">{lang === "gu" ? "ડેબિટ નોટ #" : "Debit Note #"}</th>
-                                <th className="py-2.5 px-3 tabular-nums">{lang === "gu" ? "તારીખ" : "Date"}</th>
-                                <th className="py-2.5 px-3 tabular-nums">{lang === "gu" ? "મૂળ બિલ #" : "Orig Bill #"}</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">{lang === "gu" ? "નોટ વેલ્યુ (₹)" : "Note Value"}</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">{lang === "gu" ? "કરપાત્ર (₹)" : "Taxable Value"}</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">CGST</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">SGST</th>
-                                <th className="py-2.5 px-3 text-right tabular-nums">IGST</th>
+                              <tr>
+                                <th className="min-w-[130px]">GSTIN</th>
+                                <th className="min-w-[160px]">{lang === "gu" ? "વેપારીનું નામ" : "Supplier Name"}</th>
+                                <th className="text-center w-[70px]">{lang === "gu" ? "સ્ટેટ કોડ" : "State Code"}</th>
+                                <th className="min-w-[120px]">{lang === "gu" ? "રાજ્યનું નામ" : "State Name"}</th>
+                                <th className="tabular-nums">{lang === "gu" ? "ડેબિટ નોટ #" : "Debit Note #"}</th>
+                                <th className="tabular-nums">{lang === "gu" ? "તારીખ" : "Date"}</th>
+                                <th className="tabular-nums">{lang === "gu" ? "મૂળ બિલ #" : "Orig Bill #"}</th>
+                                <th className="text-right tabular-nums">{lang === "gu" ? "નોટ વેલ્યુ (₹)" : "Note Value"}</th>
+                                <th className="text-right tabular-nums">{lang === "gu" ? "કરપાત્ર (₹)" : "Taxable Value"}</th>
+                                <th className="text-right tabular-nums">CGST</th>
+                                <th className="text-right tabular-nums">SGST</th>
+                                <th className="text-right tabular-nums">IGST</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E2E8F0] bg-white">
+                            <tbody>
                               {paginatedRows.map((r: any, idx: number) => {
                                 const d = r.noteDate ? new Date(r.noteDate) : null;
                                 const dateFormatted = d && !isNaN(d.getTime())
-                                  ? `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`
+                                  ? formatReportShortDate(r.noteDate)
                                   : (r.noteDate || "—");
 
                                 return (
-                                  <tr key={r.id || idx} className="hover:bg-[#F8FAFC] transition-colors">
-                                    <td className="py-2.5 px-3 tabular-nums text-[#64748B] font-semibold">{r.gstin || "—"}</td>
-                                    <td className="py-2.5 px-3 font-semibold text-[#0F172A] border-r border-[#E2E8F0]">{r.supplierName || r.customerName}</td>
-                                    <td className="py-2.5 px-3 text-center tabular-nums text-[#64748B]">{r.stateCode || "—"}</td>
-                                    <td className="py-2.5 px-3 text-[#64748B] border-r border-[#E2E8F0]">{r.stateName || "—"}</td>
-                                    <td className="py-2.5 px-3 tabular-nums font-medium text-[#0F172A]">{r.noteNumber}</td>
-                                    <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{dateFormatted}</td>
-                                    <td className="py-2.5 px-3 tabular-nums text-[#64748B]">{r.originalInvoiceNumber || "—"}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">
-                                      ₹{Number(r.noteValue || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                  <tr key={r.id || idx}>
+                                    <td className="tabular-nums text-[#66758A] font-medium">{r.gstin || "—"}</td>
+                                    <td className="font-medium text-[#243247]">{r.supplierName || r.customerName}</td>
+                                    <td className="text-center tabular-nums text-[#66758A]">{r.stateCode || "—"}</td>
+                                    <td className="text-[#66758A]">{r.stateName || "—"}</td>
+                                    <td className="tabular-nums font-medium text-[#397DBB]">{r.noteNumber}</td>
+                                    <td className="tabular-nums text-[#66758A] whitespace-nowrap">{dateFormatted}</td>
+                                    <td className="tabular-nums text-[#66758A]">{r.originalInvoiceNumber || "—"}</td>
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">
+                                      {formatReportInr(r.noteValue)}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-[#0F172A]">
-                                      ₹{Number(r.taxableValue || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    <td className="text-right tabular-nums text-[#243247]">
+                                      {formatReportInr(r.taxableValue)}
                                     </td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{Number(r.cgst || 0).toFixed(2)}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{Number(r.sgst || 0).toFixed(2)}</td>
-                                    <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{Number(r.igst || 0).toFixed(2)}</td>
+                                    <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.cgst)}</td>
+                                    <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.sgst)}</td>
+                                    <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.igst)}</td>
                                   </tr>
                                 );
                               })}
                             </tbody>
                             <tfoot>
-                              <tr className="bg-[#F8FAFC] border-t-2 border-[#CBD5E1] font-bold text-[#0F172A]">
-                                <td colSpan={4} className="py-3 px-3 border-r border-[#E2E8F0]">
+                              <tr className="bg-[#FAFBFD] border-t border-[#DCE3EC] font-medium text-[#243247]">
+                                <td colSpan={4}>
                                   {lang === "gu" ? "કુલ ડેબિટ નોટ્સ સમરી" : "Total Debit Notes"} ({totalEntries} {lang === "gu" ? "રેકોર્ડ" : "records"})
                                 </td>
-                                <td colSpan={3} className="py-3 px-3 tabular-nums text-slate-500">—</td>
-                                <td className="py-3 px-3 text-right tabular-nums text-[#0F172A]">
-                                  ₹{totalVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                <td colSpan={3} className="tabular-nums text-[#8A96A8]">—</td>
+                                <td className="text-right tabular-nums text-[#243247]">
+                                  {formatReportInr(totalVal)}
                                 </td>
-                                <td className="py-3 px-3 text-right tabular-nums text-[#0F172A]">
-                                  ₹{totalTaxable.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                <td className="text-right tabular-nums text-[#243247]">
+                                  {formatReportInr(totalTaxable)}
                                 </td>
-                                <td className="py-3 px-3 text-right tabular-nums">₹{totalCgst.toFixed(2)}</td>
-                                <td className="py-3 px-3 text-right tabular-nums">₹{totalSgst.toFixed(2)}</td>
-                                <td className="py-3 px-3 text-right tabular-nums">₹{totalIgst.toFixed(2)}</td>
+                                <td className="text-right tabular-nums">{formatReportInr(totalCgst)}</td>
+                                <td className="text-right tabular-nums">{formatReportInr(totalSgst)}</td>
+                                <td className="text-right tabular-nums">{formatReportInr(totalIgst)}</td>
                               </tr>
                             </tfoot>
                           </table>
@@ -5739,9 +6446,9 @@ export default function ReportsPage({
                   })()
                 )}
 
-                {/* 4. Statutory Verification Notice (matching screenshot) */}
-                <div className="p-3.5 bg-slate-50 border border-[#E2E8F0] rounded-xl text-xs text-[#475569] flex items-start sm:items-center gap-2.5">
-                  <Info className="w-4 h-4 text-slate-500 shrink-0 mt-0.5 sm:mt-0" />
+                {/* 4. Statutory Verification Notice */}
+                <div className="p-3.5 bg-[#EDF3FC] border border-[#DCE3EC] rounded-[9px] text-[12px] text-[#43536A] flex items-start sm:items-center gap-2.5">
+                  <Info className="w-4 h-4 text-[#397DBB] shrink-0 mt-0.5 sm:mt-0" />
                   <p className="leading-relaxed">
                     {lang === "gu"
                       ? "IRP/પોર્ટલ પર પુશ થયેલ ઇનવોઇસ સરકારી જીએસટી પોર્ટલ પર આપમેળે દેખાશે. તેમ છતાં, કોઈપણ ક્ષતિ નિવારવા માટે ફાઇલિંગ વખતે કરદાતાએ તમામ ડેટાની યોગ્ય ચકાસણી કરવી જોઈએ."
@@ -5751,54 +6458,67 @@ export default function ReportsPage({
               </div>
             ) : activeTab === "gstr-3b" ? (
               /* GSTR-3B Statutory Summary */
-              <div className="space-y-6">
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 min-w-0">
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Filing Status</span>
-                    <p className="font-bold text-sm text-[#0F172A] mt-1">{reportData.filingStatus || "AUTO_COMPUTED"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Taxable Outward Supplies</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">₹{reportData.table3_1_outwardSupplies?.taxableAmount || "0.00"}</p>
-                  </div>
-                  <div className="p-3.5 bg-white border border-[#E2E8F0] rounded-xl shadow-2xs">
-                    <span className="text-[11px] text-[#64748B] uppercase font-semibold block">Total Outward Tax</span>
-                    <p className="tabular-nums font-bold text-lg text-[#0F172A] mt-1">
-                      ₹{(Number(reportData.table3_1_outwardSupplies?.cgst || 0) + Number(reportData.table3_1_outwardSupplies?.sgst || 0) + Number(reportData.table3_1_outwardSupplies?.igst || 0)).toFixed(2)}
-                    </p>
-                  </div>
-                </div>
+              <div className="space-y-4">
+                <ReportSummaryCards
+                  metrics={[
+                    {
+                      id: "g3b-status",
+                      label: "Filing Status",
+                      value: reportData.filingStatus || "AUTO_COMPUTED",
+                      tone: "blue",
+                      icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "g3b-taxable",
+                      label: "Taxable Outward Supplies",
+                      value: formatReportInr(reportData.table3_1_outwardSupplies?.taxableAmount),
+                      tone: "green",
+                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                    {
+                      id: "g3b-tax",
+                      label: "Total Outward Tax",
+                      value: formatReportInr(
+                        Number(reportData.table3_1_outwardSupplies?.cgst || 0) +
+                          Number(reportData.table3_1_outwardSupplies?.sgst || 0) +
+                          Number(reportData.table3_1_outwardSupplies?.igst || 0)
+                      ),
+                      tone: "purple",
+                      icon: <Percent className="w-4 h-4" strokeWidth={1.8} />,
+                    },
+                  ]}
+                />
 
-                <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                   <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                     <DraggableReportTable storageKey="main-reports-36">
-<table className="w-full min-w-[700px] text-left text-xs border-collapse">
+<table className="w-full min-w-[700px] text-left border-collapse">
                       <thead>
-                        <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                          <th className="py-2.5 px-3">Table Schedule</th>
-                          <th className="py-2.5 px-3 text-right">Taxable Value (₹)</th>
-                          <th className="py-2.5 px-3 text-right">IGST (₹)</th>
-                          <th className="py-2.5 px-3 text-right">CGST (₹)</th>
-                          <th className="py-2.5 px-3 text-right">SGST (₹)</th>
-                          <th className="py-2.5 px-3 text-right">Cess (₹)</th>
+                        <tr>
+                          <th>Table Schedule</th>
+                          <th className="text-right">Taxable Value (₹)</th>
+                          <th className="text-right">IGST (₹)</th>
+                          <th className="text-right">CGST (₹)</th>
+                          <th className="text-right">SGST (₹)</th>
+                          <th className="text-right">Cess (₹)</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E2E8F0]">
-                        <tr className="hover:bg-[#F8FAFC]">
-                          <td className="py-2.5 px-3 font-semibold text-[#0F172A]">3.1 (a) Outward Taxable Supplies</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">₹{reportData.table3_1_outwardSupplies?.taxableAmount || "0.00"}</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{reportData.table3_1_outwardSupplies?.igst || "0.00"}</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{reportData.table3_1_outwardSupplies?.cgst || "0.00"}</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{reportData.table3_1_outwardSupplies?.sgst || "0.00"}</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{reportData.table3_1_outwardSupplies?.cess || "0.00"}</td>
+                      <tbody>
+                        <tr>
+                          <td className="font-medium text-[#243247]">3.1 (a) Outward Taxable Supplies</td>
+                          <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(reportData.table3_1_outwardSupplies?.taxableAmount)}</td>
+                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table3_1_outwardSupplies?.igst)}</td>
+                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table3_1_outwardSupplies?.cgst)}</td>
+                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table3_1_outwardSupplies?.sgst)}</td>
+                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table3_1_outwardSupplies?.cess)}</td>
                         </tr>
-                        <tr className="hover:bg-[#F8FAFC]">
-                          <td className="py-2.5 px-3 font-semibold text-[#0F172A]">4 (A) (5) All Other Eligible ITC</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums text-slate-400">—</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{reportData.table4_eligibleItc?.allOtherItc?.igst || "0.00"}</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{reportData.table4_eligibleItc?.allOtherItc?.cgst || "0.00"}</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{reportData.table4_eligibleItc?.allOtherItc?.sgst || "0.00"}</td>
-                          <td className="py-2.5 px-3 text-right tabular-nums text-[#64748B]">₹{reportData.table4_eligibleItc?.allOtherItc?.cess || "0.00"}</td>
+                        <tr>
+                          <td className="font-medium text-[#243247]">4 (A) (5) All Other Eligible ITC</td>
+                          <td className="text-right tabular-nums text-[#8A96A8]">—</td>
+                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table4_eligibleItc?.allOtherItc?.igst)}</td>
+                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table4_eligibleItc?.allOtherItc?.cgst)}</td>
+                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table4_eligibleItc?.allOtherItc?.sgst)}</td>
+                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table4_eligibleItc?.allOtherItc?.cess)}</td>
                         </tr>
                       </tbody>
                     </table>
@@ -5808,38 +6528,35 @@ export default function ReportsPage({
               </div>
             ) : (
               /* Generic Table for any remaining report */
-              <div className="space-y-6">
-                <div className="p-4 bg-white border border-[#E2E8F0] rounded-xl flex items-center justify-between shadow-2xs">
+              <div className="space-y-4">
+                <div className="p-4 bg-white border border-[#DCE3EC] rounded-[10px] flex items-center justify-between shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
                   <div>
-                    <h3 className="typo-section-heading text-[#0F172A]">{currentTabMeta.label}</h3>
-                    <p className="typo-page-subtitle text-[#64748B] mt-0.5">Authoritative financial records for {startDate} to {endDate}</p>
+                    <h3 className="text-[15px] font-medium text-[#243247]">{currentTabMeta.label}</h3>
+                    <p className="text-[12px] text-[#66758A] mt-0.5">Authoritative financial records for {formatReportShortDate(startDate)} to {formatReportShortDate(endDate)}</p>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    Statutory Compliant
-                  </span>
+                  <ReportStatusBadge status="Statutory Compliant" tone="paid" />
                 </div>
 
-                <div className="border border-[#E2E8F0] rounded-xl overflow-hidden w-full shadow-2xs bg-white">
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                   <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                     <DraggableReportTable storageKey="main-reports-37">
-<table className="w-full min-w-[600px] text-left text-xs border-collapse">
+<table className="w-full min-w-[600px] text-left border-collapse">
                       <thead>
-                        <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase font-semibold">
-                          <th className="py-2.5 px-3">Field / Record</th>
-                          <th className="py-2.5 px-3 text-right">Debit (Dr) / Value</th>
-                          <th className="py-2.5 px-3 text-right">Credit (Cr) / Balance</th>
+                        <tr>
+                          <th>Field / Record</th>
+                          <th className="text-right">Debit (Dr) / Value</th>
+                          <th className="text-right">Credit (Cr) / Balance</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#E2E8F0]">
+                      <tbody>
                         {Object.entries(reportData.summary || reportData.totals || reportData)
                           .filter(([k]) => typeof reportData[k] !== "object")
                           .map(([key, value]: any) => (
-                            <tr key={key} className="hover:bg-[#F8FAFC] transition-colors">
-                              <td className="py-2.5 px-3 font-semibold text-[#0F172A] capitalize">{key.replace(/([A-Z])/g, " $1")}</td>
-                              <td className="py-2.5 px-3 text-right tabular-nums text-slate-400">—</td>
-                              <td className="py-2.5 px-3 text-right tabular-nums font-medium text-[#0F172A]">
-                                {typeof value === "number" ? `₹${Number(value).toFixed(2)}` : String(value)}
+                            <tr key={key}>
+                              <td className="font-medium text-[#243247] capitalize">{key.replace(/([A-Z])/g, " $1")}</td>
+                              <td className="text-right tabular-nums text-[#8A96A8]">—</td>
+                              <td className="text-right tabular-nums font-medium text-[#243247]">
+                                {typeof value === "number" ? formatReportInr(value) : String(value)}
                               </td>
                             </tr>
                           ))}
@@ -5854,7 +6571,7 @@ export default function ReportsPage({
 
           {/* Authoritative Corporate Print Footer (Visible strictly on Print & PDF output) */}
           <ReportPrintFooter />
-        </>
+        </UniversalReportLayout>
       )}
 
       {/* CA Sharing Modal */}

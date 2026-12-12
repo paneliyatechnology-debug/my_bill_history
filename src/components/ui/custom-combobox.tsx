@@ -32,6 +32,7 @@ export interface CustomComboboxProps<T = any> extends BaseDropdownProps<T> {
   renderOption?: (option: DropdownOption<T>, isSelected: boolean) => React.ReactNode;
   allowCustomValue?: boolean;
   onCustomValueSelect?: (val: string) => void;
+  panelFooter?: React.ReactNode | ((close: () => void) => React.ReactNode);
 }
 
 export const CustomCombobox = forwardRef<HTMLButtonElement, CustomComboboxProps<any>>(
@@ -66,6 +67,7 @@ export const CustomCombobox = forwardRef<HTMLButtonElement, CustomComboboxProps<
       renderOption,
       allowCustomValue = false,
       onCustomValueSelect,
+      panelFooter,
       onChange,
       onSearch,
     },
@@ -527,6 +529,13 @@ export const CustomCombobox = forwardRef<HTMLButtonElement, CustomComboboxProps<
                   ))
                 )}
               </div>
+
+              {/* Optional Pinned Footer Action (e.g. + Add Category / + Add Unit) */}
+              {panelFooter && (
+                <div className="p-2 border-t border-slate-100 bg-white shrink-0">
+                  {typeof panelFooter === "function" ? panelFooter(handleClose) : panelFooter}
+                </div>
+              )}
             </div>,
             document.body
           )}

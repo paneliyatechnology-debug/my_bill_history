@@ -113,12 +113,12 @@ export function resolveActiveNavigation(rawPath: string): {
   } else if (isPathPrefixMatch(path, "/purchases/returns")) {
     activeSectionId = "purchases";
     activeSubItemHref = "/purchases/returns";
-  } else if (
-    isPathPrefixMatch(path, "/purchases/debit-memo") ||
-    isPathPrefixMatch(path, "/purchases/debit-note")
-  ) {
+  } else if (isPathPrefixMatch(path, "/purchases/debit-memo")) {
     activeSectionId = "purchases";
     activeSubItemHref = "/purchases/debit-memo";
+  } else if (isPathPrefixMatch(path, "/purchases/debit-note")) {
+    activeSectionId = "purchases";
+    activeSubItemHref = "/purchases/debit-note";
   } else if (
     isPathPrefixMatch(path, "/purchases/orders") ||
     isPathPrefixMatch(path, "/purchases/purchase-order") ||

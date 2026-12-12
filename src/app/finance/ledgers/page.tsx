@@ -2,12 +2,27 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { apiClient, extractList } from "@/lib/api-client";
 import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/badge";
 import { DataTable, ColumnDef } from "@/components/ui/data-table";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
+import { DraggableReportTable } from "@/components/reports/draggable-report-table";
+import { executeExport } from "@/lib/export/export-engine";
+import { CaSharingModal } from "@/app/reports/components/ca-sharing-modal";
+import { EmailExcelModal } from "@/app/reports/components/email-excel-modal";
+import { ReportPrintHeader, ReportPrintFooter } from "@/components/ui/report-print-header";
+import {
+  UniversalReportLayout,
+  ReportStatusBadge,
+  ReportLoadingState,
+  ReportPagination,
+  SortableTh,
+  ReportSortConfig,
+  formatReportInr,
+} from "@/components/reports/universal";
 import { Check, Zap, AlertCircle, Banknote, Landmark, FileText, FolderTree, Receipt, TrendingUp, Users, Search } from "lucide-react";
 
 interface LedgerAccount {
@@ -37,7 +52,9 @@ interface GroupOption {
 }
 
 export default function FinanceLedgersPage() {
-  const { lang, tenantContext } = useAuth();
+  const pathname = usePathname();
+  const isReportRoute = pathname?.startsWith("/reports");
+  const { lang, tenantContext, currentCompany, currentFY } = useAuth();
   const [ledgers, setLedgers] = useState<LedgerAccount[]>([]);
   const [groups, setGroups] = useState<GroupOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -47,6 +64,32 @@ export default function FinanceLedgersPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState<"ALL" | "BANK" | "CASH" | "EXPENSE" | "INCOME" | "CUSTOMERS_SUPPLIERS">("ALL");
   const [groupFilter, setGroupFilter] = useState("ALL");
+  const [reportSort, setReportSort] = useState<ReportSortConfig | null>(null);
+  const [reportPage, setReportPage] = useState(1);
+  const [reportPageSize, setReportPageSize] = useState(10);
+  const [isExportingReportExcel, setIsExportingReportExcel] = useState(false);
+  const [isPrintingReport, setIsPrintingReport] = useState(false);
+  const [isCaModalOpen, setIsCaModalOpen] = useState(false);
+  const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
+
+  useEffect(() => {
+    const onBefore = () => setIsPrintingReport(true);
+    const onAfter = () => setIsPrintingReport(false);
+    window.addEventListener("beforeprint", onBefore);
+    window.addEventListener("afterprint", onAfter);
+    return () => {
+      window.removeEventListener("beforeprint", onBefore);
+      window.removeEventListener("afterprint", onAfter);
+    };
+  }, []);
+
+  const handlePrintReport = () => {
+    setIsPrintingReport(true);
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => setIsPrintingReport(false), 500);
+    }, 120);
+  };
 
   // Create Modal
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -388,6 +431,102 @@ export default function FinanceLedgersPage() {
     },
   ];
 
+  const handleReportSort = (key: string) => {
+    setReportSort((prev) =>
+      prev && prev.key === key
+        ? { key, dir: prev.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: "asc" }
+    );
+    setReportPage(1);
+  };
+
+  useEffect(() => {
+    setReportPage(1);
+  }, [activeTab, groupFilter, searchTerm]);
+
+  const sortedReportLedgers = useMemo(() => {
+    if (!reportSort) return filteredLedgers;
+    const dir = reportSort.dir === "asc" ? 1 : -1;
+    return [...filteredLedgers].sort((a, b) => {
+      switch (reportSort.key) {
+        case "code":
+          return String(a.code || "").localeCompare(String(b.code || "")) * dir;
+        case "name":
+          return String(a.name || "").localeCompare(String(b.name || "")) * dir;
+        case "group":
+          return String(a.group?.name || "").localeCompare(String(b.group?.name || "")) * dir;
+        case "opening":
+          return (Number(a.openingBalance || 0) - Number(b.openingBalance || 0)) * dir;
+        case "current":
+          return (
+            (Number(a.currentBalance ?? a.openingBalance ?? 0) -
+              Number(b.currentBalance ?? b.openingBalance ?? 0)) *
+            dir
+          );
+        default:
+          return 0;
+      }
+    });
+  }, [filteredLedgers, reportSort]);
+
+  const reportPagination = useMemo(() => {
+    const totalEntries = sortedReportLedgers.length;
+    if (isPrintingReport) {
+      return { rows: sortedReportLedgers, safePage: 1, totalEntries };
+    }
+    const totalPages = Math.max(1, Math.ceil(totalEntries / reportPageSize));
+    const safePage = Math.min(Math.max(1, reportPage), totalPages);
+    const start = (safePage - 1) * reportPageSize;
+    return {
+      rows: sortedReportLedgers.slice(start, start + reportPageSize),
+      safePage,
+      totalEntries,
+    };
+  }, [sortedReportLedgers, reportPage, reportPageSize, isPrintingReport]);
+
+  const handleDownloadReportExcel = async () => {
+    setIsExportingReportExcel(true);
+    setError(null);
+    try {
+      const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
+      const rows = sortedReportLedgers.map((l) => ({
+        code: l.code,
+        name: l.name,
+        groupName: l.group?.name || "Standard Group",
+        nature: l.group?.nature || "—",
+        openingBalance: Number(l.openingBalance || 0),
+        openingType: l.openingBalanceType === "DEBIT" ? "Dr" : "Cr",
+        currentBalance: Number(l.currentBalance ?? l.openingBalance ?? 0),
+        status: l.isActive ? "Active" : "Inactive",
+      }));
+      await executeExport(
+        "xlsx",
+        [
+          { header: "Account Code", key: "code", type: "string", width: 16 },
+          { header: "Account Name", key: "name", type: "string", width: 28 },
+          { header: "Ledger Group", key: "groupName", type: "string", width: 24 },
+          { header: "Nature", key: "nature", type: "string", width: 14 },
+          { header: "Opening Balance", key: "openingBalance", type: "currency", width: 18, align: "right" },
+          { header: "Dr/Cr", key: "openingType", type: "string", width: 8, align: "center" },
+          { header: "Current Balance", key: "currentBalance", type: "currency", width: 18, align: "right" },
+          { header: "Status", key: "status", type: "string", width: 12 },
+        ],
+        rows,
+        {
+          title: "General Ledger & Chart of Accounts",
+          companyName,
+          companyGstin: currentCompany?.gstin,
+          fileName: "general-ledger-accounts",
+          sheetName: "General Ledger",
+        }
+      );
+    } catch (err: any) {
+      setError(err?.message || "Excel export failed.");
+    } finally {
+      setIsExportingReportExcel(false);
+    }
+  };
+
   return (
     <div className="space-y-6 pb-12">
       {/* Toast */}
@@ -397,6 +536,278 @@ export default function FinanceLedgersPage() {
           <span>{toastMessage}</span>
         </div>
       )}
+
+      {isReportRoute ? (
+        <UniversalReportLayout
+          header={{
+            title: lang === "gu" ? "સામાન્ય ખાતાવહી (General Ledger)" : "General Ledger & Chart of Accounts",
+            subtitle:
+              lang === "gu"
+                ? "રોકડ, બેંક, ગ્રાહકો, સપ્લાયર્સ અને ખર્ચના ખાતાઓનું લાઈવ સિલક સંચાલન"
+                : "Live balances, double-entry ledger accounts, and chart of accounts register",
+            backHref: "/reports",
+            backLabel: "Reports Directory",
+            rootLabel: "Reports",
+            rootHref: "/reports",
+            rightExtra: (
+              <div className="flex items-center flex-wrap gap-2">
+                {ledgers.length === 0 && (
+                  <button
+                    onClick={handleSeedCOA}
+                    disabled={isSeeding}
+                    className="h-8 px-3 text-[12.5px] font-medium text-[#B47B27] bg-[#FFF5E5] hover:bg-[#FDEBD0] border border-[#E7D4B2] rounded-[8px] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Zap className="w-3.5 h-3.5" />
+                    <span>{isSeeding ? "Seeding..." : "Seed Chart of Accounts"}</span>
+                  </button>
+                )}
+                <button
+                  onClick={() => {
+                    setFormData({
+                      code: `ACC-${Date.now().toString().slice(-4)}`,
+                      name: "",
+                      nameGujarati: "",
+                      groupId: groups[0]?.id || "",
+                      openingBalance: 0,
+                      openingBalanceType: "DEBIT",
+                    });
+                    setFormError(null);
+                    setIsCreateModalOpen(true);
+                  }}
+                  className="h-8 px-3 text-[12.5px] font-medium text-white bg-[#397DBB] hover:bg-[#286BA9] rounded-[8px] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <span>+</span>
+                  <span>{lang === "gu" ? "નવું ખાતું બનાવો" : "Create New Ledger"}</span>
+                </button>
+              </div>
+            ),
+            actions: {
+              onShareCa: () => setIsCaModalOpen(true),
+              onEmailExcel: () => setIsEmailModalOpen(true),
+              onDownload: handleDownloadReportExcel,
+              isDownloading: isExportingReportExcel,
+              onPrint: handlePrintReport,
+            },
+          }}
+          summaryMetrics={[
+            {
+              id: "gl-cash",
+              label: lang === "gu" ? "કુલ રોકડ સિલક" : "Cash in Hand",
+              value: formatReportInr(kpis.cashTotal),
+              subtext: lang === "gu" ? "રોકડ ખાતાઓની કુલ સિલક" : "Sum of cash registers",
+              tone: "green",
+              icon: <Banknote className="w-4 h-4" strokeWidth={1.8} />,
+            },
+            {
+              id: "gl-bank",
+              label: lang === "gu" ? "કુલ બેંક સિલક" : "Total Bank Balances",
+              value: formatReportInr(kpis.bankTotal),
+              subtext: lang === "gu" ? "તમામ બેંક ખાતાઓની સિલક" : "Sum across active banks",
+              tone: "blue",
+              icon: <Landmark className="w-4 h-4" strokeWidth={1.8} />,
+            },
+            {
+              id: "gl-active",
+              label: lang === "gu" ? "કુલ સક્રિય ખાતાઓ" : "Active Ledgers",
+              value: `${kpis.activeCount} / ${kpis.totalCount}`,
+              subtext: lang === "gu" ? "સંચાલનમાં રહેલ ખાતાઓ" : "Active ledger accounts",
+              tone: "purple",
+              icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
+            },
+            {
+              id: "gl-groups",
+              label: lang === "gu" ? "ખાતાવહી ગ્રૂપ્સ" : "Account Groups",
+              value: groups.length,
+              subtext: lang === "gu" ? "નામા પેટા જૂથો" : "Standard balance sheet groups",
+              tone: "amber",
+              icon: <FolderTree className="w-4 h-4" strokeWidth={1.8} />,
+            },
+          ]}
+          subNavigation={
+            <div className="bg-white p-2.5 sm:px-3.5 rounded-[10px] border border-[#DCE3EC] shadow-[0_1px_3px_rgba(30,50,80,0.035)] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {[
+                  { id: "ALL", label: lang === "gu" ? "બધા (All)" : "All Ledgers" },
+                  { id: "BANK", label: lang === "gu" ? "બેંક ખાતા" : "Banks" },
+                  { id: "CASH", label: lang === "gu" ? "રોકડ ખાતા" : "Cash" },
+                  { id: "EXPENSE", label: lang === "gu" ? "ખર્ચાઓ" : "Expenses" },
+                  { id: "INCOME", label: lang === "gu" ? "આવક / વેચાણ" : "Income" },
+                  { id: "CUSTOMERS_SUPPLIERS", label: lang === "gu" ? "ગ્રાહક / સપ્લાયર" : "Parties" },
+                ].map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveTab(t.id as any)}
+                    className={`px-3 py-1.5 rounded-[8px] text-[12px] font-medium border transition-colors cursor-pointer ${
+                      activeTab === t.id
+                        ? "bg-[#397DBB] text-white border-[#397DBB]"
+                        : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="relative min-w-[200px]">
+                  <Search className="w-3.5 h-3.5 text-[#8A96A8] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder={lang === "gu" ? "ખાતું શોધો..." : "Search accounts..."}
+                    className="w-full h-10 text-[13px] pl-8 pr-3 bg-white border border-[#DCE3EC] rounded-[8px] text-[#243247] focus:border-[#397DBB] outline-none"
+                  />
+                </div>
+                <div className="w-full sm:w-[190px]">
+                  <CustomSelect
+                    size="md"
+                    value={groupFilter}
+                    onChange={(val: any) => setGroupFilter(val)}
+                    options={[
+                      { value: "ALL", label: lang === "gu" ? "બધા જૂથ (All Groups)" : "All Groups" },
+                      ...groups.map((g) => ({ value: g.id, label: g.name })),
+                    ]}
+                    triggerClassName="rounded-[8px] h-10 border-[#DCE3EC] bg-white text-[13px]"
+                  />
+                </div>
+              </div>
+            </div>
+          }
+        >
+          <ReportPrintHeader
+            title="General Ledger & Chart of Accounts"
+            company={currentCompany}
+            financialYear={currentFY?.name || "2026-27"}
+          />
+
+          {error && (
+            <div className="p-3 bg-[#FCEEEE] border border-[#E7C8C8] rounded-[9px] text-[13px] text-[#C75B5B] font-medium flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {isLoading ? (
+            <ReportLoadingState title="Loading ledger accounts..." />
+          ) : (
+            <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+              <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                <DraggableReportTable storageKey="general-ledger-report-1">
+                  <table className="w-full min-w-[820px] text-left border-collapse">
+                    <thead>
+                      <tr>
+                        <SortableTh label={lang === "gu" ? "ખાતા કોડ" : "Account Code"} sortKey="code" sortConfig={reportSort} onSort={handleReportSort} />
+                        <SortableTh label={lang === "gu" ? "ખાતાનું નામ" : "Account Name"} sortKey="name" sortConfig={reportSort} onSort={handleReportSort} />
+                        <SortableTh label={lang === "gu" ? "જૂથ / વર્ગ" : "Ledger Group"} sortKey="group" sortConfig={reportSort} onSort={handleReportSort} />
+                        <SortableTh label={lang === "gu" ? "શરૂઆતની સિલક (₹)" : "Opening Balance"} sortKey="opening" sortConfig={reportSort} onSort={handleReportSort} align="right" />
+                        <SortableTh label={lang === "gu" ? "વર્તમાન સિલક" : "Current Balance"} sortKey="current" sortConfig={reportSort} onSort={handleReportSort} align="right" />
+                        <th className="text-center">{lang === "gu" ? "સ્થિતિ" : "Status"}</th>
+                        <th className="text-right">{lang === "gu" ? "ક્રિયા" : "Action"}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {reportPagination.rows.length === 0 ? (
+                        <tr>
+                          <td colSpan={7} className="py-10 text-center text-[#8A96A8]">
+                            {lang === "gu" ? "કોઈ ખાતા મળ્યા નથી" : "No ledger accounts match your search"}
+                          </td>
+                        </tr>
+                      ) : (
+                        reportPagination.rows.map((l) => {
+                          const bal = Number(l.currentBalance ?? l.openingBalance ?? 0);
+                          const isPos = bal >= 0;
+                          return (
+                            <tr
+                              key={l.id}
+                              onClick={() => {
+                                setEditingLedger(l);
+                                setEditFormData({
+                                  name: l.name,
+                                  nameGujarati: l.nameGujarati || "",
+                                  isActive: l.isActive,
+                                });
+                                setEditError(null);
+                              }}
+                              className="cursor-pointer"
+                            >
+                              <td className="tabular-nums font-medium text-[#397DBB]">{l.code}</td>
+                              <td>
+                                <div className="font-medium text-[#243247]">{l.name}</div>
+                                {lang === "gu" && l.nameGujarati && (
+                                  <div className="text-[11px] text-[#66758A]">{l.nameGujarati}</div>
+                                )}
+                              </td>
+                              <td>
+                                <div className="text-[#243247]">{l.group?.name || "Standard Group"}</div>
+                                {l.group?.nature && (
+                                  <span className="text-[11px] text-[#8A96A8] uppercase">{l.group.nature}</span>
+                                )}
+                              </td>
+                              <td className="text-right tabular-nums text-[#66758A]">
+                                {formatReportInr(l.openingBalance || 0)}{" "}
+                                <span className="text-[11px]">({l.openingBalanceType === "DEBIT" ? "Dr" : "Cr"})</span>
+                              </td>
+                              <td className={`text-right tabular-nums font-medium ${isPos ? "text-[#27966A]" : "text-[#C75B5B]"}`}>
+                                {formatReportInr(Math.abs(bal))}{" "}
+                                <span className="text-[11px]">{bal >= 0 ? "Dr" : "Cr"}</span>
+                              </td>
+                              <td className="text-center">
+                                <ReportStatusBadge
+                                  status={l.isActive ? "Active" : "Inactive"}
+                                  tone={l.isActive ? "paid" : "cancelled"}
+                                />
+                              </td>
+                              <td className="text-right" onClick={(e) => e.stopPropagation()}>
+                                <div className="flex items-center justify-end gap-1.5">
+                                  <Link
+                                    href={`/reports?tab=party-ledger&partyId=${l.id}`}
+                                    className="px-2 py-1 text-[12px] text-[#397DBB] hover:bg-[#EAF2FA] rounded-[6px] font-medium transition-colors"
+                                  >
+                                    {lang === "gu" ? "ખાતાવહી" : "Statement"}
+                                  </Link>
+                                  <button
+                                    onClick={() => {
+                                      setEditingLedger(l);
+                                      setEditFormData({
+                                        name: l.name,
+                                        nameGujarati: l.nameGujarati || "",
+                                        isActive: l.isActive,
+                                      });
+                                      setEditError(null);
+                                    }}
+                                    className="px-2 py-1 text-[12px] text-[#43536A] hover:bg-[#F6F8FB] rounded-[6px] font-medium transition-colors cursor-pointer"
+                                  >
+                                    {lang === "gu" ? "સુધારો" : "Edit"}
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      )}
+                    </tbody>
+                  </table>
+                </DraggableReportTable>
+              </div>
+              <ReportPagination
+                currentPage={reportPagination.safePage}
+                pageSize={reportPageSize}
+                totalEntries={reportPagination.totalEntries}
+                onPageChange={setReportPage}
+                onPageSizeChange={(s) => {
+                  setReportPageSize(s);
+                  setReportPage(1);
+                }}
+                lang={lang}
+              />
+            </div>
+          )}
+          <ReportPrintFooter />
+        </UniversalReportLayout>
+      ) : (
+        <>
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-border shadow-subtle">
@@ -632,6 +1043,8 @@ export default function FinanceLedgersPage() {
           searchPlaceholder={lang === "gu" ? "ખાતા કોડ અથવા નામ શોધો..." : "Search ledgers..."}
         />
       </div>
+        </>
+      )}
 
       {/* Create Ledger Modal */}
       <Modal
@@ -845,6 +1258,48 @@ export default function FinanceLedgersPage() {
           </form>
         )}
       </Modal>
+
+      {isReportRoute && isCaModalOpen && (
+        <CaSharingModal
+          isOpen={isCaModalOpen}
+          onClose={() => setIsCaModalOpen(false)}
+          lang={lang}
+          companyName={currentCompany?.tradeName || currentCompany?.legalName || "My Business"}
+        />
+      )}
+
+      {isReportRoute && isEmailModalOpen && (
+        <EmailExcelModal
+          isOpen={isEmailModalOpen}
+          onClose={() => setIsEmailModalOpen(false)}
+          reportName="General Ledger & Chart of Accounts"
+          lang={lang}
+          onSendEmail={async (email, notes) => {
+            const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
+            const reportsUrl = typeof window !== "undefined" ? window.location.href : undefined;
+            const result = await apiClient.post<any>("/mail/send", {
+              to: email,
+              category: "report",
+              companyName,
+              subject: `General Ledger & Chart of Accounts — ${companyName}`,
+              heading: "General Ledger & Chart of Accounts",
+              intro: notes?.trim() || `${companyName} has shared the General Ledger report with you.`,
+              actionUrl: reportsUrl,
+              actionLabel: "Open Report in myownbillbook →",
+              details: [
+                { label: "Report", value: "General Ledger & Chart of Accounts" },
+                { label: "Accounts", value: `${sortedReportLedgers.length} ledger accounts` },
+                { label: "Business", value: companyName },
+              ],
+              note: "Open this report in myownbillbook and click Download Excel to export the spreadsheet.",
+              text: "Open the report in myownbillbook and use Download Excel if you also need the spreadsheet.",
+            });
+            if (result && result.delivered === false) {
+              throw new Error(result.message || "Email was not delivered. Configure SMTP on the server.");
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

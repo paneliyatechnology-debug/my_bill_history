@@ -1534,6 +1534,93 @@ input[class*="border-0"]:focus,
   background-color: #F8FBFF;
 }
 
+/* ============================================================================
+ * UNIVERSAL REPORT DESIGN SYSTEM — ACCOUNTING GRID & FORM CONTROLS
+ * ============================================================================ */
+#main-content .universal-report-scope input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not(.bg-transparent):not([class*="bg-transparent"]):not([class*="border-none"]):not([class*="border-0"]),
+#main-content .universal-report-scope select,
+#main-content .universal-report-scope textarea {
+  border-radius: 8px;
+  border-color: #DCE3EC;
+  font-size: 13px;
+}
+
+#main-content .universal-report-scope input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not(.bg-transparent):not([class*="bg-transparent"]):not([class*="border-none"]):not([class*="border-0"]):focus,
+#main-content .universal-report-scope select:focus,
+#main-content .universal-report-scope textarea:focus {
+  border-color: #397DBB;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(57, 125, 187, 0.14);
+}
+
+#main-content .accounting-report-grid table {
+  border-collapse: separate;
+  border-spacing: 0;
+  width: 100%;
+}
+
+#main-content .accounting-report-grid table thead,
+#main-content .accounting-report-grid table thead tr {
+  background-color: #F1F4F8 !important;
+  color: #43536A !important;
+}
+
+#main-content .accounting-report-grid table thead th {
+  background-color: #F1F4F8;
+  color: #43536A;
+  font-size: 12px;
+  font-weight: 500;
+  height: 42px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #DCE3EC;
+  border-right: 1px solid #DCE3EC;
+  vertical-align: middle;
+  letter-spacing: 0.01em;
+}
+
+#main-content .accounting-report-grid table thead th:last-child {
+  border-right: none;
+}
+
+#main-content .accounting-report-grid table tbody td {
+  background-color: #FFFFFF;
+  color: #29374A;
+  font-size: 13px;
+  font-weight: 400;
+  height: 40px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #E0E6ED;
+  border-right: 1px solid #E0E6ED;
+  vertical-align: middle;
+}
+
+#main-content .accounting-report-grid table tbody td:last-child {
+  border-right: none;
+}
+
+#main-content .accounting-report-grid table tbody tr:hover td {
+  background-color: #F6F8FB !important;
+}
+
+#main-content .accounting-report-grid table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+#main-content .accounting-report-grid table tfoot td {
+  background-color: #FAFBFD;
+  color: #243247;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 10px 12px;
+  border-top: 1px solid #DCE3EC;
+  border-right: 1px solid #E0E6ED;
+  vertical-align: middle;
+}
+
+#main-content .accounting-report-grid table tfoot td:last-child {
+  border-right: none;
+}
+
 
 
 /* Prevent marketing landing page flash on refresh for authenticated users */

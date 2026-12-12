@@ -135,6 +135,7 @@ const navigationSections: NavSection[] = [
         action: "adjust_stock",
       },
       */
+      /* Hidden from sidebar — Categories & Units (UOM) are now added directly via shortcuts on the Items page
       {
         name: "Categories",
         nameGujarati: "કેટેગરીઝ",
@@ -151,6 +152,7 @@ const navigationSections: NavSection[] = [
         action: "view",
         planKey: "categoriesUnits",
       },
+      */
       {
         name: "HSN / SAC Codes",
         nameGujarati: "HSN કોડ્સ",
@@ -178,6 +180,7 @@ const navigationSections: NavSection[] = [
         action: "view",
         planKey: "quotations",
       },
+      /* Hidden from Sales sidebar menu
       {
         name: "Sales Orders",
         nameGujarati: "સેલ્સ ઓર્ડર",
@@ -194,6 +197,7 @@ const navigationSections: NavSection[] = [
         action: "view",
         planKey: "proformaInvoice",
       },
+      */
       {
         name: "Delivery Challan",
         nameGujarati: "ડિલિવરી ચલણ",
@@ -210,6 +214,7 @@ const navigationSections: NavSection[] = [
         action: "view",
         planKey: "salesInvoices",
       },
+      /* Hidden from Sales sidebar menu
       {
         name: "E-Invoices",
         nameGujarati: "ઈ-ઇનવોઇસ (E-Invoices)",
@@ -218,6 +223,7 @@ const navigationSections: NavSection[] = [
         action: "view",
         planKey: "eInvoiceEwaybill",
       },
+      */
       {
         name: "Payment In",
         nameGujarati: "આવક ચૂકવણી (Payment In)",
@@ -238,14 +244,6 @@ const navigationSections: NavSection[] = [
         name: "Credit Note",
         nameGujarati: "ક્રેડિટ નોટ",
         href: "/sales/credit-note",
-        module: "sales_returns",
-        action: "view",
-        planKey: "creditDebitNotes",
-      },
-      {
-        name: "Debit Note",
-        nameGujarati: "ડેબિટ નોટ",
-        href: "/sales/debit-note",
         module: "sales_returns",
         action: "view",
         planKey: "creditDebitNotes",
@@ -294,6 +292,15 @@ const navigationSections: NavSection[] = [
         planKey: "purchaseReturns",
       },
       {
+        name: "Debit Note",
+        nameGujarati: "ડેબિટ નોટ",
+        href: "/purchases/debit-note",
+        module: "purchases",
+        action: "view",
+        planKey: "creditDebitNotes",
+      },
+      /* Hidden from Purchases sidebar menu
+      {
         name: "Debit Memo",
         nameGujarati: "ડેબિટ મેમો",
         href: "/purchases/debit-memo",
@@ -301,6 +308,7 @@ const navigationSections: NavSection[] = [
         action: "view",
         planKey: "creditDebitNotes",
       },
+      */
     ],
   },
   {
@@ -707,31 +715,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const [expandedSections, setExpandedSections] = useState<
     Record<string, boolean>
-  >({
-    sales: false,
-    purchases: false,
-    items: false,
-    parties: false,
-    vouchers: false,
-    cash_bank: false,
-    reports: false,
-    advanced: false,
-    settings: false,
-  });
+  >(() =>
+    activeNav.activeSectionId ? { [activeNav.activeSectionId]: true } : {}
+  );
 
-  // Automatically expand the active parent section when page loads or route changes
+  // Automatically expand only the active parent section and collapse old menus when route changes
   useEffect(() => {
-    if (activeNav.activeSectionId) {
-      setExpandedSections((prev) => {
-        if (prev[activeNav.activeSectionId!]) return prev;
-        const next = { ...prev, [activeNav.activeSectionId!]: true };
-        try {
-          localStorage.setItem("sidebar_expanded_sections", JSON.stringify(next));
-        } catch { }
-        return next;
-      });
-    }
-  }, [activeNav.activeSectionId]);
+    const next: Record<string, boolean> = activeNav.activeSectionId
+      ? { [activeNav.activeSectionId]: true }
+      : {};
+    setExpandedSections(next);
+    try {
+      localStorage.setItem("sidebar_expanded_sections", JSON.stringify(next));
+    } catch { }
+  }, [pathname, activeNav.activeSectionId]);
 
   const [supportSession, setSupportSession] = useState<{
     isSupportSession: boolean;
@@ -785,13 +782,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           const savedCollapsed = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
           setIsSidebarCollapsed(savedCollapsed === "true");
         }
-        const savedSections = localStorage.getItem("sidebar_expanded_sections");
-        if (savedSections) {
-          setExpandedSections((prev) => ({
-            ...prev,
-            ...JSON.parse(savedSections),
-          }));
-        }
       } catch {
         // ignore storage access error
       }
@@ -804,10 +794,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     };
   }, [pathname]);
 
-  // Save expanded states
+  // Accordion toggle: opening one menu automatically collapses previously open menus
   const toggleSection = (sectionId: string) => {
     setExpandedSections((prev) => {
-      const next = { ...prev, [sectionId]: !prev[sectionId] };
+      const willOpen = !prev[sectionId];
+      const next: Record<string, boolean> = willOpen ? { [sectionId]: true } : {};
       try {
         localStorage.setItem("sidebar_expanded_sections", JSON.stringify(next));
       } catch { }
@@ -1051,6 +1042,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         planKey: "purchaseOrders",
         title: "Purchase Orders",
         titleGujarati: "ખરીદી ઓર્ડર",
+        minTier: "Wholesale Pro",
+      },
+      {
+        prefix: "/purchases/debit-note",
+        planKey: "creditDebitNotes",
+        title: "Debit Notes",
+        titleGujarati: "ડેબિટ નોટ",
         minTier: "Wholesale Pro",
       },
       {
@@ -1381,7 +1379,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
                 // Accordion Section with Submenu (Sales, Purchases, Items, Parties, Vouchers)
                 const hasActiveChild = activeNav.activeSectionId === section.id;
-                const isExpanded = expandedSections[section.id] || hasActiveChild;
+                const isExpanded = Boolean(expandedSections[section.id]);
 
                 if (isSidebarCollapsed) {
                   // Collapsed mode: Icon button with floating flyout menu rendered outside overflow-y-auto nav

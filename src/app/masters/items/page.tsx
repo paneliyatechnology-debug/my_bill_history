@@ -25,6 +25,7 @@ import {
   Layers,
   ChevronDown,
   ShieldAlert,
+  Plus,
 } from "lucide-react";
 import Link from "next/link";
 import { CustomCombobox } from "@/components/ui/dropdown-system";
@@ -93,6 +94,19 @@ interface Warehouse {
   name: string;
   isDefault?: boolean;
 }
+
+const QUICK_UNIT_PRESETS = [
+  { name: "Pieces", code: "PCS", decimalPlaces: 0 },
+  { name: "Numbers", code: "NOS", decimalPlaces: 0 },
+  { name: "Boxes", code: "BOX", decimalPlaces: 0 },
+  { name: "Kilograms", code: "KGS", decimalPlaces: 2 },
+  { name: "Grams", code: "GMS", decimalPlaces: 2 },
+  { name: "Meters", code: "MTR", decimalPlaces: 2 },
+  { name: "Litres", code: "LTR", decimalPlaces: 2 },
+  { name: "Bags", code: "BAG", decimalPlaces: 0 },
+  { name: "Packs", code: "PAC", decimalPlaces: 0 },
+  { name: "Dozens", code: "DOZ", decimalPlaces: 0 },
+];
 
 type DateRangePreset =
   | "ALL"
@@ -450,6 +464,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
   const [statusFilter, setStatusFilter] = useState<string>("ACTIVE");
   const [showPromoBanner, setShowPromoBanner] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
+  const [uomFilter, setUomFilter] = useState<string>("ALL");
   const [lowStockOnly, setLowStockOnly] = useState(false);
   const [isBulkMenuOpen, setIsBulkMenuOpen] = useState(false);
   const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset>("ALL");
@@ -472,6 +487,18 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
   const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [adjustStockItem, setAdjustStockItem] = useState<Item | null>(null);
   const [barcodeModalItem, setBarcodeModalItem] = useState<Item | null>(null);
+
+  // Quick Add Category & Unit (UOM) Shortcut Modals
+  const [isAddCategoryModalOpen, setIsAddCategoryModalOpen] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryNameGu, setNewCategoryNameGu] = useState("");
+  const [isCreatingCategory, setIsCreatingCategory] = useState(false);
+  const [categoryModalError, setCategoryModalError] = useState<string | null>(null);
+
+  const [isAddUnitModalOpen, setIsAddUnitModalOpen] = useState(false);
+  const [newUnitForm, setNewUnitForm] = useState({ name: "", code: "", decimalPlaces: 0 });
+  const [isCreatingUnit, setIsCreatingUnit] = useState(false);
+  const [unitModalError, setUnitModalError] = useState<string | null>(null);
   const [activeActionMenu, setActiveActionMenu] = useState<{
     id: string;
     openUp: boolean;
@@ -845,17 +872,96 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
     await fetchData();
   };
 
-  const handleAddNewCategory = async (catName: string) => {
+  const handleAddNewCategory = async (catName: string, catNameGu?: string) => {
     const res: any = await apiClient.post("/masters/categories", {
-      name: catName,
+      name: catName.trim(),
+      nameGujarati: catNameGu?.trim() || undefined,
     });
     const newCat = res?.data || res;
     const catItem: Category = {
       id: newCat.id,
       name: newCat.name,
     };
-    setCategories((prev) => [...prev, catItem]);
+    setCategories((prev) =>
+      prev.some((c) => c.id === catItem.id) ? prev : [...prev, catItem]
+    );
     return catItem;
+  };
+
+  const handleAddNewUnit = async (unitData: {
+    name: string;
+    code: string;
+    decimalPlaces?: number;
+  }) => {
+    const normalizedCode = unitData.code.trim().toUpperCase();
+    const res: any = await apiClient.post("/masters/units", {
+      name: unitData.name.trim(),
+      code: normalizedCode,
+      symbol: normalizedCode,
+      uqcCode: normalizedCode,
+      decimalPlaces: Number(unitData.decimalPlaces) || 0,
+    });
+    const newUom = res?.data || res;
+    const unitItem: Unit = {
+      id: newUom.id,
+      name: newUom.name,
+      code: newUom.symbol || newUom.code || newUom.uqcCode || normalizedCode,
+    };
+    setUnits((prev) =>
+      prev.some((u) => u.id === unitItem.id) ? prev : [...prev, unitItem]
+    );
+    return unitItem;
+  };
+
+  const handleCreateCategoryShortcut = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCategoryName.trim()) return;
+    setCategoryModalError(null);
+    setIsCreatingCategory(true);
+    try {
+      const created = await handleAddNewCategory(newCategoryName, newCategoryNameGu);
+      setIsAddCategoryModalOpen(false);
+      setNewCategoryName("");
+      setNewCategoryNameGu("");
+      setSuccessMessage(
+        lang === "gu"
+          ? `શ્રેણી "${created.name}" સફળતાપૂર્વક ઉમેરાઈ!`
+          : `Category "${created.name}" added successfully!`
+      );
+    } catch (err: any) {
+      setCategoryModalError(
+        lang === "gu" && err.messageGujarati
+          ? err.messageGujarati
+          : err.message || "Failed to create category."
+      );
+    } finally {
+      setIsCreatingCategory(false);
+    }
+  };
+
+  const handleCreateUnitShortcut = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newUnitForm.name.trim() || !newUnitForm.code.trim()) return;
+    setUnitModalError(null);
+    setIsCreatingUnit(true);
+    try {
+      const created = await handleAddNewUnit(newUnitForm);
+      setIsAddUnitModalOpen(false);
+      setNewUnitForm({ name: "", code: "", decimalPlaces: 0 });
+      setSuccessMessage(
+        lang === "gu"
+          ? `એકમ "${created.name} (${created.code})" સફળતાપૂર્વક ઉમેરાયો!`
+          : `Unit "${created.name} (${created.code})" added successfully!`
+      );
+    } catch (err: any) {
+      setUnitModalError(
+        lang === "gu" && err.messageGujarati
+          ? err.messageGujarati
+          : err.message || "Failed to create unit."
+      );
+    } finally {
+      setIsCreatingUnit(false);
+    }
   };
 
   const handleDeleteItem = async () => {
@@ -1008,6 +1114,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       if (statusFilter === "ACTIVE" && !it.isActive) return false;
       if (statusFilter === "INACTIVE" && it.isActive) return false;
       if (categoryFilter !== "ALL" && it.categoryId !== categoryFilter) return false;
+      if (uomFilter !== "ALL" && it.primaryUomId !== uomFilter && it.primaryUom?.id !== uomFilter) return false;
       if (
         lowStockOnly &&
         (it.type !== "PRODUCT" ||
@@ -1032,7 +1139,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       }
       return true;
     });
-  }, [items, typeFilter, statusFilter, categoryFilter, lowStockOnly, dateRangePreset, dateFilteredItemIds, dateRange.startDate, dateRange.endDate]);
+  }, [items, typeFilter, statusFilter, categoryFilter, uomFilter, lowStockOnly, dateRangePreset, dateFilteredItemIds, dateRange.startDate, dateRange.endDate]);
 
   const handleToggleSelect = (id: string) => {
     setSelectedIds((prev) => {
@@ -1634,21 +1741,82 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         exportFileName="items_catalog"
         filtersSlot={
           <div className="flex items-center gap-2 flex-wrap">
-            {/* Category Dropdown */}
+            {/* Category Dropdown with Direct + Add Category Shortcut */}
             <div className="w-44 sm:w-48">
               <CustomCombobox
                 size="sm"
                 value={categoryFilter}
-                onChange={(val: any) => setCategoryFilter(val)}
+                clearable={categoryFilter !== "ALL"}
+                onChange={(val: any) => setCategoryFilter(val || "ALL")}
                 options={[
-                  { value: "ALL", label: "Search Categories" },
+                  { value: "ALL", label: lang === "gu" ? "બધી કેટેગરી" : "Search Categories" },
                   ...categories.map((c) => ({
                     value: c.id,
                     label: c.name,
                   })),
                 ]}
-                placeholder="Search Categories"
+                placeholder={lang === "gu" ? "કેટેગરી શોધો" : "Search Categories"}
+                searchPlaceholder={lang === "gu" ? "કેટેગરી શોધો..." : "Search categories..."}
                 triggerClassName="rounded-lg border-slate-300 bg-white text-slate-700 font-medium h-9"
+                panelFooter={
+                  hasPermission("items", "create")
+                    ? (close) => (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            close();
+                            setNewCategoryName("");
+                            setNewCategoryNameGu("");
+                            setCategoryModalError(null);
+                            setIsAddCategoryModalOpen(true);
+                          }}
+                          className="w-full h-9 rounded-lg border border-dashed border-[#5c56df]/60 bg-indigo-50/40 hover:bg-indigo-50 text-[#5c56df] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
+                          <span>{lang === "gu" ? "નવી કેટેગરી ઉમેરો" : "Add Category"}</span>
+                        </button>
+                      )
+                    : undefined
+                }
+              />
+            </div>
+
+            {/* Unit (UOM) Dropdown with Direct + Add Unit Shortcut */}
+            <div className="w-40 sm:w-44">
+              <CustomCombobox
+                size="sm"
+                value={uomFilter}
+                clearable={uomFilter !== "ALL"}
+                onChange={(val: any) => setUomFilter(val || "ALL")}
+                options={[
+                  { value: "ALL", label: lang === "gu" ? "બધા એકમો (UOM)" : "Search Units (UOM)" },
+                  ...units.map((u) => ({
+                    value: u.id,
+                    label: u.code ? `${u.name} (${u.code})` : u.name,
+                  })),
+                ]}
+                placeholder={lang === "gu" ? "એકમ શોધો (UOM)" : "Search Units (UOM)"}
+                searchPlaceholder={lang === "gu" ? "એકમ શોધો..." : "Search units..."}
+                triggerClassName="rounded-lg border-slate-300 bg-white text-slate-700 font-medium h-9"
+                panelFooter={
+                  hasPermission("items", "create")
+                    ? (close) => (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            close();
+                            setNewUnitForm({ name: "", code: "", decimalPlaces: 0 });
+                            setUnitModalError(null);
+                            setIsAddUnitModalOpen(true);
+                          }}
+                          className="w-full h-9 rounded-lg border border-dashed border-[#5c56df]/60 bg-indigo-50/40 hover:bg-indigo-50 text-[#5c56df] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
+                          <span>{lang === "gu" ? "નવો એકમ (UOM) ઉમેરો" : "Add Unit (UOM)"}</span>
+                        </button>
+                      )
+                    : undefined
+                }
               />
             </div>
 
@@ -1905,6 +2073,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         companyName={currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook"}
         lang={lang}
         onAddCategory={handleAddNewCategory}
+        onAddUnit={handleAddNewUnit}
       />
 
       {/* ============================================================ */}
@@ -1926,6 +2095,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         companyName={currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook"}
         lang={lang}
         onAddCategory={handleAddNewCategory}
+        onAddUnit={handleAddNewUnit}
       />
 
       {/* ============================================================ */}
@@ -2133,6 +2303,226 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         preselectedModule={ImportModuleType.ITEMS}
         onSuccess={fetchData}
       />
+
+      {/* Quick Create Category Modal (from Search Categories shortcut) */}
+      <Modal
+        isOpen={isAddCategoryModalOpen}
+        onClose={() => {
+          if (!isCreatingCategory) {
+            setIsAddCategoryModalOpen(false);
+            setCategoryModalError(null);
+          }
+        }}
+        title={lang === "gu" ? "નવી શ્રેણી બનાવો" : "Create New Category"}
+        maxWidth="sm"
+      >
+        <form onSubmit={handleCreateCategoryShortcut} className="space-y-4">
+          {categoryModalError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium">
+              {categoryModalError}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-[12px] font-medium text-slate-600 mb-1.5">
+              {lang === "gu" ? "શ્રેણીનું નામ *" : "Category Name"}
+            </label>
+            <input
+              type="text"
+              required
+              autoFocus
+              value={newCategoryName}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+              placeholder={lang === "gu" ? "દા.ત. કરિયાણું, ઈલેક્ટ્રોનિક્સ" : "Ex: Electronics, Groceries"}
+              className="w-full h-10 px-3 text-[13px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#5c56df]/25 focus:border-[#5c56df] text-slate-900"
+            />
+          </div>
+
+          {lang === "gu" && (
+            <div>
+              <label className="block text-[12px] font-medium text-slate-600 mb-1.5">
+                નામ ગુજરાતીમાં (વૈકલ્પિક)
+              </label>
+              <input
+                type="text"
+                value={newCategoryNameGu}
+                onChange={(e) => setNewCategoryNameGu(e.target.value)}
+                placeholder="દા.ત. ઈલેક્ટ્રોનિક્સ"
+                className="w-full h-10 px-3 text-[13px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#5c56df]/25 focus:border-[#5c56df] text-slate-900"
+              />
+            </div>
+          )}
+
+          <div className="flex justify-end gap-2.5 pt-2">
+            <button
+              type="button"
+              disabled={isCreatingCategory}
+              onClick={() => {
+                setIsAddCategoryModalOpen(false);
+                setCategoryModalError(null);
+              }}
+              className="h-9 px-4 text-[13px] font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer disabled:opacity-50"
+            >
+              {lang === "gu" ? "રદ કરો" : "Cancel"}
+            </button>
+            <button
+              type="submit"
+              disabled={isCreatingCategory || !newCategoryName.trim()}
+              className="h-9 px-5 text-[13px] font-semibold text-white bg-[#5c56df] hover:bg-[#4d47d4] disabled:opacity-50 rounded-lg shadow-xs transition-colors cursor-pointer"
+            >
+              {isCreatingCategory
+                ? lang === "gu"
+                  ? "ઉમેરાય છે..."
+                  : "Adding..."
+                : lang === "gu"
+                  ? "ઉમેરો (Add)"
+                  : "Add"}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Quick Create Unit (UOM) Modal (from Search Units shortcut) */}
+      <Modal
+        isOpen={isAddUnitModalOpen}
+        onClose={() => {
+          if (!isCreatingUnit) {
+            setIsAddUnitModalOpen(false);
+            setUnitModalError(null);
+          }
+        }}
+        title={lang === "gu" ? "નવો એકમ (UOM) બનાવો" : "Create New Unit (UOM)"}
+        maxWidth="md"
+      >
+        <form onSubmit={handleCreateUnitShortcut} className="space-y-4">
+          {unitModalError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-700 font-medium">
+              {unitModalError}
+            </div>
+          )}
+
+          {/* Quick 1-Click GST Presets */}
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-1.5">
+              {lang === "gu" ? "ઝડપી GST પ્રીસેટ્સ" : "Quick GST Presets"}
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {QUICK_UNIT_PRESETS.map((preset) => {
+                const alreadyAdded = units.some(
+                  (u) => (u.code || "").toUpperCase() === preset.code
+                );
+                const isSelected = newUnitForm.code.toUpperCase() === preset.code;
+                return (
+                  <button
+                    key={preset.code}
+                    type="button"
+                    disabled={alreadyAdded}
+                    onClick={() =>
+                      setNewUnitForm({
+                        name: preset.name,
+                        code: preset.code,
+                        decimalPlaces: preset.decimalPlaces,
+                      })
+                    }
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
+                      alreadyAdded
+                        ? "bg-emerald-50/70 text-emerald-700 border-emerald-200 cursor-default opacity-75"
+                        : isSelected
+                          ? "bg-[#5c56df] text-white border-[#5c56df] shadow-2xs cursor-pointer"
+                          : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700 cursor-pointer"
+                    }`}
+                  >
+                    {preset.name} ({preset.code}){alreadyAdded ? " ✓" : ""}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[12px] font-medium text-slate-600 mb-1.5">
+                {lang === "gu" ? "એકમનું નામ *" : "Unit Name *"}
+              </label>
+              <input
+                type="text"
+                required
+                autoFocus
+                value={newUnitForm.name}
+                onChange={(e) => setNewUnitForm({ ...newUnitForm, name: e.target.value })}
+                placeholder="Ex: Kilograms, Boxes, Pieces"
+                className="w-full h-10 px-3 text-[13px] bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#5c56df]/25 focus:border-[#5c56df] text-slate-900"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[12px] font-medium text-slate-600 mb-1.5">
+                {lang === "gu" ? "કોડ / સિમ્બોલ *" : "UQC / Symbol Code *"}
+              </label>
+              <input
+                type="text"
+                required
+                maxLength={10}
+                value={newUnitForm.code}
+                onChange={(e) =>
+                  setNewUnitForm({ ...newUnitForm, code: e.target.value.toUpperCase() })
+                }
+                placeholder="Ex: KGS, BOX, PCS"
+                className="w-full h-10 px-3 text-[13px] font-mono uppercase bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#5c56df]/25 focus:border-[#5c56df] text-slate-900"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[12px] font-medium text-slate-600 mb-1.5">
+              {lang === "gu" ? "દશાંશ અંકો (Decimal Places)" : "Decimal Places"}
+            </label>
+            <div className="grid grid-cols-4 gap-2">
+              {[0, 1, 2, 3].map((dp) => (
+                <button
+                  key={dp}
+                  type="button"
+                  onClick={() => setNewUnitForm({ ...newUnitForm, decimalPlaces: dp })}
+                  className={`py-2 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
+                    newUnitForm.decimalPlaces === dp
+                      ? "border-[#5c56df] bg-indigo-50 text-[#5c56df]"
+                      : "border-slate-200 hover:bg-slate-50 text-slate-700"
+                  }`}
+                >
+                  {dp} {dp === 1 ? "Decimal" : "Decimals"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
+            <button
+              type="button"
+              disabled={isCreatingUnit}
+              onClick={() => {
+                setIsAddUnitModalOpen(false);
+                setUnitModalError(null);
+              }}
+              className="h-9 px-4 text-[13px] font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg cursor-pointer disabled:opacity-50"
+            >
+              {lang === "gu" ? "રદ કરો" : "Cancel"}
+            </button>
+            <button
+              type="submit"
+              disabled={isCreatingUnit || !newUnitForm.name.trim() || !newUnitForm.code.trim()}
+              className="h-9 px-5 text-[13px] font-semibold text-white bg-[#5c56df] hover:bg-[#4d47d4] disabled:opacity-50 rounded-lg shadow-xs transition-colors cursor-pointer"
+            >
+              {isCreatingUnit
+                ? lang === "gu"
+                  ? "ઉમેરાય છે..."
+                  : "Adding..."
+                : lang === "gu"
+                  ? "ઉમેરો (Add)"
+                  : "Add"}
+            </button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

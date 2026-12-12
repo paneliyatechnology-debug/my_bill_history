@@ -6,7 +6,7 @@ import { HsnSelector } from "../../../../components/ui/hsn-selector";
 import { ItemBarcodeModal } from "./item-barcode-modal";
 import { apiClient, extractList } from "../../../../lib/api-client";
 import { PartyWisePriceRule, setItemPartyPrices } from "../../../../lib/party-item-pricing";
-import { AlertTriangle, X, Check, Info, RefreshCw, Globe, User, ChevronDown } from "lucide-react";
+import { AlertTriangle, X, Check, Info, RefreshCw, Globe, User, ChevronDown, Plus } from "lucide-react";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 
 export type ItemTab = "basic" | "stock" | "pricing" | "party_pricing" | "custom";
@@ -94,6 +94,11 @@ interface ItemStepModalProps {
   companyName?: string;
   lang?: "en" | "gu";
   onAddCategory?: (name: string) => Promise<CategoryOption | null>;
+  onAddUnit?: (data: {
+    name: string;
+    code: string;
+    decimalPlaces?: number;
+  }) => Promise<UnitOption | null>;
   parties?: PartyOption[];
 }
 
@@ -202,6 +207,7 @@ export function ItemStepModal({
   companyName = "myownbillbook",
   lang = "en",
   onAddCategory,
+  onAddUnit,
   parties,
 }: ItemStepModalProps) {
   const [activeTab, setActiveTab] = useState<ItemTab>("basic");
@@ -212,9 +218,12 @@ export function ItemStepModal({
   const [showWholesaleRate, setShowWholesaleRate] = useState(false);
   const [showHsnFinder, setShowHsnFinder] = useState(false);
 
-  // New Category inline creation state
+  // New Category & Unit inline creation state
   const [isCreatingCategory, setIsCreatingCategory] = useState(false);
   const [newCatName, setNewCatName] = useState("");
+  const [isCreatingUnit, setIsCreatingUnit] = useState(false);
+  const [newUnitName, setNewUnitName] = useState("");
+  const [newUnitCode, setNewUnitCode] = useState("");
 
   // Party Wise Pricing state
   const [partiesList, setPartiesList] = useState<PartyOption[]>(parties || []);
@@ -422,6 +431,25 @@ export function ItemStepModal({
       }
     } catch (err: any) {
       setErrorMsg(err.message || "Failed to create category");
+    }
+  };
+
+  const handleCreateNewUnit = async () => {
+    if (!newUnitName.trim() || !newUnitCode.trim() || !onAddUnit) return;
+    try {
+      const created = await onAddUnit({
+        name: newUnitName.trim(),
+        code: newUnitCode.trim().toUpperCase(),
+        decimalPlaces: 0,
+      });
+      if (created) {
+        setForm((prev) => ({ ...prev, primaryUomId: created.id }));
+        setNewUnitName("");
+        setNewUnitCode("");
+        setIsCreatingUnit(false);
+      }
+    } catch (err: any) {
+      setErrorMsg(err.message || "Failed to create unit");
     }
   };
 
@@ -872,6 +900,23 @@ export function ItemStepModal({
                             ]}
                             placeholder={lang === "gu" ? "-- કેટેગરી પસંદ કરો --" : "Search Categories..."}
                             triggerClassName="rounded-xl border-slate-300 bg-slate-50 font-medium text-slate-800"
+                            panelFooter={
+                              onAddCategory
+                                ? (close) => (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        close();
+                                        setIsCreatingCategory(true);
+                                      }}
+                                      className="w-full h-9 rounded-lg border border-dashed border-[#5c56df]/60 bg-indigo-50/40 hover:bg-indigo-50 text-[#5c56df] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                                    >
+                                      <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
+                                      <span>{lang === "gu" ? "નવી કેટેગરી ઉમેરો" : "Add Category"}</span>
+                                    </button>
+                                  )
+                                : undefined
+                            }
                           />
                         )}
                       </div>
@@ -1213,19 +1258,89 @@ export function ItemStepModal({
                     {/* Measuring Unit & Alternative Unit Row */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-[12px] font-medium text-slate-700 mb-1.5 uppercase tracking-wide">
-                          {lang === "gu" ? "પ્રાથમિક માપન એકમ *" : "Measuring Unit *"}
-                        </label>
-                        <CustomCombobox
-                          value={form.primaryUomId}
-                          onChange={(val: any) => setForm({ ...form, primaryUomId: val })}
-                          options={units.map((u) => ({
-                            value: u.id,
-                            label: getUnitOptionLabel(u),
-                          }))}
-                          placeholder="Select Unit..."
-                          triggerClassName="rounded-xl border-slate-300 bg-slate-50 font-normal text-slate-800"
-                        />
+                        <div className="flex items-center justify-between mb-1.5">
+                          <label className="block text-[12px] font-medium text-slate-700 uppercase tracking-wide">
+                            {lang === "gu" ? "પ્રાથમિક માપન એકમ *" : "Measuring Unit *"}
+                          </label>
+                          {onAddUnit && !isCreatingUnit && (
+                            <button
+                              type="button"
+                              onClick={() => setIsCreatingUnit(true)}
+                              className="text-[11px] font-semibold text-purple-600 hover:text-purple-800 cursor-pointer"
+                            >
+                              + {lang === "gu" ? "નવો એકમ" : "New Unit"}
+                            </button>
+                          )}
+                        </div>
+
+                        {isCreatingUnit ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={newUnitName}
+                              onChange={(e) => setNewUnitName(e.target.value)}
+                              placeholder="Name (e.g. Pieces)"
+                              className="flex-1 min-w-0 text-[13px] p-2 bg-white border border-purple-300 rounded-lg focus:ring-1 focus:ring-purple-500 h-10"
+                              autoFocus
+                            />
+                            <input
+                              type="text"
+                              maxLength={10}
+                              value={newUnitCode}
+                              onChange={(e) => setNewUnitCode(e.target.value.toUpperCase())}
+                              placeholder="Code (PCS)"
+                              className="w-24 text-[13px] p-2 bg-white border border-purple-300 rounded-lg font-mono uppercase focus:ring-1 focus:ring-purple-500 h-10"
+                            />
+                            <button
+                              type="button"
+                              onClick={handleCreateNewUnit}
+                              className="px-2.5 py-2 bg-purple-600 text-white rounded-lg text-[13px] font-medium hover:bg-purple-700 cursor-pointer flex items-center justify-center h-10"
+                              title="Save unit"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsCreatingUnit(false);
+                                setNewUnitName("");
+                                setNewUnitCode("");
+                              }}
+                              className="px-2 py-2 bg-slate-200 text-slate-600 rounded-lg text-[13px] hover:bg-slate-300 cursor-pointer flex items-center justify-center h-10"
+                              title="Cancel"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ) : (
+                          <CustomCombobox
+                            value={form.primaryUomId}
+                            onChange={(val: any) => setForm({ ...form, primaryUomId: val })}
+                            options={units.map((u) => ({
+                              value: u.id,
+                              label: getUnitOptionLabel(u),
+                            }))}
+                            placeholder="Select Unit..."
+                            triggerClassName="rounded-xl border-slate-300 bg-slate-50 font-normal text-slate-800"
+                            panelFooter={
+                              onAddUnit
+                                ? (close) => (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        close();
+                                        setIsCreatingUnit(true);
+                                      }}
+                                      className="w-full h-9 rounded-lg border border-dashed border-[#5c56df]/60 bg-indigo-50/40 hover:bg-indigo-50 text-[#5c56df] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                                    >
+                                      <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
+                                      <span>{lang === "gu" ? "નવો એકમ (UOM) ઉમેરો" : "Add Unit (UOM)"}</span>
+                                    </button>
+                                  )
+                                : undefined
+                            }
+                          />
+                        )}
                       </div>
 
                       <div className="flex flex-col justify-end">
