@@ -1326,16 +1326,18 @@ export function FestiveBackgroundSvg({
   customImageUrl,
   companyLogoUrl,
   companyName,
+  isPrebakedPdfBg = false,
 }: {
   skinId: string;
   variant?: number;
   customImageUrl?: string;
   companyLogoUrl?: string | null;
   companyName?: string;
+  isPrebakedPdfBg?: boolean;
 }) {
   const resolved = resolveThemeDefinition(skinId, variant);
   const rawSrc = customImageUrl || resolved.bgImageSrc;
-  const src = resolveThemeAssetUrl(rawSrc);
+  const src = isPrebakedPdfBg && customImageUrl ? customImageUrl : resolveThemeAssetUrl(rawSrc);
 
   if (skinId === "logo" || skinId === "your_logo" || resolved.baseTheme === "your_logo") {
     return (
@@ -1344,7 +1346,11 @@ export function FestiveBackgroundSvg({
           <img
             src={companyLogoUrl}
             alt={companyName ? `${companyName} Watermark` : "Watermark"}
-            className="max-w-[340px] max-h-[340px] w-auto h-auto object-contain opacity-[0.14] -rotate-12 select-none pointer-events-none filter grayscale contrast-125 transition-opacity"
+            className={
+              isPrebakedPdfBg
+                ? "max-w-[340px] max-h-[340px] w-auto h-auto select-none pointer-events-none"
+                : "max-w-[340px] max-h-[340px] w-auto h-auto object-contain opacity-[0.14] -rotate-12 select-none pointer-events-none filter grayscale contrast-125 transition-opacity"
+            }
             onError={(e) => {
               const target = e.currentTarget;
               target.style.display = "none";
@@ -1369,7 +1375,11 @@ export function FestiveBackgroundSvg({
         <img
           src={src}
           alt={resolved.displayName}
-          className="w-full h-full object-cover object-top pointer-events-none select-none opacity-[0.18]"
+          className={
+            isPrebakedPdfBg
+              ? "w-full h-full pointer-events-none select-none"
+              : "w-full h-full object-cover object-top pointer-events-none select-none opacity-[0.18]"
+          }
           onError={(e) => {
             const target = e.currentTarget;
             const currentSrc = target.getAttribute("src") || "";

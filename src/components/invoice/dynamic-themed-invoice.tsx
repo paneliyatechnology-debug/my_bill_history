@@ -203,17 +203,57 @@ export function getPaperSizeDimensions(size: string = "A4") {
   }
 }
 
+export interface DynamicInvoicePdfPageConfig {
+  enabled: boolean;
+  autoHeight?: boolean;
+  items?: DynamicInvoiceItem[];
+  itemStartIndex?: number;
+  showItemsTable?: boolean;
+  showEInvoiceBanner?: boolean;
+  showTaxSummary?: boolean;
+  showTotalsFooter?: boolean;
+  pageInfo?: { current: number; total: number };
+  sheetWidthPx?: number;
+  sheetHeightPx?: number;
+  preloaded?: {
+    signatureUrl?: string;
+    festiveBgUrl?: string;
+    logoUrl?: string;
+    bankLedger?: any;
+  };
+}
+
 export function DynamicThemedInvoice({
   invoice,
   settings,
   company,
   printableId = "printable-invoice",
+  pdfPage,
 }: {
   invoice: DynamicInvoiceData;
   settings: InvoiceStudioState;
   company?: DynamicCompanyData | null;
   printableId?: string;
+  pdfPage?: DynamicInvoicePdfPageConfig;
 }) {
+  const isPdf = Boolean(pdfPage?.enabled);
+  const isPdfAuto = Boolean(isPdf && pdfPage?.autoHeight);
+  const sheetW = pdfPage?.sheetWidthPx || 794;
+  const sheetH = pdfPage?.sheetHeightPx || 1123;
+  const pdfRootStyle: React.CSSProperties = isPdf
+    ? {
+        width: `${sheetW}px`,
+        maxWidth: `${sheetW}px`,
+        ...(isPdfAuto ? { minHeight: "0px" } : { height: `${sheetH}px`, minHeight: `${sheetH}px` }),
+      }
+    : {};
+  const visibleItems = isPdf && pdfPage?.items !== undefined ? pdfPage.items : (invoice.items || []);
+  const itemStartIndex = isPdf ? (pdfPage?.itemStartIndex ?? 0) : 0;
+  const showEInvoice = isPdf ? (pdfPage?.showEInvoiceBanner ?? true) : true;
+  const showItemsTable = isPdf ? (pdfPage?.showItemsTable ?? true) : true;
+  const showTaxSummary = isPdf ? (pdfPage?.showTaxSummary ?? true) : true;
+  const showTotalsFooter = isPdf ? (pdfPage?.showTotalsFooter ?? true) : true;
+  const pageInfo = isPdf ? pdfPage?.pageInfo : undefined;
   const barcodeRef = useRef<SVGSVGElement | null>(null);
   const upiQrRef = useRef<HTMLCanvasElement | null>(null);
   const eInvoiceQrRef = useRef<HTMLCanvasElement | null>(null);
@@ -222,10 +262,17 @@ export function DynamicThemedInvoice({
     company?.tradeName ||
     company?.legalName ||
     "JK Enterprise";
-  const rawSignatureUrl = settings.signatureUrl || company?.signatureUrl || "";
+  const rawSignatureUrl =
+    (isPdf && pdfPage?.preloaded?.signatureUrl !== undefined
+      ? pdfPage.preloaded.signatureUrl
+      : settings.signatureUrl || company?.signatureUrl) || "";
   const [fetchedSignatureUrl, setFetchedSignatureUrl] = useState("");
 
   useEffect(() => {
+    if (isPdf && pdfPage?.preloaded?.signatureUrl !== undefined) {
+      setFetchedSignatureUrl(pdfPage.preloaded.signatureUrl);
+      return;
+    }
     if (
       rawSignatureUrl &&
       (rawSignatureUrl.startsWith("data:") ||
@@ -273,14 +320,16 @@ export function DynamicThemedInvoice({
     return () => {
       cancelled = true;
     };
-  }, [rawSignatureUrl, company?.id]);
+  }, [rawSignatureUrl, company?.id, isPdf, pdfPage?.preloaded?.signatureUrl]);
 
   const resolvedSignatureUrl =
-    rawSignatureUrl.startsWith("data:") ||
-    rawSignatureUrl.startsWith("blob:") ||
-    rawSignatureUrl.startsWith("http")
-      ? rawSignatureUrl
-      : fetchedSignatureUrl;
+    isPdf && pdfPage?.preloaded?.signatureUrl !== undefined
+      ? pdfPage.preloaded.signatureUrl
+      : rawSignatureUrl.startsWith("data:") ||
+          rawSignatureUrl.startsWith("blob:") ||
+          rawSignatureUrl.startsWith("http")
+        ? rawSignatureUrl
+        : fetchedSignatureUrl;
   const companyAddress = [
     company?.addressLine1,
     company?.addressLine2,
@@ -395,7 +444,7 @@ export function DynamicThemedInvoice({
 
   // Ensure browser Print -> Save as PDF uses the document number & party name instead of the static app title
   useEffect(() => {
-    if (typeof document === "undefined") return;
+    if (isPdf || typeof document === "undefined") return;
     const prevTitle = document.title;
     const rawNumber = String(invoice?.invoiceNumber || "").trim();
     const safeNumber = rawNumber.replace(/[\/\\?%*:|"<>]/g, "_");
@@ -425,7 +474,7 @@ export function DynamicThemedInvoice({
       window.removeEventListener("beforeprint", applyTitle);
       document.title = prevTitle;
     };
-  }, [invoice?.invoiceNumber, partyName, docTitle]);
+  }, [invoice?.invoiceNumber, partyName, docTitle, isPdf]);
 
   const resolvedDef = resolveThemeDefinition(
     settings.uniqueThemeKey || settings.festiveTheme || settings.themeId,
@@ -435,7 +484,9 @@ export function DynamicThemedInvoice({
   const activeColor = settings.accentColor || "#111111";
   const skin = resolvedDef.isFestive ? getDynamicFestiveSkin(resolvedDef.baseTheme, resolvedDef) : null;
 
-  const [fallbackBankLedger, setFallbackBankLedger] = useState<any>(null);
+  const [fallbackBankLedger, setFallbackBankLedger] = useState<any>(
+    isPdf && pdfPage?.preloaded?.bankLedger !== undefined ? pdfPage.preloaded.bankLedger : null
+  );
 
   const invBank = (invoice as any)?.bankAccount;
   const compBankName = company?.bankName || "";
@@ -443,6 +494,10 @@ export function DynamicThemedInvoice({
   const compBankIfsc = (company as any)?.bankIfsc || company?.ifscCode || "";
 
   useEffect(() => {
+    if (isPdf && pdfPage?.preloaded?.bankLedger !== undefined) {
+      setFallbackBankLedger(pdfPage.preloaded.bankLedger);
+      return;
+    }
     const hasExplicitBank =
       Boolean(invBank?.bankName || invBank?.name || invBank?.bankAccountNo || invBank?.accountNumber) ||
       Boolean(compBankName && compBankAcc);
@@ -481,6 +536,8 @@ export function DynamicThemedInvoice({
     compBankAcc,
     settings.selectedBankAccount,
     company?.id,
+    isPdf,
+    pdfPage?.preloaded?.bankLedger,
   ]);
 
   const bankAccountVal =
@@ -719,25 +776,28 @@ export function DynamicThemedInvoice({
   // --------------------------------------------------------------------------
   if (layout === "festival" && skin) {
     const dim = getPaperSizeDimensions(settings.paperSize || "A4");
+    const hasTaxSummaryBlock = showTaxSummary && settings.showTax && hsnList.length > 0;
     return (
       <div
         id={printableId}
-        className={`relative w-full ${dim.className} mx-auto p-4 sm:p-6 text-[11px] bg-white rounded-sm shadow-md border border-slate-300 overflow-hidden flex flex-col justify-between transition-all printable-invoice print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:h-auto print:rounded-none`}
-        style={{ fontFamily: settings.fontFamily || "Inter, sans-serif" }}
+        data-pdf-root={isPdf ? "true" : undefined}
+        className={`relative w-full ${isPdf ? "p-6 shadow-none border-none rounded-none" : `${dim.className} mx-auto p-4 sm:p-6 rounded-sm shadow-md border border-slate-300`} text-[11px] bg-white overflow-hidden flex flex-col justify-between transition-all printable-invoice print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:h-auto print:rounded-none`}
+        style={{ fontFamily: settings.fontFamily || "Inter, sans-serif", ...pdfRootStyle }}
       >
         {/* Contained Festive Background Artwork - soft watermark without jarring white boxes */}
         <FestiveBackgroundSvg
           skinId={resolvedDef.uniqueKey}
           variant={resolvedDef.variant}
-          customImageUrl={resolvedDef.bgImageSrc}
-          companyLogoUrl={company?.logoUrl}
+          customImageUrl={isPdf && pdfPage?.preloaded?.festiveBgUrl ? pdfPage.preloaded.festiveBgUrl : resolvedDef.bgImageSrc}
+          companyLogoUrl={isPdf && pdfPage?.preloaded?.logoUrl !== undefined ? pdfPage.preloaded.logoUrl : company?.logoUrl}
           companyName={company?.tradeName || company?.legalName}
+          isPrebakedPdfBg={Boolean(isPdf && (pdfPage?.preloaded?.festiveBgUrl || pdfPage?.preloaded?.logoUrl))}
         />
 
-        <div className="relative z-10 flex flex-col justify-between flex-1 h-full">
-          {renderEInvoiceBanner()}
+        <div className="relative z-10 flex flex-col justify-between flex-1 min-h-0 h-full">
+          {showEInvoice && <div data-pdf-einvoice>{renderEInvoiceBanner()}</div>}
           {/* Top Header Row & Boxed Invoice */}
-          <div className="flex-1 flex flex-col justify-between">
+          <div className="flex-1 min-h-0 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-baseline gap-2">
@@ -751,11 +811,17 @@ export function DynamicThemedInvoice({
                     · {docSubtitle.replace(/[()]/g, "")}
                   </span>
                 </div>
+                {pageInfo && pageInfo.total > 1 && (
+                  <span className="text-[9.5px] font-semibold tracking-wide text-slate-700">
+                    Page {pageInfo.current} of {pageInfo.total}
+                  </span>
+                )}
               </div>
             </div>
 
             {/* Outer Boxed Table Container matching myBillBook - Fully Transparent so artwork flows through seamlessly without any white patch */}
-            <div className="mt-2 border border-black bg-transparent rounded-[1px] overflow-hidden flex flex-col justify-between flex-1">
+            <div className="mt-2 border border-black bg-transparent rounded-[1px] overflow-hidden flex flex-col justify-between flex-1 min-h-0">
+              <div className="shrink-0">
               {/* Company Details & Invoice Metadata Row */}
               <div className="grid grid-cols-12 border-b border-black bg-transparent">
                 <div className="col-span-7 p-3 border-r border-black">
@@ -899,11 +965,13 @@ export function DynamicThemedInvoice({
                   )}
                 </div>
               </div>
+              </div>
 
               {/* ITEMS Table - Vertical Columns extending properly to the bottom, NO horizontal row divider lines */}
-              <div className="w-full overflow-hidden bg-transparent flex-1 flex flex-col">
-                <table className="w-full text-left text-[11px] border-collapse flex-1 h-full min-h-[350px]">
-                  <thead>
+              {showItemsTable && (
+              <div data-pdf-items-wrapper className={`w-full overflow-hidden bg-transparent ${isPdfAuto ? "" : "flex-1 min-h-0 flex flex-col"}`}>
+                <table className={`w-full text-left text-[11px] border-collapse ${isPdf ? (isPdfAuto ? "" : "flex-1 h-full") : "flex-1 h-full min-h-[350px]"}`}>
+                  <thead data-pdf-thead>
                     <tr
                       className="border-b border-black font-semibold text-[10.5px]"
                       style={{
@@ -948,13 +1016,13 @@ export function DynamicThemedInvoice({
                     </tr>
                   </thead>
                   <tbody className="bg-transparent">
-                    {(invoice.items || []).map((item, idx) => {
-                      const itemName = item.item?.name || item.description || `Item #${idx + 1}`;
+                    {visibleItems.map((item, idx) => {
+                      const itemName = item.item?.name || item.description || `Item #${itemStartIndex + idx + 1}`;
                       const itemDesc = item.description && item.description !== itemName ? item.description : "";
                       return (
-                        <tr key={item.id || idx} className="hover:bg-amber-500/10 align-top">
+                        <tr key={item.id || `${itemStartIndex}-${idx}`} data-pdf-item-row className="hover:bg-amber-500/10 align-top">
                           <td className="py-1.5 px-2.5 border-r border-black text-center font-bold text-slate-800 align-top">
-                            {idx + 1}
+                            {itemStartIndex + idx + 1}
                           </td>
                           <td className="py-1.5 px-2.5 border-r border-black align-top">
                             <div className="font-bold text-slate-950">{itemName}</div>
@@ -997,7 +1065,8 @@ export function DynamicThemedInvoice({
                     })}
 
                     {/* Spacer row to stretch vertical column divider lines all the way down to the bottom border with NO horizontal lines */}
-                    <tr className="h-full">
+                    {!isPdfAuto && (
+                    <tr data-pdf-spacer-row className="h-full">
                       <td className="py-1 px-2.5 border-r border-black">&nbsp;</td>
                       <td className="py-1 px-2.5 border-r border-black">&nbsp;</td>
                       {settings.showHsn && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
@@ -1007,12 +1076,14 @@ export function DynamicThemedInvoice({
                       {settings.showTax && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
                       <td className="py-1 px-2.5">&nbsp;</td>
                     </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
+              )}
 
               {/* Statutory GST Tax Summary - Structured Boxed Grid + Totals */}
-              {settings.showTax && hsnList.length > 0 && (() => {
+              {hasTaxSummaryBlock && (() => {
                 const sumTaxable = hsnList.reduce((acc, r) => acc + Number(r.taxable || 0), 0);
                 const sumCgst = hsnList.reduce((acc, r) => acc + Number(r.cgst || 0), 0);
                 const sumSgst = hsnList.reduce((acc, r) => acc + Number(r.sgst || 0), 0);
@@ -1022,7 +1093,7 @@ export function DynamicThemedInvoice({
                   n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
                 return (
-                  <div className="border-t border-black bg-transparent p-2.5 text-[10.5px]">
+                  <div data-pdf-tax-summary className={`${showItemsTable ? "border-t border-black" : "border-b border-black"} bg-transparent p-2.5 text-[10.5px] shrink-0`}>
                     <div className="flex items-center justify-between mb-1.5">
                       <span className="font-bold text-slate-950 uppercase tracking-wider text-[10px]">
                         Statutory GST Tax Summary
@@ -1106,7 +1177,9 @@ export function DynamicThemedInvoice({
               })()}
 
               {/* Totals & Notes Section - 100% Transparent */}
-              <div className="grid grid-cols-12 border-t border-black p-3 text-[11px] bg-transparent">
+              {!showItemsTable && !isPdfAuto && <div className="flex-1" />}
+              {showTotalsFooter && (
+              <div data-pdf-totals-footer className={`grid grid-cols-12 ${showItemsTable || !isPdfAuto || hasTaxSummaryBlock ? "border-t border-black" : ""} p-3 text-[11px] bg-transparent shrink-0`}>
                 <div className="col-span-7 pr-4 flex flex-col justify-between">
                   <div>
                     {invoice.notes && (
@@ -1264,11 +1337,21 @@ export function DynamicThemedInvoice({
                   </div>
                 </div>
               </div>
+              )}
             </div>
 
             {/* Festive Footer Wish */}
-            <div className="mt-3 text-center text-[10.5px] font-bold text-amber-950/90 tracking-wide">
-              {skin.footerWish}
+            <div data-pdf-page-footer className="mt-3 flex items-center justify-between text-[10.5px] font-bold text-amber-950/90 tracking-wide">
+              <span className="flex-1 text-center">
+                {pageInfo && pageInfo.total > 1 && pageInfo.current < pageInfo.total
+                  ? "Continued on next page..."
+                  : skin.footerWish}
+              </span>
+              {pageInfo && pageInfo.total > 1 && (
+                <span className="text-[9.5px] font-semibold text-slate-700 shrink-0 ml-2">
+                  Page {pageInfo.current} of {pageInfo.total}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -1283,11 +1366,13 @@ export function DynamicThemedInvoice({
     return (
       <div
         id={printableId}
-        className="relative w-full max-w-[850px] mx-auto p-6 sm:p-8 text-[11px] bg-white rounded-lg shadow-sm border-2 border-amber-500/80 min-h-[920px] transition-all printable-invoice print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:h-auto print:rounded-none"
-        style={{ fontFamily: settings.fontFamily || "Georgia, serif" }}
+        data-pdf-root={isPdf ? "true" : undefined}
+        className={`relative w-full ${isPdf ? "p-6 shadow-none rounded-none flex flex-col justify-between" : "max-w-[850px] mx-auto p-6 sm:p-8 rounded-lg shadow-sm min-h-[920px]"} text-[11px] bg-white border-2 border-amber-500/80 transition-all printable-invoice print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:h-auto print:rounded-none`}
+        style={{ fontFamily: settings.fontFamily || "Georgia, serif", ...pdfRootStyle }}
       >
-        <div className="border-2 border-amber-600/40 p-4 sm:p-6 rounded-md bg-amber-50/10">
-          {renderEInvoiceBanner()}
+        <div className={`border-2 border-amber-600/40 ${isPdf ? "p-4 flex-1 min-h-0 flex flex-col justify-between" : "p-4 sm:p-6"} rounded-md bg-amber-50/10`}>
+          <div className="shrink-0">
+          {showEInvoice && <div data-pdf-einvoice>{renderEInvoiceBanner()}</div>}
           {/* Header */}
           <div className="flex justify-between items-start border-b-2 border-amber-600/60 pb-4 mb-4">
             <div>
@@ -1314,6 +1399,9 @@ export function DynamicThemedInvoice({
                 <div>Invoice No: <strong className="text-amber-900">#{invoice.invoiceNumber}</strong></div>
                 <div>Date: <strong>{formatDate(invoice.invoiceDate)}</strong></div>
                 {invoice.dueDate && <div>Due Date: <strong>{formatDate(invoice.dueDate)}</strong></div>}
+                {pageInfo && pageInfo.total > 1 && (
+                  <div className="text-[10px] text-amber-700 font-bold">Page {pageInfo.current} of {pageInfo.total}</div>
+                )}
               </div>
             </div>
           </div>
@@ -1337,11 +1425,13 @@ export function DynamicThemedInvoice({
               <p className="text-slate-600 mt-1">Place of Supply: <strong>{displayPlaceOfSupply}</strong></p>
             </div>
           </div>
+          </div>
 
           {/* Table - Only vertical lines extending to bottom */}
-          <div className="w-full overflow-hidden border border-amber-300 rounded-lg mb-4 flex flex-col flex-1">
-            <table className="w-full text-left text-xs border-collapse flex-1 h-full min-h-[300px]">
-              <thead className="bg-amber-600 text-white font-bold border-b border-amber-500">
+          {showItemsTable && (
+          <div data-pdf-items-wrapper className={`w-full overflow-hidden border border-amber-300 rounded-lg mb-4 ${isPdfAuto ? "" : "flex flex-col flex-1 min-h-0"}`}>
+            <table className={`w-full text-left text-xs border-collapse ${isPdf ? (isPdfAuto ? "" : "flex-1 h-full") : "flex-1 h-full min-h-[300px]"}`}>
+              <thead data-pdf-thead className="bg-amber-600 text-white font-bold border-b border-amber-500">
                 <tr>
                   <th className="p-2 text-center w-10 border-r border-amber-500">#</th>
                   <th className="p-2 border-r border-amber-500">DESCRIPTION</th>
@@ -1353,9 +1443,9 @@ export function DynamicThemedInvoice({
                 </tr>
               </thead>
               <tbody className="bg-white">
-                {(invoice.items || []).map((it, i) => (
-                  <tr key={it.id || i} className="hover:bg-amber-50/40 align-top">
-                    <td className="p-2 text-center font-mono border-r border-amber-200">{i + 1}</td>
+                {visibleItems.map((it, i) => (
+                  <tr key={it.id || `${itemStartIndex}-${i}`} data-pdf-item-row className="hover:bg-amber-50/40 align-top">
+                    <td className="p-2 text-center font-mono border-r border-amber-200">{itemStartIndex + i + 1}</td>
                     <td className="p-2 border-r border-amber-200">
                       <strong className="text-slate-900">{it.item?.name || it.description}</strong>
                       {settings.showItemDescription && it.description && it.description !== it.item?.name && (
@@ -1370,7 +1460,8 @@ export function DynamicThemedInvoice({
                   </tr>
                 ))}
                 {/* Spacer row to stretch vertical lines down to the bottom with NO horizontal lines */}
-                <tr className="h-full">
+                {!isPdfAuto && (
+                <tr data-pdf-spacer-row className="h-full">
                   <td className="p-1 border-r border-amber-200">&nbsp;</td>
                   <td className="p-1 border-r border-amber-200">&nbsp;</td>
                   {settings.showHsn && <td className="p-1 border-r border-amber-200">&nbsp;</td>}
@@ -1379,12 +1470,15 @@ export function DynamicThemedInvoice({
                   {settings.showTax && <td className="p-1 border-r border-amber-200">&nbsp;</td>}
                   <td className="p-1">&nbsp;</td>
                 </tr>
+                )}
               </tbody>
             </table>
           </div>
+          )}
 
           {/* Totals */}
-          <div className="grid grid-cols-12 gap-4 bg-white p-4 rounded-lg border border-amber-200">
+          {showTotalsFooter && (
+          <div data-pdf-totals-footer className="grid grid-cols-12 gap-4 bg-white p-4 rounded-lg border border-amber-200">
             <div className="col-span-7 text-xs space-y-2">
               <div>
                 <span className="font-bold text-amber-900 block text-[10px] uppercase">TERMS & CONDITIONS</span>
@@ -1437,10 +1531,22 @@ export function DynamicThemedInvoice({
               </p>
               <div className="pt-4 text-right">
                 <span className="text-[10px] text-slate-500 block">For {companyName}</span>
-                <span className="text-[9px] text-slate-400 mt-6 block">Authorized Signatory</span>
+                <div className="h-9 flex items-center justify-end">
+                  {resolvedSignatureUrl ? (
+                    <img src={resolvedSignatureUrl} alt="Signature" className="max-h-8 object-contain" />
+                  ) : null}
+                </div>
+                <span className="text-[9px] text-slate-400 mt-1 block">Authorized Signatory</span>
               </div>
             </div>
           </div>
+          )}
+          {pageInfo && pageInfo.total > 1 && (
+            <div data-pdf-page-footer className="mt-2 flex items-center justify-between text-[9.5px] text-amber-800 font-semibold">
+              <span>{pageInfo.current < pageInfo.total ? "Continued on next page..." : "This is a Computer Generated Invoice"}</span>
+              <span>Page {pageInfo.current} of {pageInfo.total}</span>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1451,27 +1557,38 @@ export function DynamicThemedInvoice({
   // --------------------------------------------------------------------------
   if (layout === "advanced_gst_tally" || layout === "tally" || layout === "gst") {
     const dim = getPaperSizeDimensions(settings.paperSize || "A4");
+    const tallyColumnCount =
+      3 +
+      Number(Boolean(settings.showHsn)) +
+      Number(Boolean(settings.showQuantity)) +
+      Number(Boolean(settings.showPricePerItem)) +
+      Number(Boolean(settings.showTax));
+    const hasTallyHsnBlock = showTaxSummary && settings.showTax && hsnList.length > 0;
     return (
       <div
         id={printableId}
-        className={`relative w-full ${dim.className} mx-auto p-4 sm:p-6 text-[11px] bg-white border-2 border-black font-sans shadow-md flex flex-col justify-between transition-all printable-invoice print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:h-auto print:rounded-none`}
-        style={{ fontFamily: settings.fontFamily || "Arial, Helvetica, sans-serif" }}
+        data-pdf-root={isPdf ? "true" : undefined}
+        className={`relative w-full ${isPdf ? "p-6 shadow-none rounded-none" : `${dim.className} mx-auto p-4 sm:p-6 shadow-md`} text-[11px] bg-white border-2 border-black font-sans flex flex-col justify-between transition-all printable-invoice print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:h-auto print:rounded-none`}
+        style={{ fontFamily: settings.fontFamily || "Arial, Helvetica, sans-serif", ...pdfRootStyle }}
       >
-        <div className="flex flex-col justify-between flex-1 h-full">
-          {renderEInvoiceBanner()}
+        <div className="invoice-tally-main flex flex-col justify-between flex-1 min-h-0 h-full">
+          {showEInvoice && <div data-pdf-einvoice>{renderEInvoiceBanner()}</div>}
           {/* Header Title Bar */}
           <div
-            className="flex items-center justify-between px-3 py-1.5 border border-black text-white mb-2"
+            className="invoice-screen-only-header flex items-center justify-between px-3 py-1.5 border border-black text-white mb-2"
             style={{ backgroundColor: activeColor !== "#111111" ? activeColor : "#1e293b" }}
           >
             <span className="font-semibold text-sm tracking-wider uppercase">{docTitle}</span>
-            <span className="text-[10px] font-semibold tracking-wide opacity-90 uppercase">{docSubtitle}</span>
+            <span className="text-[10px] font-semibold tracking-wide opacity-90 uppercase">
+              {docSubtitle}{pageInfo && pageInfo.total > 1 ? ` · PAGE ${pageInfo.current} OF ${pageInfo.total}` : ""}
+            </span>
           </div>
 
           {/* Outer Boxed Table */}
-          <div className="border border-black bg-white rounded-none flex flex-col justify-between flex-1">
+          <div className="border border-black bg-white rounded-none flex flex-col justify-between flex-1 min-h-0">
+            <div className="shrink-0">
             {/* Company Details & Voucher Metadata */}
-            <div className="grid grid-cols-12 border-b border-black">
+            <div className="invoice-screen-only-header grid grid-cols-12 border-b border-black">
               <div className="col-span-7 p-3 border-r border-black">
                 <div className="text-[17px] font-semibold tracking-tight text-slate-950 uppercase">
                   {companyName}
@@ -1548,7 +1665,7 @@ export function DynamicThemedInvoice({
             </div>
 
             {/* Billed To / Billed From Row */}
-            <div className="grid grid-cols-12 border-b border-black text-[11px]">
+            <div className="invoice-screen-only-header grid grid-cols-12 border-b border-black text-[11px]">
               <div className="col-span-7 p-3 border-r border-black">
                 <div className="font-semibold uppercase tracking-wider text-[10px] text-slate-600 mb-0.5">
                   {isPurchase ? "SUPPLIER / VENDOR (BILLED FROM)" : "DETAILS OF RECEIVER (BILLED TO)"}
@@ -1608,11 +1725,47 @@ export function DynamicThemedInvoice({
                 )}
               </div>
             </div>
+            </div>
 
             {/* Items Table - Only vertical lines extending to bottom */}
-            <div className="w-full overflow-hidden flex-1 flex flex-col">
-              <table className="w-full text-left text-[11px] border-collapse flex-1 h-full min-h-[350px]">
-                <thead>
+            {showItemsTable && (
+            <div data-pdf-items-wrapper className={`invoice-items-section w-full overflow-hidden ${isPdfAuto ? "" : "flex-1 min-h-0 flex flex-col"}`}>
+              <table className={`invoice-items-table w-full text-left text-[11px] border-collapse ${isPdf ? (isPdfAuto ? "" : "flex-1 h-full") : "flex-1 h-full min-h-[350px]"}`}>
+                <thead data-pdf-thead>
+                  <tr className="invoice-print-repeat-header">
+                    <th colSpan={tallyColumnCount}>
+                      <div className="invoice-print-titlebar">
+                        <span>{docTitle}</span>
+                        <span>{docSubtitle}</span>
+                      </div>
+                      <div className="invoice-print-party-grid">
+                        <div>
+                          <div className="invoice-print-company-name">{companyName}</div>
+                          <div>{companyAddress}</div>
+                          {companyPhone && <div>Mobile: {companyPhone}</div>}
+                          {companyGstin && <div>GSTIN: {companyGstin}</div>}
+                        </div>
+                        <div>
+                          <div><strong>{docNumberLabel}:</strong> #{invoice.invoiceNumber}</div>
+                          <div><strong>Date:</strong> {formatDate(invoice.invoiceDate)}</div>
+                          {invoice.dueDate && <div><strong>Due Date:</strong> {formatDate(invoice.dueDate)}</div>}
+                          {displayPlaceOfSupply && <div><strong>Place of Supply:</strong> {displayPlaceOfSupply}</div>}
+                        </div>
+                      </div>
+                      <div className="invoice-print-party-grid invoice-print-party-row">
+                        <div>
+                          <strong>{isPurchase ? "SUPPLIER / VENDOR (BILLED FROM)" : "DETAILS OF RECEIVER (BILLED TO)"}</strong>
+                          <div className="invoice-print-party-name">{partyName}</div>
+                          <div>{partyAddress}</div>
+                          {partyGstin && <div>GSTIN: {partyGstin}</div>}
+                        </div>
+                        <div>
+                          <strong>{isPurchase ? "CONSIGNEE / WAREHOUSE DESTINATION" : "SHIP TO / DELIVERY"}</strong>
+                          <div>{settings.showShippingAddress ? shippingAddress : isPurchase ? companyAddress : partyAddress}</div>
+                        </div>
+                      </div>
+                    </th>
+                  </tr>
                   <tr className="border-b border-black font-semibold text-[10.5px] bg-slate-100/80">
                     <th className="py-2 px-2.5 border-r border-black w-10 text-center">S.NO.</th>
                     <th className="py-2 px-2.5 border-r border-black">DESCRIPTION OF GOODS / SERVICES</th>
@@ -1624,15 +1777,15 @@ export function DynamicThemedInvoice({
                   </tr>
                 </thead>
                 <tbody className="bg-transparent">
-                  {(invoice.items || []).map((it, idx) => {
+                  {visibleItems.map((it, idx) => {
                     const lineRate = Number(it.unitPrice || 0);
                     const lineQty = Number(it.quantity || 0);
                     const lineDisc = Number(it.discountPercent || 0);
                     const lineTaxRate = Number(it.taxRate || 0);
                     const lineAmt = Number(it.totalAmount || 0);
                     return (
-                      <tr key={idx} className="hover:bg-slate-50/50 align-top">
-                        <td className="py-1.5 px-2.5 border-r border-black text-center font-mono text-slate-700">{idx + 1}</td>
+                      <tr key={it.id || `${itemStartIndex}-${idx}`} data-pdf-item-row className="hover:bg-slate-50/50 align-top">
+                        <td className="py-1.5 px-2.5 border-r border-black text-center font-mono text-slate-700">{itemStartIndex + idx + 1}</td>
                         <td className="py-1.5 px-2.5 border-r border-black font-bold text-slate-900">
                           {it.item?.name || it.description}
                           {settings.showItemDescription && it.description && it.description !== it.item?.name && (
@@ -1648,7 +1801,8 @@ export function DynamicThemedInvoice({
                     );
                   })}
                   {/* Spacer row to stretch vertical lines down to the bottom with NO horizontal lines */}
-                  <tr className="h-full">
+                  {!isPdfAuto && (
+                  <tr data-pdf-spacer-row className="h-full">
                     <td className="py-1 px-2.5 border-r border-black">&nbsp;</td>
                     <td className="py-1 px-2.5 border-r border-black">&nbsp;</td>
                     {settings.showHsn && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
@@ -1657,13 +1811,15 @@ export function DynamicThemedInvoice({
                     {settings.showTax && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
                     <td className="py-1 px-2.5">&nbsp;</td>
                   </tr>
+                  )}
                 </tbody>
               </table>
             </div>
+            )}
 
             {/* HSN/SAC Tax Summary Table */}
-            {settings.showTax && hsnList.length > 0 && (
-              <div className="border-t border-black p-2 bg-slate-50/50">
+            {hasTallyHsnBlock && (
+              <div data-pdf-tax-summary className={`${showItemsTable ? "border-t border-black" : "border-b border-black"} p-2 bg-slate-50/50 shrink-0`}>
                 <div className="text-[9.5px] font-bold text-slate-700 uppercase mb-1">HSN/SAC Tax Breakdown</div>
                 <table className="w-full text-[10px] border border-slate-300 border-collapse">
                   <thead>
@@ -1693,7 +1849,9 @@ export function DynamicThemedInvoice({
             )}
 
             {/* Financial Summary & Signatory */}
-            <div className="border-t border-black grid grid-cols-12 text-[11px]">
+            {!showItemsTable && !isPdfAuto && <div className="flex-1" />}
+            {showTotalsFooter && (
+            <div data-pdf-totals-footer className={`invoice-financial-summary ${showItemsTable || !isPdfAuto || hasTallyHsnBlock ? "border-t border-black" : ""} grid grid-cols-12 text-[11px] shrink-0`}>
               <div className="col-span-7 p-3 border-r border-black flex flex-col justify-between">
                 <div>
                   <div className="font-bold text-slate-800 text-[10px] uppercase mb-0.5">Amount Chargeable (in words):</div>
@@ -1786,7 +1944,14 @@ export function DynamicThemedInvoice({
                 </div>
               </div>
             </div>
+            )}
           </div>
+          {pageInfo && pageInfo.total > 1 && (
+            <div data-pdf-page-footer className="mt-1.5 flex items-center justify-between text-[9.5px] text-slate-600 font-semibold">
+              <span>{pageInfo.current < pageInfo.total ? "Continued on next page..." : "This is a Computer Generated Invoice"}</span>
+              <span>Page {pageInfo.current} of {pageInfo.total}</span>
+            </div>
+          )}
         </div>
       </div>
     );
@@ -1798,7 +1963,8 @@ export function DynamicThemedInvoice({
   return (
     <div
       id={printableId}
-      className={`relative w-full max-w-[850px] mx-auto p-6 sm:p-8 text-[11px] bg-white rounded-lg shadow-sm min-h-[920px] transition-all printable-invoice print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:h-auto print:rounded-none ${layout === "modern"
+      data-pdf-root={isPdf ? "true" : undefined}
+      className={`relative w-full ${isPdf ? "p-6 shadow-none rounded-none flex flex-col justify-between" : "max-w-[850px] mx-auto p-6 sm:p-8 rounded-lg shadow-sm min-h-[920px]"} text-[11px] bg-white transition-all printable-invoice print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:h-auto print:rounded-none ${layout === "modern"
         ? "border-l-[10px] border-y border-r border-slate-200"
         : layout === "simple"
           ? "border border-slate-200 shadow-none"
@@ -1807,9 +1973,11 @@ export function DynamicThemedInvoice({
       style={{
         fontFamily: layout === "simple" ? "Georgia, serif" : settings.fontFamily || "Inter, sans-serif",
         borderLeftColor: layout === "modern" ? activeColor : undefined,
+        ...pdfRootStyle,
       }}
     >
-      {renderEInvoiceBanner()}
+      <div className={isPdf ? "shrink-0" : undefined}>
+      {showEInvoice && <div data-pdf-einvoice>{renderEInvoiceBanner()}</div>}
       {/* Brand Accent Top Banner */}
       <div
         className={`rounded-xl p-4 sm:p-5 mb-4 shadow-xs flex justify-between items-start gap-4 ${layout === "simple"
@@ -1854,6 +2022,9 @@ export function DynamicThemedInvoice({
             <div>{docNumberLabel}: <strong>#{invoice.invoiceNumber}</strong></div>
             <div>Date: <strong>{formatDate(invoice.invoiceDate)}</strong></div>
             {invoice.dueDate && <div>{docCategory === "PURCHASE_ORDER" ? "Delivery:" : "Due:"} <strong>{formatDate(invoice.dueDate)}</strong></div>}
+            {pageInfo && pageInfo.total > 1 && (
+              <div className="text-[10px] font-bold" style={{ color: activeColor }}>Page {pageInfo.current} of {pageInfo.total}</div>
+            )}
             {invoice.eWayBillRecord?.vendorInvoiceNumber && (
               <div className="text-[10px] text-slate-500">Bill Ref: <strong>{invoice.eWayBillRecord.vendorInvoiceNumber}</strong></div>
             )}
@@ -1902,11 +2073,13 @@ export function DynamicThemedInvoice({
           <p className="text-slate-600 mt-1">Place of Supply: <strong>{displayPlaceOfSupply}</strong></p>
         </div>
       </div>
+      </div>
 
       {/* Item Table - Only vertical lines extending to bottom */}
-      <div className="border border-slate-200 rounded-xl overflow-hidden mb-4 flex flex-col flex-1">
-        <table className="w-full text-left text-xs border-collapse flex-1 h-full min-h-[300px]">
-          <thead>
+      {showItemsTable && (
+      <div data-pdf-items-wrapper className={`border border-slate-200 rounded-xl overflow-hidden mb-4 ${isPdfAuto ? "" : "flex flex-col flex-1 min-h-0"}`}>
+        <table className={`w-full text-left text-xs border-collapse ${isPdf ? (isPdfAuto ? "" : "flex-1 h-full") : "flex-1 h-full min-h-[300px]"}`}>
+          <thead data-pdf-thead>
             <tr
               className="text-white font-bold border-b border-slate-300"
               style={{
@@ -1923,9 +2096,9 @@ export function DynamicThemedInvoice({
             </tr>
           </thead>
           <tbody className="bg-white">
-            {(invoice.items || []).map((it, i) => (
-              <tr key={it.id || i} className="hover:bg-slate-50 align-top">
-                <td className="p-2.5 text-center font-mono border-r border-slate-200">{i + 1}</td>
+            {visibleItems.map((it, i) => (
+              <tr key={it.id || `${itemStartIndex}-${i}`} data-pdf-item-row className="hover:bg-slate-50 align-top">
+                <td className="p-2.5 text-center font-mono border-r border-slate-200">{itemStartIndex + i + 1}</td>
                 <td className="p-2.5 border-r border-slate-200">
                   <strong className="text-slate-900">{it.item?.name || it.description}</strong>
                   {settings.showItemDescription && it.description && it.description !== it.item?.name && (
@@ -1940,7 +2113,8 @@ export function DynamicThemedInvoice({
               </tr>
             ))}
             {/* Spacer row to stretch vertical lines down to the bottom with NO horizontal lines */}
-            <tr className="h-full">
+            {!isPdfAuto && (
+            <tr data-pdf-spacer-row className="h-full">
               <td className="p-1 border-r border-slate-200">&nbsp;</td>
               <td className="p-1 border-r border-slate-200">&nbsp;</td>
               {settings.showHsn && <td className="p-1 border-r border-slate-200">&nbsp;</td>}
@@ -1949,12 +2123,15 @@ export function DynamicThemedInvoice({
               {settings.showTax && <td className="p-1 border-r border-slate-200">&nbsp;</td>}
               <td className="p-1">&nbsp;</td>
             </tr>
+            )}
           </tbody>
         </table>
       </div>
+      )}
 
       {/* Totals & Notes */}
-      <div className="grid grid-cols-12 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+      {showTotalsFooter && (
+      <div data-pdf-totals-footer className="grid grid-cols-12 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl shrink-0">
         <div className="col-span-7 text-xs space-y-2">
           <div>
             <span className="font-bold text-slate-700 block text-[10px] uppercase">TERMS AND CONDITIONS</span>
@@ -2023,6 +2200,13 @@ export function DynamicThemedInvoice({
           </div>
         </div>
       </div>
+      )}
+      {pageInfo && pageInfo.total > 1 && (
+        <div data-pdf-page-footer className="mt-2 flex items-center justify-between text-[9.5px] text-slate-500 font-semibold shrink-0">
+          <span>{pageInfo.current < pageInfo.total ? "Continued on next page..." : "This is a Computer Generated Invoice"}</span>
+          <span>Page {pageInfo.current} of {pageInfo.total}</span>
+        </div>
+      )}
     </div>
   );
 }

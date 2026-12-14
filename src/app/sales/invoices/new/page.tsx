@@ -158,6 +158,7 @@ export default function NewInvoicePage() {
   const { lang, tenantContext, currentCompany } = useAuth();
   const { state: activeInvoiceTheme } = useActiveInvoiceTheme(currentCompany?.id);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const invoiceSubmissionRef = useRef({ locked: false, idempotencyKey: null as string | null });
 
   const [parties, setParties] = useState<PartyOption[]>([]);
   const [items, setItems] = useState<ItemOption[]>([]);
@@ -1348,6 +1349,9 @@ export default function NewInvoicePage() {
         stateCode: partyFormData.gstin.trim().slice(0, 2) || "24",
         creditLimit: Number(partyFormData.creditLimit) || 0,
         creditDays: Number(partyFormData.creditDays) || 30,
+        openingBalance: Number(partyFormData.openingBalance) || 0,
+        // A customer amount to collect is a debit balance; an amount to pay is credit.
+        openingType: partyFormData.balanceType === "TO_COLLECT" ? "DR" : "CR",
         billingAddress: {
           line1: partyFormData.billingLine1.trim(),
           city: partyFormData.billingCity.trim(),
@@ -1425,7 +1429,7 @@ export default function NewInvoicePage() {
   };
 
   const handleSubmit = async (isDraft: boolean, isSaveAndNew: boolean = false) => {
-    if (isSubmitting) return;
+    if (isSubmitting || invoiceSubmissionRef.current.locked) return;
     setError(null);
 
     // 1. Validate Customer / Party Selection
@@ -1497,6 +1501,9 @@ export default function NewInvoicePage() {
       return;
     }
 
+    // State updates are asynchronous. Lock synchronously so a rapid double-click or
+    // a keyboard shortcut cannot start a second invoice creation request.
+    invoiceSubmissionRef.current.locked = true;
     setIsSubmitting(true);
 
     try {
@@ -1584,7 +1591,10 @@ export default function NewInvoicePage() {
         freightTaxRate: freightVal > 0 ? freightTaxRate : undefined,
       };
 
-      const submitIdempotencyKey = `sales-inv-${invoiceNumber || Date.now()}-${rows.length}-${roundedGrandTotal}`;
+      const submitIdempotencyKey =
+        invoiceSubmissionRef.current.idempotencyKey ||
+        `sales-inv-${invoiceNumber || "pending"}-${Date.now()}-${rows.length}-${roundedGrandTotal}`;
+      invoiceSubmissionRef.current.idempotencyKey = submitIdempotencyKey;
       const res: any = await apiClient.post(
         `/sales/invoices${isDraft ? "?isDraft=true" : ""}`,
         invoicePayload,
@@ -1636,6 +1646,7 @@ export default function NewInvoicePage() {
       }
 
       if (isSaveAndNew) {
+        invoiceSubmissionRef.current.idempotencyKey = null;
         apiClient
           .get<{ nextNumber: string }>(`/invoices/next-number?category=${category}`)
           .then((nextRes) => {
@@ -1687,6 +1698,7 @@ export default function NewInvoicePage() {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
     } finally {
+      invoiceSubmissionRef.current.locked = false;
       setIsSubmitting(false);
     }
   };
@@ -2853,11 +2865,13 @@ export default function NewInvoicePage() {
                         <label className="block text-[11px] font-medium text-slate-600 mb-1">
                           Opening Balance
                         </label>
-                        <div className="flex items-center gap-2">
-                          <div className="flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 flex-1">
-                            <span className="text-slate-400 font-bold">₹</span>
+                        <div className="grid grid-cols-[minmax(0,1fr)_140px] items-center gap-2">
+                          <div className="flex h-10 min-w-0 items-center gap-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5">
+                            <span className="shrink-0 text-slate-400 font-bold">₹</span>
                             <input
                               type="number"
+                              min="0"
+                              step="0.01"
                               value={partyFormData.openingBalance === 0 ? "" : partyFormData.openingBalance}
                               onChange={(e) =>
                                 setPartyFormData({
@@ -2866,7 +2880,7 @@ export default function NewInvoicePage() {
                                 })
                               }
                               placeholder="0.00"
-                              className="w-full text-[13px] bg-transparent tabular-nums font-normal focus:outline-none h-10"
+                              className="h-full min-w-0 w-full bg-transparent text-[13px] tabular-nums font-normal focus:outline-none"
                             />
                           </div>
                           <CustomSelect
@@ -2881,7 +2895,8 @@ export default function NewInvoicePage() {
                               { value: "TO_COLLECT", label: "To Collect" },
                               { value: "TO_PAY", label: "To Pay" },
                             ]}
-                            triggerClassName="rounded-xl border-slate-200 bg-slate-50 w-[140px]"
+                            className="w-[140px] shrink-0"
+                            triggerClassName="rounded-xl border-slate-200 bg-slate-50"
                           />
                         </div>
                       </div>
@@ -3314,16 +3329,14 @@ export default function NewInvoicePage() {
               (!rows[0].quantity || rows[0].quantity === 1));
 
           const newRows: InvoiceItemRow[] = selected.map((s, idx) => {
-            const partyPrice = partyId
-              ? getPartyItemPrice(partyId, s.item.id, selectedParty?.name, s.item.name)
-              : null;
             return {
               rowId: `row-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`,
               itemId: s.item.id,
               hsnCode: s.item.hsnCode || "1001",
               quantity: s.quantity,
               unit: s.item.unit || "PCS",
-              unitPrice: partyPrice !== null ? partyPrice : s.unitPrice,
+              // Use the catalog modal's entered rate, including an edited party rate.
+              unitPrice: s.unitPrice,
               discountPercent: 0,
               taxRate: s.item.taxRate ?? 5,
             };

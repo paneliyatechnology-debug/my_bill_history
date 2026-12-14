@@ -986,6 +986,12 @@ textarea {
   box-shadow: 0 4px 24px -2px rgba(0, 0, 0, 0.08), 0 1px 4px -1px rgba(0, 0, 0, 0.05);
 }
 
+/* The full invoice masthead is rendered inside the items table only for print,
+   allowing the browser to repeat it on each sheet. */
+.invoice-print-repeat-header {
+  display: none;
+}
+
 /* Print Utilities for Clean A4 GST Invoices and Thermal Receipts */
 @media print {
   /* Set standard A4 page with compact print margins so single-page invoices never spill onto page 2 */
@@ -1131,6 +1137,88 @@ textarea {
   .invoice-viewport-wrapper {
     height: auto !important;
     overflow: visible !important;
+  }
+
+  /* Tally invoices can continue onto another sheet. Do not stretch the item
+     table to a full page: doing so strands the bank/signature footer alone on
+     page two. Browser table pagination keeps the item heading on every sheet. */
+  .invoice-tally-main {
+    display: block !important;
+    height: auto !important;
+  }
+
+  .invoice-items-section {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .invoice-items-table {
+    display: table !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+
+  .invoice-financial-summary {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  .invoice-screen-only-header {
+    display: none !important;
+  }
+
+  .invoice-print-repeat-header {
+    display: table-row !important;
+  }
+
+  .invoice-print-repeat-header > th {
+    display: table-cell !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    text-align: left !important;
+    text-transform: none !important;
+    border: 1px solid #000000 !important;
+  }
+
+  .invoice-print-titlebar {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 6px 8px !important;
+    background: #0f172a !important;
+    color: #ffffff !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase !important;
+  }
+
+  .invoice-print-party-grid {
+    display: grid !important;
+    grid-template-columns: 7fr 5fr !important;
+    font-size: 9px !important;
+    line-height: 1.45 !important;
+  }
+
+  .invoice-print-party-grid > div {
+    min-height: 54px !important;
+    padding: 6px 8px !important;
+    border-top: 1px solid #000000 !important;
+  }
+
+  .invoice-print-party-grid > div + div {
+    border-left: 1px solid #000000 !important;
+  }
+
+  .invoice-print-party-row > div {
+    min-height: 48px !important;
+  }
+
+  .invoice-print-company-name,
+  .invoice-print-party-name {
+    font-size: 11px !important;
+    font-weight: 700 !important;
   }
 
   /* Table repeating header across multi-page invoices */

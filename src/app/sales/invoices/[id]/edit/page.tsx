@@ -13,6 +13,7 @@ import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { computeDueDateFromCreditDays, formatDueDaysBadge } from "@/lib/date-utils";
 import { DocumentAdditionalInfoCard } from "@/components/document-studio/document-lower-sections";
 import { getPaymentModeOptions } from "@/lib/payment-modes";
+import { AddItemsModal } from "@/components/invoice/add-items-modal";
 
 interface PartyOption {
   id: string;
@@ -89,6 +90,7 @@ export default function EditInvoicePage() {
   const [dispatchDate, setDispatchDate] = useState("");
 
   const [rows, setRows] = useState<InvoiceItemRow[]>([]);
+  const [isAddItemsModalOpen, setIsAddItemsModalOpen] = useState(false);
 
   const fetchInvoiceAndData = useCallback(async () => {
     if (!id) return;
@@ -289,25 +291,11 @@ export default function EditInvoicePage() {
   };
 
   const handleAddRow = () => {
-    const firstItem = items[0];
-    const selected = parties.find((p) => p.id === partyId);
-    const partyPrice =
-      partyId && firstItem?.id
-        ? getPartyItemPrice(partyId, firstItem.id, selected?.name, firstItem.name)
-        : null;
-    const effectiveUnitPrice = partyPrice !== null ? partyPrice : (firstItem?.retailPrice || 100);
-
-    setRows([
-      ...rows,
-      {
-        itemId: firstItem?.id || "",
-        hsnCode: firstItem?.hsnCode || "1001",
-        quantity: 1,
-        unitPrice: effectiveUnitPrice,
-        discountPercent: 0,
-        taxRate: firstItem?.taxRate ?? 5,
-      },
-    ]);
+    if (items.length === 0) {
+      setError(lang === "gu" ? "ઉમેરવા માટે કોઈ item ઉપલબ્ધ નથી." : "No items are available to add.");
+      return;
+    }
+    setIsAddItemsModalOpen(true);
   };
 
   const handleRemoveRow = (idx: number) => {
@@ -963,6 +951,53 @@ export default function EditInvoicePage() {
           </div>
         </div>
       </div>
+
+      <AddItemsModal
+        isOpen={isAddItemsModalOpen}
+        onClose={() => setIsAddItemsModalOpen(false)}
+        items={items.map((item) => {
+          const selectedParty = parties.find((party) => party.id === partyId);
+          const partyPrice = partyId
+            ? getPartyItemPrice(partyId, item.id, selectedParty?.name, item.name)
+            : null;
+          return {
+            id: item.id,
+            name: item.name,
+            hsnCode: item.hsnCode,
+            taxRate: item.taxRate,
+            retailPrice: partyPrice !== null ? partyPrice : item.retailPrice,
+            baseRetailPrice: item.retailPrice,
+            isPartyRate: partyPrice !== null,
+            stockQuantity: item.stockQuantity,
+            unit: item.unit || "PCS",
+          };
+        })}
+        onAddSelectedItems={(selected) => {
+          setRows((previousRows) => [
+            ...previousRows,
+            ...selected.map((selection) => {
+              const selectedParty = parties.find((party) => party.id === partyId);
+              const partyDiscount = partyId
+                ? getPartyItemDiscount(
+                    partyId,
+                    selection.item.id,
+                    selectedParty?.name,
+                    selection.item.name,
+                  )
+                : null;
+              return {
+                itemId: selection.item.id,
+                hsnCode: selection.item.hsnCode || "1001",
+                quantity: selection.quantity,
+                unitPrice: selection.unitPrice,
+                discountPercent: partyDiscount !== null ? partyDiscount : 0,
+                taxRate: selection.item.taxRate ?? 0,
+                isManualRate: selection.unitPrice !== selection.item.retailPrice,
+              };
+            }),
+          ]);
+        }}
+      />
 
       {/* 5. Bottom Fixed Save Bar */}
       <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">

@@ -49,6 +49,8 @@ export function AddItemsModal({
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [quantities, setQuantities] = useState<Record<string, number>>({});
+  // Invoice-only overrides. These never update the item master sales price.
+  const [unitPrices, setUnitPrices] = useState<Record<string, number | "">>({});
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [localCreatedItems, setLocalCreatedItems] = useState<CatalogItem[]>([]);
@@ -67,6 +69,7 @@ export function AddItemsModal({
       }, 50);
       setSearchTerm("");
       setQuantities({});
+      setUnitPrices({});
       setFocusedIndex(0);
 
       apiClient.get("/masters/categories").then((res) => {
@@ -198,15 +201,34 @@ export function AddItemsModal({
     });
   };
 
+  const getPriceInputValue = (item: CatalogItem) =>
+    Object.prototype.hasOwnProperty.call(unitPrices, item.id)
+      ? unitPrices[item.id]
+      : Number(item.retailPrice) || 0;
+
+  const getUnitPrice = (item: CatalogItem) => Number(getPriceInputValue(item)) || 0;
+
+  const handlePriceChange = (itemId: string, value: string) => {
+    if (value === "") {
+      setUnitPrices((prev) => ({ ...prev, [itemId]: "" }));
+      return;
+    }
+    const parsed = Number(value);
+    setUnitPrices((prev) => ({
+      ...prev,
+      [itemId]: Number.isFinite(parsed) ? Math.max(0, parsed) : 0,
+    }));
+  };
+
   // Selected totals
   const selectedEntries = useMemo(() => {
     return Object.entries(quantities)
       .map(([id, qty]) => {
         const it = mergedItems.find((i) => i.id === id);
-        return it ? { item: it, quantity: qty, unitPrice: it.retailPrice } : null;
+        return it ? { item: it, quantity: qty, unitPrice: getUnitPrice(it) } : null;
       })
       .filter((entry): entry is { item: CatalogItem; quantity: number; unitPrice: number } => entry !== null);
-  }, [quantities, mergedItems]);
+  }, [quantities, mergedItems, unitPrices]);
 
   const totalItemsCount = selectedEntries.length;
   const totalQuantity = selectedEntries.reduce((sum, e) => sum + e.quantity, 0);
@@ -220,6 +242,7 @@ export function AddItemsModal({
       onAddSelectedItems(selectedEntries);
     }
     setQuantities({});
+    setUnitPrices({});
     onClose();
   };
 
@@ -367,6 +390,7 @@ export function AddItemsModal({
                   const isSelected = qty > 0;
                   const isFocused = idx === focusedIndex;
                   const stock = it.stockQuantity ?? 0;
+                  const priceInputValue = getPriceInputValue(it);
 
                   return (
                     <tr
@@ -406,9 +430,20 @@ export function AddItemsModal({
                       </td>
 
                       {/* Sales Price */}
-                      <td className="py-3 px-3 text-right typo-table-amount text-slate-900">
+                      <td className="py-3 px-3" onClick={(e) => e.stopPropagation()}>
                         <div className="flex flex-col items-end">
-                          <span>₹{Number(it.retailPrice || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</span>
+                          <div className="flex h-8 w-[108px] items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/10">
+                            <span className="shrink-0 text-xs font-semibold text-slate-400">₹</span>
+                            <input
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              value={priceInputValue}
+                              onChange={(e) => handlePriceChange(it.id, e.target.value)}
+                              aria-label={`Sales price for ${it.name}`}
+                              className="min-w-0 w-full bg-transparent text-right text-xs font-semibold tabular-nums text-slate-900 outline-none"
+                            />
+                          </div>
                           {it.isPartyRate && (
                             <span className="text-[9px] font-semibold text-purple-700 bg-purple-50 border border-purple-200 px-1 rounded inline-flex items-center gap-0.5 mt-0.5">
                               <Tag className="w-2.5 h-2.5" />

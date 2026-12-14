@@ -61,6 +61,14 @@ interface PartyOption {
   gstin?: string;
 }
 
+interface PaymentAccountOption {
+  id: string;
+  name: string;
+  isActive?: boolean;
+  isCashLedger?: boolean;
+  isBankLedger?: boolean;
+}
+
 type DateRangePreset =
   | "ALL"
   | "TODAY"
@@ -202,6 +210,9 @@ export default function SalesInvoicesDashboardPage() {
   const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [paymentNotes, setPaymentNotes] = useState("");
+  const [paymentAccounts, setPaymentAccounts] = useState<PaymentAccountOption[]>([]);
+  const [depositToAccountId, setDepositToAccountId] = useState("");
+  const [isLoadingPaymentAccounts, setIsLoadingPaymentAccounts] = useState(false);
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
 
   // Edit History Modal
@@ -273,6 +284,57 @@ export default function SalesInvoicesDashboardPage() {
       setIsLoading(false);
     }
   }, []);
+
+  const depositAccounts = useMemo(() => {
+    const activeAccounts = paymentAccounts.filter((account) => account.isActive !== false);
+    if (paymentMode === "CASH") {
+      const cashAccounts = activeAccounts.filter(
+        (account) => account.isCashLedger || /cash/i.test(account.name || ""),
+      );
+      return cashAccounts.length > 0 ? cashAccounts : activeAccounts;
+    }
+
+    const bankAccounts = activeAccounts.filter(
+      (account) => account.isBankLedger || /bank|upi/i.test(account.name || ""),
+    );
+    return bankAccounts.length > 0 ? bankAccounts : activeAccounts;
+  }, [paymentAccounts, paymentMode]);
+
+  useEffect(() => {
+    if (depositAccounts.length === 0) {
+      setDepositToAccountId("");
+      return;
+    }
+    if (!depositAccounts.some((account) => account.id === depositToAccountId)) {
+      setDepositToAccountId(depositAccounts[0].id);
+    }
+  }, [depositAccounts, depositToAccountId]);
+
+  const openPaymentModal = async (invoice: SalesInvoice) => {
+    const outstanding = Number(invoice.balanceAmount ?? invoice.outstandingBalance ?? 0);
+    setPaymentInvoice(invoice);
+    setPaymentAmount(outstanding > 0 ? outstanding : "");
+    setPaymentMode(DEFAULT_PAYMENT_MODE);
+    setPaymentDate(new Date().toISOString().split("T")[0]);
+    setPaymentNotes("");
+    setDepositToAccountId("");
+    setPaymentAccounts([]);
+    setIsPaymentModalOpen(true);
+    setIsLoadingPaymentAccounts(true);
+
+    try {
+      const response: any = await apiClient.get("/accounting/ledgers", { nature: "ASSET", limit: 100 });
+      const accounts = extractList<PaymentAccountOption>(response).filter(
+        (account) =>
+          account.isCashLedger || account.isBankLedger || /cash|bank|upi/i.test(account.name || ""),
+      );
+      setPaymentAccounts(accounts);
+    } catch (err: any) {
+      setToastMessage(err.message || "Cash and bank accounts could not be loaded.");
+    } finally {
+      setIsLoadingPaymentAccounts(false);
+    }
+  };
 
   useEffect(() => {
     if (tenantContext.companyId) {
@@ -476,12 +538,22 @@ export default function SalesInvoicesDashboardPage() {
   // Record Payment Submission
   const handleRecordPaymentSubmit = async () => {
     if (!paymentInvoice || !paymentAmount || Number(paymentAmount) <= 0) return;
+    if (isLoadingPaymentAccounts) return;
+    if (!depositToAccountId) {
+      setToastMessage(
+        lang === "gu"
+          ? "પેમેન્ટ નોંધતા પહેલાં cash અથવા bank ખાતું પસંદ કરો."
+          : "Select a cash or bank account before recording the payment.",
+      );
+      return;
+    }
     setIsSubmittingPayment(true);
     try {
       await apiClient.post(`/sales/invoices/${paymentInvoice.id}/payments`, {
         amount: Number(paymentAmount),
         paymentMode,
         paymentDate: new Date(paymentDate).toISOString(),
+        depositToAccountId: depositToAccountId || undefined,
         notes: paymentNotes || undefined,
       });
       setIsPaymentModalOpen(false);
@@ -1280,9 +1352,7 @@ export default function SalesInvoicesDashboardPage() {
                             <button
                               type="button"
                               onClick={() => {
-                                setPaymentInvoice(inv);
-                                setPaymentAmount(unpaid);
-                                setIsPaymentModalOpen(true);
+                                void openPaymentModal(inv);
                               }}
                               className="p-1 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-md transition-colors"
                               title="Record Payment"
@@ -1380,9 +1450,7 @@ export default function SalesInvoicesDashboardPage() {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setPaymentInvoice(inv);
-                                  setPaymentAmount(unpaid);
-                                  setIsPaymentModalOpen(true);
+                                  void openPaymentModal(inv);
                                   setActiveActionMenuId(null);
                                 }}
                                 className="w-full text-left flex items-center gap-2 px-3 py-2 text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
@@ -1642,6 +1710,35 @@ export default function SalesInvoicesDashboardPage() {
 
               <div>
                 <label className="block typo-label text-slate-600 uppercase mb-1">
+                  {lang === "gu" ? "જમા થનાર ખાતું" : "Deposit To Account"}
+                </label>
+                <CustomCombobox
+                  value={depositToAccountId}
+                  onChange={(val: any) => setDepositToAccountId(val)}
+                  placeholder={
+                    isLoadingPaymentAccounts
+                      ? "Loading cash & bank accounts..."
+                      : paymentMode === "CASH"
+                        ? "Select cash account"
+                        : "Select bank account"
+                  }
+                  options={depositAccounts.map((account) => ({
+                    value: account.id,
+                    label: account.name,
+                  }))}
+                  triggerClassName="rounded-xl h-10 border-slate-200 bg-slate-50"
+                />
+                {!isLoadingPaymentAccounts && depositAccounts.length === 0 && (
+                  <p className="mt-1 text-[11px] text-amber-700">
+                    {lang === "gu"
+                      ? "કોઈ cash અથવા bank ખાતું મળ્યું નથી."
+                      : "No active cash or bank account is available."}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label className="block typo-label text-slate-600 uppercase mb-1">
                   {lang === "gu" ? "નોંધ / સંદર્ભ" : "Notes / Reference"}
                 </label>
                 <input
@@ -1665,7 +1762,7 @@ export default function SalesInvoicesDashboardPage() {
               <button
                 type="button"
                 onClick={handleRecordPaymentSubmit}
-                disabled={isSubmittingPayment}
+                disabled={isSubmittingPayment || isLoadingPaymentAccounts || !depositToAccountId}
                 className="px-5 py-2 bg-[#1677E8] hover:bg-[#1268D3] text-white rounded-xl typo-btn-primary shadow-xs transition-colors disabled:opacity-50"
               >
                 {isSubmittingPayment ? "Recording..." : "Record Payment"}

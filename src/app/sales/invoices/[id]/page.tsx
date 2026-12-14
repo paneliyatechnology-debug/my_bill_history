@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../../../../context/auth-context";
-import { apiClient } from "../../../../lib/api-client";
+import { apiClient, extractList } from "../../../../lib/api-client";
 import { mailResultMessage, sendAppEmail } from "../../../../lib/send-app-email";
 import { DEFAULT_PAYMENT_MODE, getPaymentModeOptions } from "@/lib/payment-modes";
 import {
@@ -25,11 +25,10 @@ import {
 } from "@/lib/invoice-theme";
 import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
 import { DynamicThemedInvoice } from "@/components/invoice/dynamic-themed-invoice";
-import { ALL_THEME_KEYS, resolveThemeDefinition } from "@/lib/invoice-theme-keys";
-import { CustomSelect } from "@/components/ui/dropdown-system";
+import { buildThemedInvoicePdf, PdfPaperSize } from "@/lib/invoice-pdf-builder";
+import { CustomCombobox, CustomSelect } from "@/components/ui/dropdown-system";
+import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { formatDate, getTodayDisplayDate } from "@/lib/date-utils";
-import JsBarcode from "jsbarcode";
-import QRCode from "qrcode";
 import { EwbSlipModal } from "../../../../components/gst/ewb-slip-modal";
 import {
   executeThermalPrint,
@@ -65,6 +64,7 @@ interface InvoiceDetail {
   category?: string;
   invoiceNumber: string;
   invoiceDate: string;
+  dueDate?: string;
   status: "DRAFT" | "ISSUED" | "PAID" | "PARTIALLY_PAID" | "CANCELLED" | "CONVERTED";
   paymentMode: string;
   placeOfSupply: string;
@@ -135,6 +135,14 @@ interface InvoiceDetail {
     transporterName?: string;
     status: string;
   };
+}
+
+interface PaymentAccountOption {
+  id: string;
+  name: string;
+  isActive?: boolean;
+  isCashLedger?: boolean;
+  isBankLedger?: boolean;
 }
 
 export default function InvoiceDetailPage() {
@@ -250,6 +258,10 @@ export default function InvoiceDetailPage() {
   const [paymentMode, setPaymentMode] = useState<string>(DEFAULT_PAYMENT_MODE);
   const [copyType, setCopyType] = useState<InvoiceCopyType>(DEFAULT_INVOICE_COPY_TYPE);
   const [paymentRef, setPaymentRef] = useState("");
+  const [paymentDate, setPaymentDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [paymentAccounts, setPaymentAccounts] = useState<PaymentAccountOption[]>([]);
+  const [depositToAccountId, setDepositToAccountId] = useState("");
+  const [isLoadingPaymentAccounts, setIsLoadingPaymentAccounts] = useState(false);
   const [isSubmittingPayment, setIsSubmittingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState<string | null>(null);
 
@@ -268,6 +280,55 @@ export default function InvoiceDetailPage() {
   const [emailShareBusy, setEmailShareBusy] = useState(false);
 
   const [companyDetails, setCompanyDetails] = useState<any>(null);
+
+  const depositAccounts = useMemo(() => {
+    const activeAccounts = paymentAccounts.filter((account) => account.isActive !== false);
+    if (paymentMode === "CASH") {
+      const cashAccounts = activeAccounts.filter(
+        (account) => account.isCashLedger || /cash/i.test(account.name || ""),
+      );
+      return cashAccounts.length > 0 ? cashAccounts : activeAccounts;
+    }
+    const bankAccounts = activeAccounts.filter(
+      (account) => account.isBankLedger || /bank|upi/i.test(account.name || ""),
+    );
+    return bankAccounts.length > 0 ? bankAccounts : activeAccounts;
+  }, [paymentAccounts, paymentMode]);
+
+  useEffect(() => {
+    if (depositAccounts.length === 0) {
+      setDepositToAccountId("");
+      return;
+    }
+    if (!depositAccounts.some((account) => account.id === depositToAccountId)) {
+      setDepositToAccountId(depositAccounts[0].id);
+    }
+  }, [depositAccounts, depositToAccountId]);
+
+  const openPaymentModal = async (amount: number) => {
+    setPaymentAmount(amount);
+    setPaymentMode(DEFAULT_PAYMENT_MODE);
+    setPaymentDate(new Date().toISOString().slice(0, 10));
+    setPaymentRef("");
+    setPaymentError(null);
+    setDepositToAccountId("");
+    setPaymentAccounts([]);
+    setIsPaymentModalOpen(true);
+    setIsLoadingPaymentAccounts(true);
+    try {
+      const response: any = await apiClient.get("/accounting/ledgers", { nature: "ASSET", limit: 100 });
+      setPaymentAccounts(
+        extractList<PaymentAccountOption>(response).filter(
+          (account) =>
+            account.isCashLedger || account.isBankLedger || /cash|bank|upi/i.test(account.name || ""),
+        ),
+      );
+    } catch (err: any) {
+      setPaymentError(err.message || "Cash and bank accounts could not be loaded.");
+    } finally {
+      setIsLoadingPaymentAccounts(false);
+    }
+  };
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [customization, setCustomization] = useState<InvoiceCustomization>(DEFAULT_INVOICE_CUSTOMIZATION);
 
@@ -293,109 +354,24 @@ export default function InvoiceDetailPage() {
 
 
 
-  const buildInvoicePdf = async (options?: { fastForEmail?: boolean }) => {
+  const buildInvoicePdf = async (options?: { fastForEmail?: boolean; paperSize?: PdfPaperSize }) => {
     if (!invoice) return null;
-    const element = document.getElementById("printable-invoice");
-    if (!element) return null;
-
-    const fastForEmail = Boolean(options?.fastForEmail);
-    let originalTransform = "";
-    let originalWidth = "";
-    let wrapperEl: HTMLElement | null = null;
-    let originalWrapperHeight = "";
-    let originalWrapperOverflow = "";
-    try {
-      originalTransform = element.style.transform;
-      originalWidth = element.style.width;
-      wrapperEl = element.closest('.invoice-viewport-wrapper') as HTMLElement;
-      if (wrapperEl) {
-        originalWrapperHeight = wrapperEl.style.height;
-        originalWrapperOverflow = wrapperEl.style.overflow;
-        wrapperEl.style.height = '';
-        wrapperEl.style.overflow = '';
-      }
-      element.style.transform = "none";
-      element.style.width = "";
-      element.style.transformOrigin = "";
-
-      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
-        import("html2canvas"),
-        import("jspdf"),
-      ]);
-
-      const canvas = await html2canvas(element, {
-        scale: fastForEmail ? 1.5 : 2,
-        useCORS: true,
-        logging: false,
-        backgroundColor: "#ffffff",
-        windowWidth: 1200,
-      });
-
-      const imgData = canvas.toDataURL("image/jpeg", fastForEmail ? 0.9 : 0.95);
-      const pdfFormatMap: Record<string, any> = {
-        A4: "a4",
-        A5: "a5",
-        US_LETTER: "letter",
-        LEGAL: "legal",
-      };
-      const pdf = new jsPDF({
-        orientation: "portrait",
-        unit: "mm",
-        format: pdfFormatMap[selectedPaperSize] || "a4",
-        compress: true,
-      });
-
-      const pdfWidth = pdf.internal.pageSize.getWidth(); // 210mm
-      const pageHeight = pdf.internal.pageSize.getHeight(); // 297mm
-
-      const margin = 6;
-      const printableWidth = pdfWidth - margin * 2; // 198mm
-      const printableHeight = pageHeight - margin * 2; // 285mm
-      const unscaledHeight = (canvas.height * printableWidth) / canvas.width;
-
-      if (unscaledHeight <= printableHeight * 1.25) {
-        const scaleFactor = Math.min(1, printableHeight / unscaledHeight);
-        const finalWidth = printableWidth * scaleFactor;
-        const finalHeight = unscaledHeight * scaleFactor;
-        const posX = margin + (printableWidth - finalWidth) / 2;
-        const posY = margin + (printableHeight - finalHeight) / 2;
-
-        pdf.addImage(imgData, "JPEG", posX, posY, finalWidth, finalHeight, undefined, "FAST");
-      } else {
-        let heightLeft = unscaledHeight;
-        let position = margin;
-
-        pdf.addImage(imgData, "JPEG", margin, position, printableWidth, unscaledHeight, undefined, "FAST");
-        heightLeft -= printableHeight;
-
-        while (heightLeft > 25) {
-          pdf.addPage();
-          position = margin - (unscaledHeight - heightLeft);
-          pdf.addImage(imgData, "JPEG", margin, position, printableWidth, unscaledHeight, undefined, "FAST");
-          heightLeft -= printableHeight;
-        }
-      }
-
-      const safeNumber = invoice.invoiceNumber.replace(/[\/\\?%*:|"<>]/g, "_");
-      return { pdf, safeNumber };
-    } finally {
-      if (element) {
-        element.style.transform = originalTransform;
-        element.style.width = originalWidth;
-      }
-      if (wrapperEl) {
-        wrapperEl.style.height = originalWrapperHeight;
-        wrapperEl.style.overflow = originalWrapperOverflow;
-      }
-    }
+    const targetPaper = options?.paperSize || (selectedPaperSize === "THERMAL_80" ? "A4" : selectedPaperSize) || "A4";
+    return buildThemedInvoicePdf({
+      invoice: { ...(invoice as any), copyType },
+      settings: { ...invoiceThemeState, paperSize: targetPaper },
+      company: companyDetails || (currentCompany as any),
+      paperSize: targetPaper,
+      fastForEmail: Boolean(options?.fastForEmail),
+    });
   };
 
-  const handleDownloadPdf = async () => {
+  const handleDownloadPdf = async (paperOverride?: PdfPaperSize) => {
     if (!invoice) return;
     setIsGeneratingPdf(true);
     setActionError(null);
     try {
-      const built = await buildInvoicePdf();
+      const built = await buildInvoicePdf({ paperSize: paperOverride });
       if (!built) return;
       built.pdf.save(`${built.safeNumber}.pdf`);
       const msg =
@@ -527,6 +503,14 @@ export default function InvoiceDetailPage() {
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!invoice) return;
+    if (!depositToAccountId) {
+      setPaymentError(
+        lang === "gu"
+          ? "પેમેન્ટ નોંધતા પહેલાં cash અથવા bank ખાતું પસંદ કરો."
+          : "Select a cash or bank account before recording the payment.",
+      );
+      return;
+    }
 
     setIsSubmittingPayment(true);
     setPaymentError(null);
@@ -537,6 +521,8 @@ export default function InvoiceDetailPage() {
         {
           amount: Number(paymentAmount) || 0,
           paymentMode,
+          paymentDate: new Date(`${paymentDate}T12:00:00`).toISOString(),
+          depositToAccountId,
           referenceNo: paymentRef || undefined,
         },
         undefined,
@@ -854,7 +840,7 @@ export default function InvoiceDetailPage() {
                   <button
                     onClick={() => {
                       setIsDownloadDropdownOpen(false);
-                      handleDownloadPdf();
+                      handleDownloadPdf("A4");
                     }}
                     className="w-full text-left h-9 px-3 hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 font-medium cursor-pointer"
                   >
@@ -864,7 +850,7 @@ export default function InvoiceDetailPage() {
                   <button
                     onClick={() => {
                       setIsDownloadDropdownOpen(false);
-                      handleDownloadPdf();
+                      handleDownloadPdf("THERMAL_80");
                     }}
                     className="w-full text-left h-9 px-3 hover:bg-slate-50 flex items-center gap-2.5 text-slate-700 font-medium cursor-pointer"
                   >
@@ -978,9 +964,7 @@ export default function InvoiceDetailPage() {
             ) : ["ISSUED", "PARTIALLY_PAID"].includes(invoice.status) && bal > 0 ? (
               <button
                 onClick={() => {
-                  setPaymentAmount(bal);
-                  setPaymentError(null);
-                  setIsPaymentModalOpen(true);
+                  void openPaymentModal(bal);
                 }}
                 className="h-9 px-4 bg-[#1677E8] hover:bg-[#1268D3] text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center gap-2 cursor-pointer active:scale-98"
               >
@@ -1458,9 +1442,7 @@ export default function InvoiceDetailPage() {
                   <button
                     onClick={() => {
                       setShowPaymentHistory(false);
-                      setPaymentAmount(bal);
-                      setPaymentError(null);
-                      setIsPaymentModalOpen(true);
+                      void openPaymentModal(bal);
                     }}
                     className="w-full py-2.5 px-4 bg-[#1677E8] hover:bg-[#1268D3] text-white text-[13px] font-medium rounded-xl shadow-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
                   >
@@ -1704,6 +1686,42 @@ export default function InvoiceDetailPage() {
             />
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[12px] font-medium text-slate-700 uppercase mb-1">
+                Payment Date *
+              </label>
+              <CustomDatePicker
+                value={paymentDate}
+                onChange={setPaymentDate}
+                enforceFinancialYear
+              />
+            </div>
+            <div>
+              <label className="block text-[12px] font-medium text-slate-700 uppercase mb-1">
+                Deposit To Account *
+              </label>
+              <CustomCombobox
+                value={depositToAccountId}
+                onChange={(val: any) => setDepositToAccountId(val)}
+                options={depositAccounts.map((account) => ({ value: account.id, label: account.name }))}
+                placeholder={
+                  isLoadingPaymentAccounts
+                    ? "Loading cash & bank accounts..."
+                    : paymentMode === "CASH"
+                      ? "Select cash account"
+                      : "Select bank account"
+                }
+                triggerClassName="rounded-lg border-slate-300 bg-slate-50"
+              />
+              {!isLoadingPaymentAccounts && depositAccounts.length === 0 && (
+                <p className="mt-1 text-[11px] text-amber-700">
+                  {lang === "gu" ? "કોઈ cash અથવા bank ખાતું મળ્યું નથી." : "No active cash or bank account is available."}
+                </p>
+              )}
+            </div>
+          </div>
+
           <div>
             <label className="block text-[12px] font-medium text-slate-700 uppercase mb-1">
               Reference / Transaction ID
@@ -1727,7 +1745,7 @@ export default function InvoiceDetailPage() {
             </button>
             <button
               type="submit"
-              disabled={isSubmittingPayment}
+              disabled={isSubmittingPayment || isLoadingPaymentAccounts || !depositToAccountId}
               className="h-9 px-3.5 text-[13px] font-medium text-white bg-[#1677E8] hover:bg-[#1268D3] disabled:opacity-50 rounded-lg shadow-sm"
             >
               {isSubmittingPayment ? "Recording..." : "Record Payment"}

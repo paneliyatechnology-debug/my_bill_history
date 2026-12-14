@@ -1,7 +1,7 @@
 "use client";
 
 import { DraggableReportTable } from "../../components/reports/draggable-report-table";
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/auth-context";
@@ -171,6 +171,58 @@ function sortRowsWithConfig<T>(
   return copy;
 }
 
+/**
+ * Report endpoints are deployed in a few compatible envelope formats. Keep
+ * the complete endpoint payload, but lift a nested `data` object/array to the
+ * fields consumed by the report views. This prevents a valid API response from
+ * showing summary cards while its table appears empty.
+ */
+function normalizeReportResponse(payload: any): any {
+  if (Array.isArray(payload)) return { items: payload };
+  if (!payload || typeof payload !== "object") return payload;
+
+  const nested = payload.data;
+  if (Array.isArray(nested)) {
+    return {
+      ...payload,
+      items: Array.isArray(payload.items) ? payload.items : nested,
+    };
+  }
+
+  if (nested && typeof nested === "object") {
+    const merged = { ...nested, ...payload };
+    return {
+      ...merged,
+      summary: merged.summary ?? nested.summary,
+      items: merged.items ?? nested.items ?? nested.rows,
+      entries: merged.entries ?? nested.entries,
+      transactions: merged.transactions ?? nested.transactions,
+      parties: merged.parties ?? nested.parties,
+      balances: merged.balances ?? nested.balances,
+    };
+  }
+
+  return payload;
+}
+
+function matchesStaffFilter(invoice: any, staffFilter: string): boolean {
+  if (!staffFilter || staffFilter === "ALL") return true;
+  const staffValue = [
+    invoice.staffName,
+    invoice.salespersonName,
+    invoice.salesPerson,
+    invoice.createdByName,
+    invoice.createdBy?.name,
+    invoice.createdBy?.role,
+    invoice.user?.name,
+    invoice.user?.role,
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return staffValue.includes(staffFilter.toLowerCase());
+}
+
 export default function ReportsPage({
   defaultDashboard = false,
   initialTab,
@@ -259,7 +311,18 @@ export default function ReportsPage({
   // Reset pagination & sorting whenever report filters or tab changes
   useEffect(() => {
     setReportPage(1);
-  }, [filterPartyQuery, filterInvoiceType, filterInvoiceStatus, filterTransactionType, activeTab]);
+  }, [
+    filterPartyQuery,
+    filterStaff,
+    filterInvoiceType,
+    filterInvoiceStatus,
+    filterTransactionType,
+    outstandingPartyFilter,
+    selectedPartyId,
+    startDate,
+    endDate,
+    activeTab,
+  ]);
 
   useEffect(() => {
     setSortConfig(null);
@@ -376,6 +439,7 @@ export default function ReportsPage({
   >("all");
 
   const [reportData, setReportData] = useState<any>(null);
+  const reportRequestId = useRef(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isExporting, setIsExporting] = useState(false);
@@ -570,6 +634,8 @@ export default function ReportsPage({
       return;
     }
 
+    const requestId = reportRequestId.current + 1;
+    reportRequestId.current = requestId;
     setIsLoading(true);
     setError(null);
     setReportData(null);
@@ -624,6 +690,7 @@ export default function ReportsPage({
           break;
         case "outstanding":
           data = await apiClient.get("/reports/outstanding-balances", {
+            ...params,
             asOfDate: endDate,
             partyType: outstandingPartyFilter !== "ALL" ? outstandingPartyFilter : undefined,
           });
@@ -642,6 +709,7 @@ export default function ReportsPage({
           break;
         case "party-aging":
           data = await apiClient.get("/reports/party-aging", {
+            ...params,
             asOfDate: endDate,
           });
           break;
@@ -658,7 +726,7 @@ export default function ReportsPage({
           data = await apiClient.get("/reports/cash-flow", params);
           break;
         case "daybook":
-          data = await apiClient.get("/reports/daybook", { date: endDate });
+          data = await apiClient.get("/reports/daybook", { ...params, date: endDate });
           break;
         case "stock-summary":
           data = await apiClient.get("/reports/stock-summary", params);
@@ -700,11 +768,20 @@ export default function ReportsPage({
           data = await apiClient.get("/reports/sales-register", params);
           break;
       }
-      setReportData(data);
+      // Ignore a stale request if the user changed tab/period before its API
+      // response arrived. Without this guard an old FY can overwrite fresh
+      // period data across any report.
+      if (requestId === reportRequestId.current) {
+        setReportData(normalizeReportResponse(data));
+      }
     } catch (err: any) {
-      setError(err.message || "Failed to load report from server.");
+      if (requestId === reportRequestId.current) {
+        setError(err.message || "Failed to load report from server.");
+      }
     } finally {
-      setIsLoading(false);
+      if (requestId === reportRequestId.current) {
+        setIsLoading(false);
+      }
     }
   }, [activeTab, startDate, endDate, selectedPartyId, outstandingPartyFilter, lang, tenantContext.financialYearId]);
 
@@ -806,6 +883,7 @@ export default function ReportsPage({
           if (filterInvoiceType === "credit" && !isCredit) return false;
           if (filterInvoiceType === "cash" && isCredit) return false;
         }
+        if (activeTab === "sales-summary" && !matchesStaffFilter(inv, filterStaff)) return false;
         return true;
       });
       const totalTaxable = filtered.reduce((s: number, inv: any) => s + Number(inv.taxableAmount || 0), 0);
@@ -983,7 +1061,7 @@ export default function ReportsPage({
     }
 
     return [];
-  }, [reportData, isLoading, activeTab, filterPartyQuery, filterInvoiceStatus, filterInvoiceType]);
+  }, [reportData, isLoading, activeTab, filterPartyQuery, filterStaff, filterInvoiceStatus, filterInvoiceType]);
 
   if (!hasPermission("reports", "view")) {
     return (
@@ -1345,6 +1423,7 @@ export default function ReportsPage({
                       if (filterInvoiceType === "credit" && !isCredit) return false;
                       if (filterInvoiceType === "cash" && isCredit) return false;
                     }
+                    if (activeTab === "sales-summary" && !matchesStaffFilter(inv, filterStaff)) return false;
                     return true;
                   });
 
@@ -1361,6 +1440,7 @@ export default function ReportsPage({
                           type="button"
                           onClick={() => {
                             setFilterPartyQuery("");
+                            setFilterStaff("ALL");
                             setFilterInvoiceStatus("ALL");
                             setFilterInvoiceType("ALL");
                           }}
@@ -3978,7 +4058,7 @@ export default function ReportsPage({
                     },
                     {
                       id: "pl-sales",
-                      label: "Total Sales",
+                      label: "Total Debit",
                       value: selectedPartyId
                         ? formatReportInr(
                             Number(
@@ -3994,7 +4074,7 @@ export default function ReportsPage({
                     },
                     {
                       id: "pl-received",
-                      label: "Total Received",
+                      label: "Total Credit",
                       value: selectedPartyId
                         ? formatReportInr(
                             Number(
@@ -4291,9 +4371,38 @@ export default function ReportsPage({
                 />
 
                 {(() => {
-                  const rawItems = reportData.items || [];
+                  // The Outstanding Balances endpoint has returned `balances`
+                  // (and older deployments return `parties`) while the summary
+                  // is always at the top level. Reading only `items` made the
+                  // cards show data but left the table empty.
+                  const rowSources = [
+                    reportData?.items,
+                    reportData?.balances,
+                    reportData?.parties,
+                    reportData?.data,
+                    Array.isArray(reportData) ? reportData : undefined,
+                  ];
+                  const rawItems = rowSources.find((rows) => Array.isArray(rows) && rows.length > 0)
+                    || rowSources.find((rows) => Array.isArray(rows))
+                    || [];
+                  const normalizedItems = rawItems.map((row: any) => {
+                    const party = row.party || {};
+                    return {
+                      ...row,
+                      partyId: row.partyId || party.id,
+                      name: row.name || row.partyName || party.name || "—",
+                      partyType: row.partyType || row.type || party.partyType || party.type || "PARTY",
+                      phone: row.phone || row.mobile || party.phone || party.mobile || "",
+                      gstin: row.gstin || row.gstNumber || party.gstin || "",
+                      unpaidInvoicesCount: Number(row.unpaidInvoicesCount ?? row.unpaidBills ?? row.unpaidBillCount ?? 0),
+                      salesOutstanding: Number(row.salesOutstanding ?? row.receivable ?? row.receivables ?? 0),
+                      purchaseOutstanding: Number(row.purchaseOutstanding ?? row.payable ?? row.payables ?? 0),
+                      ledgerBalance: Number(row.ledgerBalance ?? row.outstandingBalance ?? row.balance ?? row.netOutstanding ?? row.outstanding ?? 0),
+                      balanceType: row.balanceType || (row.type === "CREDIT" ? "CR" : "DR"),
+                    };
+                  });
                   const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const items = rawItems.filter((b: any) => {
+                  const items = normalizedItems.filter((b: any) => {
                     if (outstandingPartyFilter !== "ALL" && b.partyType !== outstandingPartyFilter) return false;
                     if (!q) return true;
                     const name = (b.name || "").toLowerCase();
