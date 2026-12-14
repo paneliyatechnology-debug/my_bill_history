@@ -184,7 +184,7 @@ export default function PaymentOutViewPage() {
           right: Number(parsed.right) || 0,
         });
       }
-    } catch {}
+    } catch { }
   }, []);
 
   function handleSaveThermalMargins() {
@@ -577,7 +577,7 @@ export default function PaymentOutViewPage() {
 
   return (
     <div className="min-h-screen bg-[#F4F5F7] font-sans pb-24">
-      {/* 1. Top Header Bar: matches myBillBook screenshot */}
+      {/* 1. Top Header Bar: matches myownBillBookscreenshot */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3 shadow-2xs">
         <div className="flex items-center gap-3">
           <Link
@@ -738,7 +738,7 @@ export default function PaymentOutViewPage() {
           </div>
         </div>
 
-        {/* 3. Card 1: Payment Details - exact match of myBillBook layout */}
+        {/* 3. Card 1: Payment Details - exact match of myownBillBooklayout */}
         <div className="rounded-xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
           <div className="bg-[#F8FAFC] border-b border-slate-200 px-6 py-3">
             <h2 className="text-xs font-semibold text-[#182230] uppercase tracking-wider">
@@ -778,7 +778,7 @@ export default function PaymentOutViewPage() {
           </div>
         </div>
 
-        {/* 4. Card 2: Invoices settled with this payment - exact match of myBillBook table */}
+        {/* 4. Card 2: Invoices settled with this payment - exact match of myownBillBooktable */}
         <div className="rounded-xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
           <div className="bg-[#F8FAFC] border-b border-slate-200 px-6 py-3">
             <h2 className="text-xs font-semibold text-[#182230] uppercase tracking-wider">

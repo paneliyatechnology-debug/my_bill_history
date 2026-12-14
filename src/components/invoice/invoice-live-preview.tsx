@@ -1593,7 +1593,7 @@ function FestivalInvoice(props: {
             </span>
           </div>
 
-          {/* Outer Boxed Table Container matching myBillBook - 100% transparent */}
+          {/* Outer Boxed Table Container matching myownBillBook- 100% transparent */}
           <div className="mt-2 border border-black bg-transparent rounded-[1px] overflow-hidden flex flex-col justify-between">
             {/* Company Details & Invoice Metadata Row */}
             <div className="grid grid-cols-12 border-b border-black bg-transparent">
@@ -1677,7 +1677,7 @@ function FestivalInvoice(props: {
               </div>
             </div>
 
-            {/* ITEMS Table - Full Grid Rules Matching myBillBook */}
+            {/* ITEMS Table - Full Grid Rules Matching myownBillBook*/}
             <div className="w-full overflow-hidden bg-transparent">
               <table
                 className="w-full text-left text-[11px] border-collapse cursor-pointer"
@@ -1782,7 +1782,7 @@ function FestivalInvoice(props: {
             </div>
           </div>
 
-          {/* Amount in words and Signatures matching myBillBook */}
+          {/* Amount in words and Signatures matching myownBillBook*/}
           <div className="mt-3 flex items-end justify-between pt-2">
             <div className="text-[10.5px] text-slate-800 font-medium">
               <span className="font-bold">Total Amount (in words): </span>
@@ -1813,7 +1813,7 @@ function FestivalInvoice(props: {
 }
 
 // =========================================================================
-// THEME MINI CARDS (Matching myBillBook inline grid)
+// THEME MINI CARDS (Matching myownBillBookinline grid)
 // =========================================================================
 export function ThemeMiniCard({ kind }: { kind: PreviewLayout | "stylish" | "luxury" | "tally" | string }) {
   if (kind === "luxury") {
@@ -1959,7 +1959,7 @@ export function ThemeMiniCard({ kind }: { kind: PreviewLayout | "stylish" | "lux
 }
 
 // =========================================================================
-// FESTIVE THUMB (Matching myBillBook ThemeStore Carousel)
+// FESTIVE THUMB (Matching myownBillBookThemeStore Carousel)
 // =========================================================================
 export function FestiveThumb({
   name,

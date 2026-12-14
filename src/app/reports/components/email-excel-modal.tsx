@@ -78,7 +78,7 @@ export function EmailExcelModal({
             <div>
               <p className="font-semibold text-blue-900">{reportName}</p>
               <p className="text-[11px] text-blue-700">
-                A summary of this report is emailed. Download Excel separately if the spreadsheet file is needed.
+                A complete Excel document is attached to the email.
               </p>
             </div>
           </div>

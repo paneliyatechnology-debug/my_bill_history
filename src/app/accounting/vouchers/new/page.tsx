@@ -199,69 +199,58 @@ function SearchableAccountSelect({
           ? "કોઈ ખાતું મળ્યું નથી."
           : "No matching accounts found"
       }
-      minPanelWidth={440}
+      minPanelWidth={480}
       triggerClassName="rounded-xl h-10 border-slate-300"
+      panelClassName="shadow-[0_18px_45px_rgba(15,23,42,0.16)]"
       renderOption={(opt, isSelected) => {
         const acc: AccountOption = opt.data;
         const isCash = acc.isCashLedger;
         const isBank = acc.isBankLedger;
         return (
           <div
-            className={`w-full py-2 flex items-center justify-between transition-colors ${
+            className={`w-full py-2.5 flex items-center justify-between transition-colors ${
               isSelected ? "text-[#1677E8] font-medium" : "text-slate-800"
             }`}
           >
             <div className="flex flex-col min-w-0 pr-2">
               <div className="flex items-center gap-2">
                 {isBank ? (
-                  <span className="p-1 rounded bg-blue-100 text-blue-700 shrink-0">
+                  <span className="p-1.5 rounded-lg bg-blue-50 text-blue-600 shrink-0">
                     <Landmark className="w-3.5 h-3.5" />
                   </span>
                 ) : isCash ? (
-                  <span className="p-1 rounded bg-emerald-100 text-emerald-700 shrink-0">
+                  <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600 shrink-0">
                     <Wallet className="w-3.5 h-3.5" />
                   </span>
                 ) : (
-                  <span className="p-1 rounded bg-slate-100 text-slate-500 shrink-0">
+                  <span className="p-1.5 rounded-lg bg-slate-50 text-slate-500 shrink-0">
                     <BookOpen className="w-3.5 h-3.5" />
                   </span>
                 )}
-                <span className="font-semibold text-[13px] text-slate-900 truncate">
+                <span className="font-semibold text-[12px] text-slate-900 truncate">
                   {acc.name}
                 </span>
                 {acc.code && (
-                  <span className="font-mono text-[11px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded shrink-0">
+                  <span className="font-mono text-[10px] font-medium text-slate-500 border-l border-slate-200 pl-2 shrink-0">
                     {acc.code}
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-1.5 mt-1 ml-6 text-[11px] text-slate-500">
+              <div className="mt-1 ml-8 truncate text-[10.5px] text-slate-600">
                 {acc.group?.name && (
-                  <span className="truncate max-w-[140px] font-medium text-slate-600">
+                  <span className="font-medium text-slate-600">
                     {acc.group.name}
                   </span>
                 )}
                 {acc.group?.nature && (
-                  <span
-                    className={`ml-1 text-[9.5px] uppercase font-bold px-1.5 py-0.2 rounded ${
-                      acc.group.nature === "ASSET"
-                        ? "bg-blue-50 text-blue-700 border border-blue-200"
-                        : acc.group.nature === "LIABILITY"
-                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                        : acc.group.nature === "EXPENSE"
-                        ? "bg-purple-50 text-purple-700 border border-purple-200"
-                        : "bg-amber-50 text-amber-700 border border-amber-200"
-                    }`}
-                  >
-                    {acc.group.nature}
-                  </span>
+                  <span className="font-medium text-[#4B6B98]"> · {acc.group.nature}</span>
                 )}
               </div>
             </div>
 
             <div className="text-right shrink-0">
               {acc.currentBalance !== undefined && (
-                <div className="font-mono font-medium text-[12px] text-slate-800">
+                <div className="font-mono font-medium text-[11px] text-slate-700">
                   ₹{Math.abs(Number(acc.currentBalance)).toLocaleString("en-IN", {
                     minimumFractionDigits: 2,
                   })}
@@ -277,9 +266,8 @@ function SearchableAccountSelect({
                 </div>
               )}
               {isSelected && (
-                <div className="flex items-center justify-end gap-1 mt-0.5 text-[#1677E8] text-[11px] font-semibold">
+                <div className="flex items-center justify-end mt-0.5 text-[#1677E8]">
                   <Check className="w-3.5 h-3.5" />
-                  <span>Selected</span>
                 </div>
               )}
             </div>
@@ -756,7 +744,7 @@ function NewVoucherForm() {
               className="text-emerald-700 hover:text-emerald-800 flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100/80 px-3.5 py-1.5 rounded-xl border border-emerald-200 transition-colors font-semibold text-xs cursor-pointer shadow-2xs"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span>{lang === "gu" ? "+ લાઇન ઉમેરો" : "+ Add Row"}</span>
+              <span>{lang === "gu" ? "લાઇન ઉમેરો" : "Add Row"}</span>
             </button>
           </div>
 

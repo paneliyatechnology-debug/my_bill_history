@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useAuth } from "../../../context/auth-context";
 import { apiClient, extractList } from "../../../lib/api-client";
@@ -8,7 +8,7 @@ import { Modal } from "../../../components/ui/modal";
 import { Badge, StatusBadge } from "../../../components/ui/badge";
 import { DataTable, ColumnDef } from "../../../components/ui/data-table";
 import { CustomSelect } from "../../../components/ui/custom-select";
-import { ShieldAlert } from "lucide-react";
+import { BookOpenCheck, CircleCheck, RotateCcw, ShieldAlert } from "lucide-react";
 import { formatDate, getTodayDate } from "@/lib/date-utils";
 
 interface JournalLine {
@@ -118,6 +118,15 @@ export default function VouchersPage() {
     DEBIT_NOTE: { dot: "bg-indigo-500", text: "text-indigo-700" },
     CREDIT_NOTE: { dot: "bg-teal-500", text: "text-teal-700" },
   };
+
+  const voucherSummary = useMemo(() => {
+    const posted = vouchers.filter((voucher) => !voucher.isCancelled).length;
+    const reversed = vouchers.length - posted;
+    const totalValue = vouchers
+      .filter((voucher) => !voucher.isCancelled)
+      .reduce((sum, voucher) => sum + Number(voucher.totalAmount || 0), 0);
+    return { posted, reversed, totalValue };
+  }, [vouchers]);
 
   const columns: ColumnDef<Voucher>[] = [
     {
@@ -239,45 +248,65 @@ export default function VouchersPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-[#E5E7EB] shadow-subtle">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="typo-page-title text-[#182230] leading-tight">
-              {lang === "gu"
-                ? "નામા વાઉચર રજિસ્ટર (Vouchers Register)"
-                : "Double-Entry Voucher Register"}
-            </h1>
+    <div className="space-y-5">
+      {/* Purpose-led register header */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-subtle">
+        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="flex min-w-0 items-start gap-3.5">
+            <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1677E8]">
+              <BookOpenCheck className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="typo-page-title text-[#182230] leading-tight">
+                {lang === "gu" ? "નામા વાઉચર રજિસ્ટર" : "Voucher Register"}
+              </h1>
+              <p className="typo-page-subtitle mt-1 break-words font-normal leading-relaxed text-[#667085]">
+                {lang === "gu"
+                  ? "દરેક Sales, Purchase, Receipt, Payment અને Journal postingની double-entry audit trail."
+                  : "Your double-entry audit trail for every Sales, Purchase, Receipt, Payment, and Journal posting."}
+              </p>
+            </div>
           </div>
-          <p className="typo-page-subtitle text-[#667085] mt-1 leading-relaxed break-words font-normal">
-            {lang === "gu"
-              ? "રોજમેળ, જમા-ઉધાર, જર્નલ, બેંક અને રોકડ વાઉચરોનું રજિસ્ટર"
-              : "Immutable journal entries, receipts, payments, and contra vouchers"}
-          </p>
+
+          {hasPermission("accounting", "create") && (
+            <Link
+              href="/accounting/vouchers/new"
+              className="inline-flex h-9 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#1677E8] px-3.5 text-white shadow-xs transition-all hover:bg-[#1268D3] active:bg-[#0D5FC4] sm:w-auto"
+            >
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+              </svg>
+              <span>{lang === "gu" ? "નવું વાઉચર લખો" : "Record New Voucher"}</span>
+            </Link>
+          )}
         </div>
 
-        {hasPermission("accounting", "create") && (
-          <Link
-            href="/accounting/vouchers/new"
-            className="inline-flex items-center justify-center gap-2 h-9 px-3.5 bg-[#1677E8] hover:bg-[#1268D3] active:bg-[#0D5FC4] text-white typo-btn-primary rounded-xl shadow-xs transition-all w-full sm:w-auto shrink-0"
-          >
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2.5}
-                d="M12 4v16m8-8H4"
-              />
-            </svg>
-            <span>{lang === "gu" ? "નવું વાઉચર લખો" : "Record New Voucher"}</span>
-          </Link>
-        )}
+        <div className="grid grid-cols-1 border-t border-slate-100 bg-slate-50/50 sm:grid-cols-3">
+          <div className="flex items-center gap-2.5 border-b border-slate-100 px-5 py-3 sm:border-b-0 sm:border-r">
+            <CircleCheck className="h-4 w-4 shrink-0 text-emerald-600" />
+            <span className="text-xs text-slate-500">Posted entries</span>
+            <strong className="ml-auto text-sm tabular-nums text-slate-900">{voucherSummary.posted}</strong>
+          </div>
+          <div className="flex items-center gap-2.5 border-b border-slate-100 px-5 py-3 sm:border-b-0 sm:border-r">
+            <RotateCcw className="h-4 w-4 shrink-0 text-rose-500" />
+            <span className="text-xs text-slate-500">Reversed entries</span>
+            <strong className="ml-auto text-sm tabular-nums text-slate-900">{voucherSummary.reversed}</strong>
+          </div>
+          <div className="flex items-center gap-2.5 px-5 py-3">
+            <span className="h-3.5 w-3.5 shrink-0 rounded-full border-[3px] border-blue-100 bg-[#1677E8]" />
+            <span className="text-xs text-slate-500">Posted value</span>
+            <strong className="ml-auto text-sm tabular-nums text-slate-900">₹{voucherSummary.totalValue.toLocaleString("en-IN", { maximumFractionDigits: 2 })}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-blue-100 bg-blue-50/40 px-4 py-3 text-xs text-slate-600">
+        <span className="font-semibold text-slate-800">Use this register to:</span>
+        <span>View debit and credit lines</span>
+        <span className="hidden text-slate-300 sm:inline">•</span>
+        <span>Verify posted entries</span>
+        <span className="hidden text-slate-300 sm:inline">•</span>
+        <span>Reverse an incorrect entry with an audit trail</span>
       </div>
 
       {error && (

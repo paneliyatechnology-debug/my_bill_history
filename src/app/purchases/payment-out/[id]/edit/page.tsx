@@ -431,7 +431,7 @@ export default function EditPaymentOutPage() {
   return (
     <div className="min-h-screen bg-[#F4F5F7] font-sans pb-24">
       <form onSubmit={handleSubmit}>
-        {/* 1. Top Header Bar: matches myBillBook edit screenshot */}
+        {/* 1. Top Header Bar: matches myownBillBookedit screenshot */}
         <div className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3 shadow-2xs">
           <div className="flex items-center gap-3">
             <Link

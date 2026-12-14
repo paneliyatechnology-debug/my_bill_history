@@ -79,7 +79,7 @@ interface NavSection {
   planKey?: string;
 }
 
-// Exact MyBillBook Hierarchical Menu Structure with Standardized Lucide Icon System
+// Exact myownBillBookHierarchical Menu Structure with Standardized Lucide Icon System
 const navigationSections: NavSection[] = [
   // --- MAIN NAVIGATION ---
   {
@@ -199,20 +199,20 @@ const navigationSections: NavSection[] = [
       },
       */
       {
-        name: "Delivery Challan",
-        nameGujarati: "ડિલિવરી ચલણ",
-        href: "/sales/delivery-challan",
-        module: "delivery_challans",
-        action: "view",
-        planKey: "deliveryChallan",
-      },
-      {
         name: "Sales Invoices",
         nameGujarati: "વેચાણ બિલ (Invoices)",
         href: "/sales/invoices",
         module: "sales_invoices",
         action: "view",
         planKey: "salesInvoices",
+      },
+      {
+        name: "Delivery Challan",
+        nameGujarati: "ડિલિવરી ચલણ",
+        href: "/sales/delivery-challan",
+        module: "delivery_challans",
+        action: "view",
+        planKey: "deliveryChallan",
       },
       /* Hidden from Sales sidebar menu
       {
@@ -260,20 +260,20 @@ const navigationSections: NavSection[] = [
     icon: <ShoppingBag className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />,
     items: [
       {
-        name: "Purchase Orders",
-        nameGujarati: "ખરીદી ઓર્ડર",
-        href: "/purchases/orders",
-        module: "purchases",
-        action: "view",
-        planKey: "purchaseOrders",
-      },
-      {
         name: "Purchase Invoices",
         nameGujarati: "ખરીદી બિલ & સ્કેનર",
         href: "/purchases",
         module: "purchases",
         action: "view",
         planKey: "purchaseInvoices",
+      },
+      {
+        name: "Purchase Orders",
+        nameGujarati: "ખરીદી ઓર્ડર",
+        href: "/purchases/orders",
+        module: "purchases",
+        action: "view",
+        planKey: "purchaseOrders",
       },
       {
         name: "Payment Out",
@@ -359,11 +359,19 @@ const navigationSections: NavSection[] = [
     icon: <FileText className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />,
     items: [
       {
-        name: "Voucher List",
-        nameGujarati: "વાઉચર લિસ્ટ (All Vouchers)",
-        href: "/accounting/vouchers",
+        name: "Chart of Accounts",
+        nameGujarati: "ખાતાની યાદી (Chart of Accounts)",
+        href: "/accounting/chart-of-accounts",
         module: "accounting",
         action: "view",
+        planKey: "doubleEntryLedgers",
+      },
+      {
+        name: "Opening Balances",
+        nameGujarati: "ઓપનિંગ બેલેન્સ",
+        href: "/accounting/opening-balances",
+        module: "accounting",
+        action: "edit",
         planKey: "doubleEntryLedgers",
       },
       {
@@ -372,6 +380,14 @@ const navigationSections: NavSection[] = [
         href: "/accounting/vouchers/new",
         module: "accounting",
         action: "create",
+        planKey: "doubleEntryLedgers",
+      },
+      {
+        name: "Voucher List",
+        nameGujarati: "વાઉચર લિસ્ટ (All Vouchers)",
+        href: "/accounting/vouchers",
+        module: "accounting",
+        action: "view",
         planKey: "doubleEntryLedgers",
       },
       {
@@ -391,27 +407,11 @@ const navigationSections: NavSection[] = [
         planKey: "doubleEntryLedgers",
       },
       {
-        name: "Opening Balances",
-        nameGujarati: "ઓપનિંગ બેલેન્સ",
-        href: "/accounting/opening-balances",
-        module: "accounting",
-        action: "edit",
-        planKey: "doubleEntryLedgers",
-      },
-      {
         name: "Bank Reconciliation",
         nameGujarati: "બેંક રિકન્સિલિયેશન",
         href: "/finance/cash-bank/reconciliation",
         module: "accounting",
         action: "view",
-      },
-      {
-        name: "Chart of Accounts",
-        nameGujarati: "ખાતાની યાદી (Chart of Accounts)",
-        href: "/accounting/chart-of-accounts",
-        module: "accounting",
-        action: "view",
-        planKey: "doubleEntryLedgers",
       },
     ],
   },
@@ -450,28 +450,6 @@ const navigationSections: NavSection[] = [
     icon: <Repeat className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />,
   },
   */
-  {
-    id: "pos",
-    name: "POS Billing",
-    nameGujarati: "ઝડપી કાઉન્ટર POS",
-    group: "ACCOUNTING",
-    href: "/sales/pos",
-    module: "sales_invoices",
-    action: "view",
-    planKey: "posBilling",
-    icon: <Calculator className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />,
-  },
-  {
-    id: "pos_orders",
-    name: "POS Orders",
-    nameGujarati: "પીઓએસ ઓર્ડર્સ",
-    group: "ACCOUNTING",
-    href: "/sales/pos/orders",
-    module: "sales_invoices",
-    action: "view",
-    planKey: "posOrders",
-    icon: <Receipt className="w-[18px] h-[18px] shrink-0" strokeWidth={1.75} />,
-  },
   {
     id: "settings",
     name: "Settings",
@@ -974,133 +952,133 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       titleGujarati: string;
       minTier: string;
     }> = [
-      {
-        prefix: "/sales/quotations",
-        planKey: "quotations",
-        title: "Quotation & Estimates",
-        titleGujarati: "કાચું બિલ અને એસ્ટીમેટ",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/sales/proforma",
-        planKey: "proformaInvoice",
-        title: "Proforma Invoices",
-        titleGujarati: "પ્રોફોર્મા ઇન્વોઇસ",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/sales/delivery-challan",
-        planKey: "deliveryChallan",
-        title: "Delivery Challans",
-        titleGujarati: "ડિલિવરી ચલણ",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/sales/e-invoices",
-        planKey: "eInvoiceEwaybill",
-        title: "E-Invoices & E-Way Bills",
-        titleGujarati: "ઈ-ઇનવોઇસ અને ઈ-વે બિલ",
-        minTier: "Distribution Enterprise",
-      },
-      {
-        prefix: "/sales/credit-note",
-        planKey: "creditDebitNotes",
-        title: "Credit Notes",
-        titleGujarati: "ક્રેડિટ નોટ",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/sales/debit-note",
-        planKey: "creditDebitNotes",
-        title: "Debit Notes",
-        titleGujarati: "ડેબિટ નોટ",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/sales/automated-billing",
-        planKey: "automatedBills",
-        title: "Automated Recurring Billing",
-        titleGujarati: "ઓટોમેટેડ બિલિંગ",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/sales/pos/orders",
-        planKey: "posOrders",
-        title: "POS Counter Orders",
-        titleGujarati: "પીઓએસ કાઉન્ટર ઓર્ડર્સ",
-        minTier: "Retail Basic / Wholesale Pro",
-      },
-      {
-        prefix: "/masters/warehouses",
-        planKey: "stockTransfers",
-        title: "Multi-Godown Warehouses",
-        titleGujarati: "ગોડાઉન અને વેરહાઉસ મેનેજમેન્ટ",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/purchases/orders",
-        planKey: "purchaseOrders",
-        title: "Purchase Orders",
-        titleGujarati: "ખરીદી ઓર્ડર",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/purchases/debit-note",
-        planKey: "creditDebitNotes",
-        title: "Debit Notes",
-        titleGujarati: "ડેબિટ નોટ",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/purchases/debit-memo",
-        planKey: "creditDebitNotes",
-        title: "Debit Memos",
-        titleGujarati: "ડેબિટ મેમો",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/accounting",
-        planKey: "doubleEntryLedgers",
-        title: "Double-Entry Accounting & Vouchers",
-        titleGujarati: "ડબલ-એન્ટ્રી ખાતાવહી અને વાઉચર્સ",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/vouchers",
-        planKey: "doubleEntryLedgers",
-        title: "Double-Entry Accounting & Vouchers",
-        titleGujarati: "ડબલ-એન્ટ્રી ખાતાવહી અને વાઉચર્સ",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/finance/ai-collections",
-        planKey: "whatsAppReminders",
-        title: "WhatsApp Payment Reminders",
-        titleGujarati: "WhatsApp ઓટો ઉઘરાણી",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/app/sam",
-        planKey: "payrollStaff",
-        title: "Staff Attendance & Payroll",
-        titleGujarati: "સ્ટાફ હાજરી અને પગાર",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/settings/user-management",
-        planKey: "userManagementRbac",
-        title: "Staff Roles & User Management",
-        titleGujarati: "સ્ટાફ રોલ્સ અને વપરાશકર્તા સંચાલન",
-        minTier: "Wholesale Pro",
-      },
-      {
-        prefix: "/settings/roles",
-        planKey: "userManagementRbac",
-        title: "Role & Permission Configuration",
-        titleGujarati: "રોલ અને પરવાનગી રૂપરેખાંકન",
-        minTier: "Wholesale Pro",
-      },
-    ];
+        {
+          prefix: "/sales/quotations",
+          planKey: "quotations",
+          title: "Quotation & Estimates",
+          titleGujarati: "કાચું બિલ અને એસ્ટીમેટ",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/sales/proforma",
+          planKey: "proformaInvoice",
+          title: "Proforma Invoices",
+          titleGujarati: "પ્રોફોર્મા ઇન્વોઇસ",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/sales/delivery-challan",
+          planKey: "deliveryChallan",
+          title: "Delivery Challans",
+          titleGujarati: "ડિલિવરી ચલણ",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/sales/e-invoices",
+          planKey: "eInvoiceEwaybill",
+          title: "E-Invoices & E-Way Bills",
+          titleGujarati: "ઈ-ઇનવોઇસ અને ઈ-વે બિલ",
+          minTier: "Distribution Enterprise",
+        },
+        {
+          prefix: "/sales/credit-note",
+          planKey: "creditDebitNotes",
+          title: "Credit Notes",
+          titleGujarati: "ક્રેડિટ નોટ",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/sales/debit-note",
+          planKey: "creditDebitNotes",
+          title: "Debit Notes",
+          titleGujarati: "ડેબિટ નોટ",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/sales/automated-billing",
+          planKey: "automatedBills",
+          title: "Automated Recurring Billing",
+          titleGujarati: "ઓટોમેટેડ બિલિંગ",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/sales/pos/orders",
+          planKey: "posOrders",
+          title: "POS Counter Orders",
+          titleGujarati: "પીઓએસ કાઉન્ટર ઓર્ડર્સ",
+          minTier: "Retail Basic / Wholesale Pro",
+        },
+        {
+          prefix: "/masters/warehouses",
+          planKey: "stockTransfers",
+          title: "Multi-Godown Warehouses",
+          titleGujarati: "ગોડાઉન અને વેરહાઉસ મેનેજમેન્ટ",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/purchases/orders",
+          planKey: "purchaseOrders",
+          title: "Purchase Orders",
+          titleGujarati: "ખરીદી ઓર્ડર",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/purchases/debit-note",
+          planKey: "creditDebitNotes",
+          title: "Debit Notes",
+          titleGujarati: "ડેબિટ નોટ",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/purchases/debit-memo",
+          planKey: "creditDebitNotes",
+          title: "Debit Memos",
+          titleGujarati: "ડેબિટ મેમો",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/accounting",
+          planKey: "doubleEntryLedgers",
+          title: "Double-Entry Accounting & Vouchers",
+          titleGujarati: "ડબલ-એન્ટ્રી ખાતાવહી અને વાઉચર્સ",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/vouchers",
+          planKey: "doubleEntryLedgers",
+          title: "Double-Entry Accounting & Vouchers",
+          titleGujarati: "ડબલ-એન્ટ્રી ખાતાવહી અને વાઉચર્સ",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/finance/ai-collections",
+          planKey: "whatsAppReminders",
+          title: "WhatsApp Payment Reminders",
+          titleGujarati: "WhatsApp ઓટો ઉઘરાણી",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/app/sam",
+          planKey: "payrollStaff",
+          title: "Staff Attendance & Payroll",
+          titleGujarati: "સ્ટાફ હાજરી અને પગાર",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/settings/user-management",
+          planKey: "userManagementRbac",
+          title: "Staff Roles & User Management",
+          titleGujarati: "સ્ટાફ રોલ્સ અને વપરાશકર્તા સંચાલન",
+          minTier: "Wholesale Pro",
+        },
+        {
+          prefix: "/settings/roles",
+          planKey: "userManagementRbac",
+          title: "Role & Permission Configuration",
+          titleGujarati: "રોલ અને પરવાનગી રૂપરેખાંકન",
+          minTier: "Wholesale Pro",
+        },
+      ];
 
     for (const rule of ROUTE_PLAN_RESTRICTIONS) {
       if (pathname === rule.prefix || pathname.startsWith(rule.prefix + "/")) {
@@ -1246,19 +1224,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }}
       className="h-[100dvh] h-screen w-full flex overflow-hidden bg-[#F5F8FC] print:h-auto print:min-h-0 print:overflow-visible print:bg-white print:block"
     >
-      {/* 1. DEDICATED MYBILLBOOK SETTINGS SIDEBAR (When in Settings mode and permission granted) */}
+      {/* 1. DEDICATED myownBillBookSETTINGS SIDEBAR (When in Settings mode and permission granted) */}
       {isSettingsPage && !routePermissionDenied && (
         <div className="hidden lg:flex shrink-0 h-full print:hidden">
           <SettingsSidebar />
         </div>
       )}
 
-      {/* 2. REGULAR DESKTOP MYBILLBOOK SIDEBAR (When in dashboard mode and not in full-screen purchase bill mode, or when settings permission denied) */}
+      {/* 2. REGULAR DESKTOP myownBillBookSIDEBAR (When in dashboard mode and not in full-screen purchase bill mode, or when settings permission denied) */}
       {(!isSettingsPage || routePermissionDenied) && !isPurchaseBillPage && (
         <aside
-          className={`hidden lg:flex flex-col shrink-0 h-full border-r border-slate-200/90 bg-white text-slate-800 transition-all duration-300 z-30 select-none print:hidden ${
-            isSidebarCollapsed ? "w-[72px]" : "w-[240px]"
-          }`}
+          className={`hidden lg:flex flex-col shrink-0 h-full border-r border-slate-200/90 bg-white text-slate-800 transition-all duration-300 z-30 select-none print:hidden ${isSidebarCollapsed ? "w-[72px]" : "w-[240px]"
+            }`}
         >
           {/* Top Brand Logo matching Reference Image */}
           <div className="shrink-0 h-[60px] flex items-center justify-between px-3.5 border-b border-slate-200/80 bg-white">
@@ -1340,14 +1317,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           isSidebarCollapsed ? scheduleCloseCollapsedFlyout : undefined
                         }
                         className={`flex items-center transition-all ${isSidebarCollapsed
-                            ? `w-11 h-11 mx-auto justify-center rounded-xl ${isActive
-                              ? "text-[#2563EB] typo-nav-active bg-[#EFF6FF] shadow-2xs"
-                              : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 typo-nav"
-                            }`
-                            : `gap-3 px-3.5 py-2 rounded-xl ${isActive
-                              ? "text-[#2563EB] typo-nav-active bg-[#EFF6FF] shadow-2xs"
-                              : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 typo-nav"
-                            }`
+                          ? `w-11 h-11 mx-auto justify-center rounded-xl ${isActive
+                            ? "text-[#2563EB] typo-nav-active bg-[#EFF6FF] shadow-2xs"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 typo-nav"
+                          }`
+                          : `gap-3 px-3.5 py-2 rounded-xl ${isActive
+                            ? "text-[#2563EB] typo-nav-active bg-[#EFF6FF] shadow-2xs"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 typo-nav"
+                          }`
                           }`}
                         title={
                           isSidebarCollapsed
@@ -1393,8 +1370,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       <Link
                         href={section.items?.[0]?.href || "#"}
                         className={`w-11 h-11 mx-auto flex items-center justify-center rounded-xl text-xs font-medium transition-all ${hasActiveChild
-                            ? "text-[#2563EB] font-bold bg-[#EFF6FF] shadow-2xs"
-                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                          ? "text-[#2563EB] font-bold bg-[#EFF6FF] shadow-2xs"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                           }`}
                       >
                         <span
@@ -1409,7 +1386,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   );
                 }
 
-                // Expanded mode: Standard MyBillBook accordion item
+                // Expanded mode: Standard myownBillBookaccordion item
                 return (
                   <React.Fragment key={section.id}>
                     {showGroupHeader && (
@@ -1422,8 +1399,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         type="button"
                         onClick={() => toggleSection(section.id)}
                         className={`w-full flex items-center justify-between px-3.5 py-2 rounded-xl transition-all ${hasActiveChild
-                            ? "text-[#2563EB] typo-nav-active bg-[#EFF6FF]/70"
-                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 typo-nav"
+                          ? "text-[#2563EB] typo-nav-active bg-[#EFF6FF]/70"
+                          : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 typo-nav"
                           }`}
                         title={section.name}
                       >
@@ -1471,8 +1448,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                 key={`${item.name}-${item.href}`}
                                 href={item.href}
                                 className={`group relative flex items-center justify-between py-1.5 px-2.5 rounded-xl transition-all duration-150 ${isItemActive
-                                    ? "text-[#2563EB] typo-nav-active bg-[#EFF6FF] shadow-2xs"
-                                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 typo-nav"
+                                  ? "text-[#2563EB] typo-nav-active bg-[#EFF6FF] shadow-2xs"
+                                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-50 typo-nav"
                                   }`}
                               >
                                 <div className="flex items-center gap-2 truncate min-w-0">
@@ -1540,11 +1517,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                               key={`${item.name}-${item.href}`}
                               href={item.href}
                               onClick={() => setHoveredCollapsedMenu(null)}
-                              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                                isSubActive
+                              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${isSubActive
                                   ? "bg-[#EFF6FF] text-[#2563EB] font-semibold"
                                   : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
-                              }`}
+                                }`}
                             >
                               {isSubActive && (
                                 <span
@@ -1570,11 +1546,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                         <Link
                           href={hoveredSection.href}
                           onClick={() => setHoveredCollapsedMenu(null)}
-                          className={`flex items-center justify-between gap-3 min-w-[168px] px-3.5 py-2.5 rounded-xl border shadow-[0_12px_32px_-8px_rgba(15,23,42,0.14)] text-xs font-medium transition-colors ${
-                            isDirectActive
+                          className={`flex items-center justify-between gap-3 min-w-[168px] px-3.5 py-2.5 rounded-xl border shadow-[0_12px_32px_-8px_rgba(15,23,42,0.14)] text-xs font-medium transition-colors ${isDirectActive
                               ? "bg-[#EFF6FF] border-blue-200 text-[#2563EB] font-semibold"
                               : "bg-white border-slate-200/90 text-slate-700 hover:text-slate-900 hover:bg-slate-50"
-                          }`}
+                            }`}
                         >
                           <span className="truncate">
                             {lang === "gu" ? hoveredSection.nameGujarati : hoveredSection.name}
@@ -1752,13 +1727,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main
           id="main-content"
           tabIndex={-1}
-          className={`flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden relative z-10 ${
-            isPurchaseBillPage
+          className={`flex-1 min-w-0 min-h-0 overflow-y-auto overflow-x-hidden relative z-10 ${isPurchaseBillPage
               ? "p-2 sm:p-3 lg:p-4 pb-28 overscroll-y-contain focus:outline-none print:p-0 print:m-0 print:overflow-visible print:h-auto print:w-full print:block"
               : isStudioPage
                 ? "p-3 sm:p-4 lg:px-5 lg:py-4 pb-28 lg:pb-28 overscroll-y-contain focus:outline-none print:p-0 print:m-0 print:overflow-visible print:h-auto print:w-full print:block"
-                : "p-3 sm:p-4 lg:px-5 lg:py-4 pb-24 lg:pb-8 overscroll-y-contain focus:outline-none print:p-0 print:m-0 print:overflow-visible print:h-auto print:w-full print:block"
-          }`}
+            : "p-3 sm:p-4 lg:px-5 lg:py-4 pb-24 lg:pb-8 overscroll-y-contain focus:outline-none print:p-0 print:m-0 print:overflow-visible print:h-auto print:w-full print:block"
+            }`}
         >
           <div
             className="w-full min-w-0 max-w-none print:max-w-none print:w-full print:p-0 print:m-0"
@@ -1908,8 +1882,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           href={sec.href}
                           onClick={() => setIsMobileMenuOpen(false)}
                           className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${activeNav.isDirectLinkActive(sec.id, sec.href)
-                              ? "bg-[#EFF6FF] text-[#2563EB] font-bold shadow-2xs"
-                              : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                            ? "bg-[#EFF6FF] text-[#2563EB] font-bold shadow-2xs"
+                            : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                             }`}
                         >
                           <span className={activeNav.isDirectLinkActive(sec.id, sec.href) ? "text-[#2563EB]" : "text-slate-500"}>
@@ -1936,8 +1910,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                                   href={item.href}
                                   onClick={() => setIsMobileMenuOpen(false)}
                                   className={`group relative flex items-center justify-between py-2 px-2.5 rounded-xl text-xs font-medium transition-all duration-150 ${isItemActive
-                                      ? "bg-[#EFF6FF] text-[#2563EB] font-bold shadow-2xs"
-                                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
+                                    ? "bg-[#EFF6FF] text-[#2563EB] font-bold shadow-2xs"
+                                    : "text-slate-600 hover:text-slate-900 hover:bg-slate-50"
                                     }`}
                                 >
                                   <div className="flex items-center gap-2 truncate min-w-0">
@@ -2028,8 +2002,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link
             href="/"
             className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-[10px] font-bold transition-colors ${pathname === "/"
-                ? "text-[#1677E8]"
-                : "text-slate-500 hover:text-slate-900"
+              ? "text-[#1677E8]"
+              : "text-slate-500 hover:text-slate-900"
               }`}
           >
             <svg
@@ -2051,8 +2025,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link
             href="/sales/invoices"
             className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-[10px] font-bold transition-colors ${pathname.startsWith("/sales/invoices")
-                ? "text-[#1677E8]"
-                : "text-slate-500 hover:text-slate-900"
+              ? "text-[#1677E8]"
+              : "text-slate-500 hover:text-slate-900"
               }`}
           >
             <svg
@@ -2074,8 +2048,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link
             href="/sales/pos"
             className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-[10px] font-bold transition-colors ${pathname === "/sales/pos"
-                ? "text-[#1677E8]"
-                : "text-[#667085] hover:text-[#202124]"
+              ? "text-[#1677E8]"
+              : "text-[#667085] hover:text-[#202124]"
               }`}
           >
             <div className="w-8 h-8 -mt-3 rounded-full bg-[#1677E8] text-white flex items-center justify-center shadow-blue-500/20">
@@ -2099,8 +2073,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <Link
             href="/purchases"
             className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-[10px] font-bold transition-colors ${pathname.startsWith("/purchases")
-                ? "text-[#1677E8]"
-                : "text-[#667085] hover:text-[#202124]"
+              ? "text-[#1677E8]"
+              : "text-[#667085] hover:text-[#202124]"
               }`}
           >
             <svg

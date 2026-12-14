@@ -238,7 +238,8 @@ export function resolveActiveNavigation(rawPath: string): {
   // 6. DIRECT / ACCOUNTING SOLUTIONS / BUSINESS TOOLS SECTIONS
   // =========================================================================
   else if (
-    isPathPrefixMatch(path, "/finance/cash-bank") ||
+    (isPathPrefixMatch(path, "/finance/cash-bank") &&
+      !isPathPrefixMatch(path, "/finance/cash-bank/reconciliation")) ||
     isPathPrefixMatch(path, "/cash-bank")
   ) {
     activeSectionId = "cash_bank";
@@ -376,6 +377,12 @@ export function resolveActiveNavigation(rawPath: string): {
   ) {
     activeSectionId = "vouchers";
     activeSubItemHref = "/accounting/chart-of-accounts";
+  } else if (isPathPrefixMatch(path, "/accounting/opening-balances")) {
+    activeSectionId = "vouchers";
+    activeSubItemHref = "/accounting/opening-balances";
+  } else if (isPathPrefixMatch(path, "/finance/cash-bank/reconciliation")) {
+    activeSectionId = "vouchers";
+    activeSubItemHref = "/finance/cash-bank/reconciliation";
   } else if (isPathPrefixMatch(path, "/activity-logs")) {
     activeSectionId = "activity_logs";
   } else if (

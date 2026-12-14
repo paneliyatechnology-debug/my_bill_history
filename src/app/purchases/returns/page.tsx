@@ -319,8 +319,8 @@ export default function PurchaseReturnsPage() {
             {pathname?.includes("debit-memo")
               ? (lang === "gu" ? "ડેબિટ મેમો (Debit Memo)" : "Debit Memo")
               : isDebitNote
-              ? (lang === "gu" ? "ડેબિટ નોટ (Debit Note)" : "Debit Note")
-              : (lang === "gu" ? "ખરીદી પરત (Purchase Return)" : "Purchase Return")}
+                ? (lang === "gu" ? "ડેબિટ નોટ (Debit Note)" : "Debit Note")
+                : (lang === "gu" ? "ખરીદી પરત (Purchase Return)" : "Purchase Return")}
           </h1>
         </div>
 
@@ -365,8 +365,8 @@ export default function PurchaseReturnsPage() {
               pathname?.includes("debit-memo")
                 ? "/purchases/debit-memo/create"
                 : isDebitNote
-                ? "/purchases/debit-note/create"
-                : "/purchases/returns/create"
+                  ? "/purchases/debit-note/create"
+                  : "/purchases/returns/create"
             }
             className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#4338CA] h-9 px-3 text-[13px] font-medium text-white shadow-xs hover:bg-[#3730A3] transition-colors"
           >
@@ -374,8 +374,8 @@ export default function PurchaseReturnsPage() {
               {pathname?.includes("debit-memo")
                 ? (lang === "gu" ? "ડેબિટ મેમો બનાવો" : "Create Debit Memo")
                 : isDebitNote
-                ? (lang === "gu" ? "ડેબિટ નોટ બનાવો" : "Create Debit Note")
-                : (lang === "gu" ? "ખરીદી પરત બનાવો" : "Create Purchase Return")}
+                  ? (lang === "gu" ? "ડેબિટ નોટ બનાવો" : "Create Debit Note")
+                  : (lang === "gu" ? "ખરીદી પરત બનાવો" : "Create Purchase Return")}
             </span>
           </Link>
         </div>
@@ -449,9 +449,8 @@ export default function PurchaseReturnsPage() {
                         setDateRangePreset(key as DateRangePreset);
                         if (key !== "CUSTOM") setIsDatePickerOpen(false);
                       }}
-                      className={`flex w-full items-center justify-between px-3 py-2 text-left hover:bg-slate-50 ${
-                        dateRangePreset === key ? "font-semibold text-[#4338CA] bg-indigo-50/50" : "text-slate-700"
-                      }`}
+                      className={`flex w-full items-center justify-between px-3 py-2 text-left hover:bg-slate-50 ${dateRangePreset === key ? "font-semibold text-[#4338CA] bg-indigo-50/50" : "text-slate-700"
+                        }`}
                     >
                       <span>{label}</span>
                       {dateRangePreset === key && <Check className="w-3.5 h-3.5 text-[#4338CA]" />}
@@ -503,7 +502,7 @@ export default function PurchaseReturnsPage() {
         </div>
       )}
 
-      {/* 3. Table: Exact columns matching myBillBook screenshot */}
+      {/* 3. Table: Exact columns matching myownBillBookscreenshot */}
       <div className="rounded-xl border border-slate-200 bg-white shadow-2xs min-h-[380px]">
         <div className="overflow-x-auto min-h-[340px] pb-28">
           <table className="min-w-full text-left text-xs border-collapse">
@@ -524,8 +523,8 @@ export default function PurchaseReturnsPage() {
                   {pathname?.includes("debit-memo")
                     ? (lang === "gu" ? "ડેબિટ મેમો નંબર" : "Debit Memo Number")
                     : isDebitNote
-                    ? (lang === "gu" ? "ડેબિટ નોટ નંબર" : "Debit Note Number")
-                    : (lang === "gu" ? "ખરીદી પરત નંબર" : "Purchase Return Number")}
+                      ? (lang === "gu" ? "ડેબિટ નોટ નંબર" : "Debit Note Number")
+                      : (lang === "gu" ? "ખરીદી પરત નંબર" : "Purchase Return Number")}
                 </th>
                 <th className="px-4 py-3 whitespace-nowrap">
                   {lang === "gu" ? "વેપારીનું નામ" : "Party Name"}
@@ -631,9 +630,8 @@ export default function PurchaseReturnsPage() {
                                 setActiveActionMenu({ id: row.id, openUp: shouldOpenUp });
                               }
                             }}
-                            className={`flex h-7 w-7 items-center justify-center rounded-md hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 mx-auto transition-colors cursor-pointer ${
-                              isMenuOpen ? "bg-slate-200 text-slate-800 shadow-2xs" : ""
-                            }`}
+                            className={`flex h-7 w-7 items-center justify-center rounded-md hover:bg-slate-200/70 text-slate-500 hover:text-slate-800 mx-auto transition-colors cursor-pointer ${isMenuOpen ? "bg-slate-200 text-slate-800 shadow-2xs" : ""
+                              }`}
                             title="Actions"
                           >
                             <svg className="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
@@ -645,11 +643,10 @@ export default function PurchaseReturnsPage() {
 
                           {isMenuOpen && (
                             <div
-                              className={`absolute right-0 ${
-                                activeActionMenu?.openUp
+                              className={`absolute right-0 ${activeActionMenu?.openUp
                                   ? "bottom-full mb-1 origin-bottom-right"
                                   : "top-full mt-1 origin-top-right"
-                              } w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-2xl text-xs divide-y divide-slate-100 z-50 animate-in fade-in zoom-in-95 duration-100`}
+                                } w-48 rounded-xl border border-slate-200 bg-white py-1 shadow-2xl text-xs divide-y divide-slate-100 z-50 animate-in fade-in zoom-in-95 duration-100`}
                               onClick={(e) => e.stopPropagation()}
                             >
                               <div className="py-1">

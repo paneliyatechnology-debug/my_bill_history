@@ -6,11 +6,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/auth-context";
 import { apiClient } from "../../lib/api-client";
+import { sendAppEmail } from "@/lib/send-app-email";
 import { ReportEmptyState } from "../../components/ui/report-empty-state";
 import { ReportsDashboard } from "./components/reports-dashboard";
 import { CaSharingModal } from "./components/ca-sharing-modal";
 import { EmailExcelModal } from "./components/email-excel-modal";
 import { ExportFormat } from "../../lib/export/export-types";
+import { buildSpreadsheetAttachment } from "@/lib/email-document-attachments";
 import {
   exportReportData,
   formatPartyLedgerNarration,
@@ -95,51 +97,51 @@ export const ALL_REPORT_TABS: Array<{
   label: string;
   labelGu: string;
 }> = [
-  // Sales
-  { id: "sales-register", label: "Sales Register", labelGu: "વેચાણ રજિસ્ટર" },
-  { id: "sales-summary", label: "Sales Summary - Staff Wise", labelGu: "વેચાણ સારાંશ" },
-  { id: "bill-wise-profit", label: "Bill Wise Profit & Margin", labelGu: "બીલ દીઠ નફો અને માર્જિન" },
-  { id: "item-sales-report", label: "Item-Wise Sales", labelGu: "આઇટમ મુજબ વેચાણ" },
-  { id: "party-sales-report", label: "Customer-Wise Sales", labelGu: "ગ્રાહક મુજબ વેચાણ" },
-  { id: "sales-returns", label: "Sales Returns (Credit Notes)", labelGu: "વેચાણ પરત (ક્રેડિટ નોટ્સ)" },
-  { id: "quotations", label: "Quotations & Estimates", labelGu: "અંદાજ / કોટેશન પત્રક" },
-  { id: "delivery-challans", label: "Delivery Challans", labelGu: "ડિલિવરી ચલણ રજિસ્ટર" },
+    // Sales
+    { id: "sales-register", label: "Sales Register", labelGu: "વેચાણ રજિસ્ટર" },
+    { id: "sales-summary", label: "Sales Summary - Staff Wise", labelGu: "વેચાણ સારાંશ" },
+    { id: "bill-wise-profit", label: "Bill Wise Profit & Margin", labelGu: "બીલ દીઠ નફો અને માર્જિન" },
+    { id: "item-sales-report", label: "Item-Wise Sales", labelGu: "આઇટમ મુજબ વેચાણ" },
+    { id: "party-sales-report", label: "Customer-Wise Sales", labelGu: "ગ્રાહક મુજબ વેચાણ" },
+    { id: "sales-returns", label: "Sales Returns (Credit Notes)", labelGu: "વેચાણ પરત (ક્રેડિટ નોટ્સ)" },
+    { id: "quotations", label: "Quotations & Estimates", labelGu: "અંદાજ / કોટેશન પત્રક" },
+    { id: "delivery-challans", label: "Delivery Challans", labelGu: "ડિલિવરી ચલણ રજિસ્ટર" },
 
-  // Purchases
-  { id: "purchase-register", label: "Purchase Register", labelGu: "ખરીદ રજિસ્ટર" },
-  { id: "purchase-summary", label: "Purchase Summary", labelGu: "ખરીદી સારાંશ પત્રક" },
-  { id: "item-purchase-report", label: "Item-Wise Purchase", labelGu: "આઇટમ મુજબ ખરીદી" },
-  { id: "party-purchase-report", label: "Supplier-Wise Purchase", labelGu: "વેપારી મુજબ ખરીદી" },
-  { id: "purchase-returns", label: "Purchase Returns (Debit Notes)", labelGu: "ખરીદ પરત (ડેબિટ નોટ્સ)" },
+    // Purchases
+    { id: "purchase-register", label: "Purchase Register", labelGu: "ખરીદ રજિસ્ટર" },
+    { id: "purchase-summary", label: "Purchase Summary", labelGu: "ખરીદી સારાંશ પત્રક" },
+    { id: "item-purchase-report", label: "Item-Wise Purchase", labelGu: "આઇટમ મુજબ ખરીદી" },
+    { id: "party-purchase-report", label: "Supplier-Wise Purchase", labelGu: "વેપારી મુજબ ખરીદી" },
+    { id: "purchase-returns", label: "Purchase Returns (Debit Notes)", labelGu: "ખરીદ પરત (ડેબિટ નોટ્સ)" },
 
-  // Inventory / Items
-  { id: "stock-summary", label: "Stock Summary", labelGu: "સ્ટોક સિલક રિપોર્ટ" },
-  { id: "stock-movement", label: "Stock Movements", labelGu: "સ્ટોક હિલચાલ" },
-  { id: "item-batch-report", label: "Item Batch & Expiry", labelGu: "આઇટમ બેચ અને એક્સપાયરી" },
-  { id: "low-stock-alert", label: "Low Stock Alert", labelGu: "ઓછા સ્ટોકની ચેતવણી" },
+    // Inventory / Items
+    { id: "stock-summary", label: "Stock Summary", labelGu: "સ્ટોક સિલક રિપોર્ટ" },
+    { id: "stock-movement", label: "Stock Movements", labelGu: "સ્ટોક હિલચાલ" },
+    { id: "item-batch-report", label: "Item Batch & Expiry", labelGu: "આઇટમ બેચ અને એક્સપાયરી" },
+    { id: "low-stock-alert", label: "Low Stock Alert", labelGu: "ઓછા સ્ટોકની ચેતવણી" },
 
-  // Parties
-  { id: "party-ledger", label: "Party Statement (Khata)", labelGu: "પાર્ટી ખાતાવહી (લેજર)" },
-  { id: "party-aging", label: "Receivables Aging", labelGu: "ઉઘરાણી મુદત વિશ્લેષણ" },
-  { id: "outstanding", label: "Outstanding Balances", labelGu: "બાકી સિલક (લેણાં-દેવાં)" },
+    // Parties
+    { id: "party-ledger", label: "Party Statement (Khata)", labelGu: "પાર્ટી ખાતાવહી (લેજર)" },
+    { id: "party-aging", label: "Receivables Aging", labelGu: "ઉઘરાણી મુદત વિશ્લેષણ" },
+    { id: "outstanding", label: "Outstanding Balances", labelGu: "બાકી સિલક (લેણાં-દેવાં)" },
 
-  // Financial
-  { id: "profit-loss", label: "Profit & Loss", labelGu: "નફા-નુકસાન ખાતું" },
-  { id: "balance-sheet", label: "Balance Sheet", labelGu: "પાકું સરવૈયું" },
-  { id: "trial-balance", label: "Trial Balance", labelGu: "કાચું સરવૈયું" },
-  { id: "cash-flow", label: "Cash Flow Statement", labelGu: "રોકડ પ્રવાહ પત્રક" },
-  { id: "daybook", label: "Day Book (Rojmel)", labelGu: "રોજમેળ / આવડ" },
-  { id: "receipt-payment", label: "Receipt / Payment", labelGu: "આવક / જાવક રજિસ્ટર" },
-  { id: "expense-category", label: "Expense Category Report", labelGu: "ખર્ચ કેટેગરી પત્રક" },
-  { id: "audit-trail", label: "Audit Trail", labelGu: "ઓડિટ ટ્રેઇલ & ક્રિયા લોગ" },
+    // Financial
+    { id: "profit-loss", label: "Profit & Loss", labelGu: "નફા-નુકસાન ખાતું" },
+    { id: "balance-sheet", label: "Balance Sheet", labelGu: "પાકું સરવૈયું" },
+    { id: "trial-balance", label: "Trial Balance", labelGu: "કાચું સરવૈયું" },
+    { id: "cash-flow", label: "Cash Flow Statement", labelGu: "રોકડ પ્રવાહ પત્રક" },
+    { id: "daybook", label: "Day Book (Rojmel)", labelGu: "રોજમેળ / આવડ" },
+    { id: "receipt-payment", label: "Receipt / Payment", labelGu: "આવક / જાવક રજિસ્ટર" },
+    { id: "expense-category", label: "Expense Category Report", labelGu: "ખર્ચ કેટેગરી પત્રક" },
+    { id: "audit-trail", label: "Audit Trail", labelGu: "ઓડિટ ટ્રેઇલ & ક્રિયા લોગ" },
 
-  // GST
-  { id: "gstr-1", label: "GSTR-1 Return Prep", labelGu: "જીએસટીઆર-૧ તૈયારી" },
-  { id: "gstr-3b", label: "GSTR-3B Monthly Return", labelGu: "જીએસટીઆર-૩બી પત્રક" },
-  { id: "gst-purchase-hsn", label: "GST Purchase (With HSN)", labelGu: "જીએસટી ખરીદી (HSN સાથે)" },
-  { id: "gst-sales-hsn", label: "GST Sales (With HSN)", labelGu: "જીએસટી વેચાણ (HSN સાથે)" },
-  { id: "hsn-sales-summary", label: "HSN Wise Sales Summary", labelGu: "HSN વાઈઝ વેચાણ સારાંશ" },
-];
+    // GST
+    { id: "gstr-1", label: "GSTR-1 Return Prep", labelGu: "જીએસટીઆર-૧ તૈયારી" },
+    { id: "gstr-3b", label: "GSTR-3B Monthly Return", labelGu: "જીએસટીઆર-૩બી પત્રક" },
+    { id: "gst-purchase-hsn", label: "GST Purchase (With HSN)", labelGu: "જીએસટી ખરીદી (HSN સાથે)" },
+    { id: "gst-sales-hsn", label: "GST Sales (With HSN)", labelGu: "જીએસટી વેચાણ (HSN સાથે)" },
+    { id: "hsn-sales-summary", label: "HSN Wise Sales Summary", labelGu: "HSN વાઈઝ વેચાણ સારાંશ" },
+  ];
 
 function formatDisplayDate(dateStr?: string): string {
   return formatDate(dateStr);
@@ -203,6 +205,31 @@ function normalizeReportResponse(payload: any): any {
   }
 
   return payload;
+}
+
+/**
+ * The party master is the source of truth for an opening balance entered while
+ * creating a party. Some report API versions omit that opening entry when the
+ * party has no vouchers yet, so retain it in the client report model.
+ */
+function includePartyMasterOpeningBalance(report: any, party?: any): any {
+  if (!report || !party) return report;
+
+  const reportedOpening = Number(
+    report.openingBalance?.amount ?? report.summary?.openingBalance ?? 0,
+  );
+  const masterOpening = Math.abs(Number(party.openingBalance ?? 0));
+  if (Math.abs(reportedOpening) > 0.0001 || masterOpening <= 0.0001) return report;
+
+  const rawType = String(party.openingType ?? party.openingBalanceType ?? "DR").toUpperCase();
+  const openingType = rawType === "CR" || rawType === "CREDIT" ? "CR" : "DR";
+
+  return {
+    ...report,
+    party: report.party ?? party,
+    openingBalance: { amount: masterOpening, type: openingType },
+    summary: { ...(report.summary || {}), openingBalance: masterOpening },
+  };
 }
 
 function matchesStaffFilter(invoice: any, staffFilter: string): boolean {
@@ -702,6 +729,9 @@ export default function ReportsPage({
               fromDate: startDate,
               toDate: endDate,
             });
+            const selectedParty =
+              partiesList.find((party) => party.id === selectedPartyId) || data?.party;
+            data = includePartyMasterOpeningBalance(data, selectedParty);
             if (data?.party && !partiesList.some((p) => p.id === data.party.id)) {
               setPartiesList((prev) => [data.party, ...prev]);
             }
@@ -783,7 +813,7 @@ export default function ReportsPage({
         setIsLoading(false);
       }
     }
-  }, [activeTab, startDate, endDate, selectedPartyId, outstandingPartyFilter, lang, tenantContext.financialYearId]);
+  }, [activeTab, startDate, endDate, selectedPartyId, outstandingPartyFilter, lang, tenantContext.financialYearId, partiesList]);
 
   useEffect(() => {
     if (tenantContext.companyId && viewMode === "report") {
@@ -848,9 +878,8 @@ export default function ReportsPage({
   }, [activeTab, currentTabMeta.label]);
 
   const companyDisplayName = currentCompany?.tradeName || currentCompany?.legalName || "";
-  const reportPeriodSubtitle = `${formatReportShortDate(startDate)} to ${formatReportShortDate(endDate)}${
-    companyDisplayName ? ` · ${companyDisplayName}` : ""
-  }`;
+  const reportPeriodSubtitle = `${formatReportShortDate(startDate)} to ${formatReportShortDate(endDate)}${companyDisplayName ? ` · ${companyDisplayName}` : ""
+    }`;
 
   const topSummaryMetrics = useMemo<ReportSummaryMetric[]>(() => {
     if (!reportData || isLoading) return [];
@@ -1140,33 +1169,30 @@ export default function ReportsPage({
                   <button
                     type="button"
                     onClick={() => setGstr1SubTab("sales")}
-                    className={`px-3 pb-2.5 pt-1 text-[13px] font-medium border-b-2 transition-colors cursor-pointer ${
-                      gstr1SubTab === "sales"
+                    className={`px-3 pb-2.5 pt-1 text-[13px] font-medium border-b-2 transition-colors cursor-pointer ${gstr1SubTab === "sales"
                         ? "border-[#397DBB] text-[#397DBB]"
                         : "border-transparent text-[#66758A] hover:text-[#243247]"
-                    }`}
+                      }`}
                   >
                     Sales
                   </button>
                   <button
                     type="button"
                     onClick={() => setGstr1SubTab("credit-notes")}
-                    className={`px-3 pb-2.5 pt-1 text-[13px] font-medium border-b-2 transition-colors cursor-pointer ${
-                      gstr1SubTab === "credit-notes"
+                    className={`px-3 pb-2.5 pt-1 text-[13px] font-medium border-b-2 transition-colors cursor-pointer ${gstr1SubTab === "credit-notes"
                         ? "border-[#397DBB] text-[#397DBB]"
                         : "border-transparent text-[#66758A] hover:text-[#243247]"
-                    }`}
+                      }`}
                   >
                     Sales Return / Credit Note
                   </button>
                   <button
                     type="button"
                     onClick={() => setGstr1SubTab("debit-notes")}
-                    className={`px-3 pb-2.5 pt-1 text-[13px] font-medium border-b-2 transition-colors cursor-pointer ${
-                      gstr1SubTab === "debit-notes"
+                    className={`px-3 pb-2.5 pt-1 text-[13px] font-medium border-b-2 transition-colors cursor-pointer ${gstr1SubTab === "debit-notes"
                         ? "border-[#397DBB] text-[#397DBB]"
                         : "border-transparent text-[#66758A] hover:text-[#243247]"
-                    }`}
+                      }`}
                   >
                     Purchase Return / Debit Note
                   </button>
@@ -1230,21 +1256,21 @@ export default function ReportsPage({
                   activeTab === "purchase-register" ||
                   activeTab === "purchase-summary" ||
                   activeTab === "quotations") && (
-                  <div className="w-full sm:w-[155px]">
-                    <CustomSelect
-                      size="sm"
-                      value={filterInvoiceStatus}
-                      onChange={(val: any) => setFilterInvoiceStatus(val)}
-                      options={[
-                        { value: "ALL", label: "Status: All" },
-                        { value: "Paid", label: activeTab === "quotations" ? "Accepted" : "Paid" },
-                        { value: "Unpaid", label: activeTab === "quotations" ? "Pending / Open" : "Unpaid" },
-                        ...(activeTab !== "quotations" ? [{ value: "Partially Paid", label: "Partially Paid" }] : []),
-                      ]}
-                      triggerClassName="h-[40px] rounded-[8px] border-[#DCE3EC] bg-white text-[#243247] font-medium"
-                    />
-                  </div>
-                )}
+                    <div className="w-full sm:w-[155px]">
+                      <CustomSelect
+                        size="sm"
+                        value={filterInvoiceStatus}
+                        onChange={(val: any) => setFilterInvoiceStatus(val)}
+                        options={[
+                          { value: "ALL", label: "Status: All" },
+                          { value: "Paid", label: activeTab === "quotations" ? "Accepted" : "Paid" },
+                          { value: "Unpaid", label: activeTab === "quotations" ? "Pending / Open" : "Unpaid" },
+                          ...(activeTab !== "quotations" ? [{ value: "Partially Paid", label: "Partially Paid" }] : []),
+                        ]}
+                        triggerClassName="h-[40px] rounded-[8px] border-[#DCE3EC] bg-white text-[#243247] font-medium"
+                      />
+                    </div>
+                  )}
 
                 {activeTab === "daybook" && (
                   <div className="w-full sm:w-[190px]">
@@ -1481,55 +1507,55 @@ export default function ReportsPage({
                     <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full max-w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-1">
-<table className="w-full min-w-[850px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} className="whitespace-nowrap" />
-                              <SortableTh label="Invoice No." sortKey="invoiceNo" sortConfig={sortConfig} onSort={handleSort} className="whitespace-nowrap" />
-                              <SortableTh label="Customer Name" sortKey="customer" sortConfig={sortConfig} onSort={handleSort} className="whitespace-nowrap" />
-                              <th className="whitespace-nowrap">GSTIN</th>
-                              <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
-                              <SortableTh label="CGST (₹)" sortKey="cgst" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
-                              <SortableTh label="SGST (₹)" sortKey="sgst" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
-                              <SortableTh label="IGST (₹)" sortKey="igst" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
-                              <SortableTh label="Total (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
-                              <SortableTh label="Status" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" className="whitespace-nowrap" />
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.map((inv: any, idx: number) => (
-                              <tr
-                                key={inv.id || `inv-${idx}`}
-                                onClick={() => inv.id && router.push(`/sales/invoices/${inv.id}`)}
-                                className={inv.id ? "cursor-pointer" : ""}
-                              >
-                                <td className="tabular-nums whitespace-nowrap">
-                                  {formatDisplayDate(inv.invoiceDate)}
-                                </td>
-                                <td className="font-medium text-[#397DBB] whitespace-nowrap">
-                                  {inv.invoiceNumber}
-                                </td>
-                                <td className="uppercase">
-                                  {inv.partyName || inv.party?.name || "Cash Sale"}
-                                </td>
-                                <td className="text-[#66758A] tabular-nums">
-                                  {inv.partyGstin || inv.party?.gstin || "—"}
-                                </td>
-                                <td className="text-right tabular-nums">{formatReportInr(inv.taxableAmount)}</td>
-                                <td className="text-right tabular-nums">{formatReportInr(inv.cgstAmount)}</td>
-                                <td className="text-right tabular-nums">{formatReportInr(inv.sgstAmount)}</td>
-                                <td className="text-right tabular-nums">{formatReportInr(inv.igstAmount)}</td>
-                                <td className="text-right tabular-nums font-medium text-[#243247]">
-                                  {formatReportInr(inv.grandTotal)}
-                                </td>
-                                <td className="text-center">
-                                  <ReportStatusBadge status={inv.status} />
-                                </td>
+                          <table className="w-full min-w-[850px] text-left border-collapse">
+                            <thead>
+                              <tr>
+                                <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} className="whitespace-nowrap" />
+                                <SortableTh label="Invoice No." sortKey="invoiceNo" sortConfig={sortConfig} onSort={handleSort} className="whitespace-nowrap" />
+                                <SortableTh label="Customer Name" sortKey="customer" sortConfig={sortConfig} onSort={handleSort} className="whitespace-nowrap" />
+                                <th className="whitespace-nowrap">GSTIN</th>
+                                <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
+                                <SortableTh label="CGST (₹)" sortKey="cgst" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
+                                <SortableTh label="SGST (₹)" sortKey="sgst" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
+                                <SortableTh label="IGST (₹)" sortKey="igst" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
+                                <SortableTh label="Total (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
+                                <SortableTh label="Status" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" className="whitespace-nowrap" />
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
+                            </thead>
+                            <tbody>
+                              {paginatedList.map((inv: any, idx: number) => (
+                                <tr
+                                  key={inv.id || `inv-${idx}`}
+                                  onClick={() => inv.id && router.push(`/sales/invoices/${inv.id}`)}
+                                  className={inv.id ? "cursor-pointer" : ""}
+                                >
+                                  <td className="tabular-nums whitespace-nowrap">
+                                    {formatDisplayDate(inv.invoiceDate)}
+                                  </td>
+                                  <td className="font-medium text-[#397DBB] whitespace-nowrap">
+                                    {inv.invoiceNumber}
+                                  </td>
+                                  <td className="uppercase">
+                                    {inv.partyName || inv.party?.name || "Cash Sale"}
+                                  </td>
+                                  <td className="text-[#66758A] tabular-nums">
+                                    {inv.partyGstin || inv.party?.gstin || "—"}
+                                  </td>
+                                  <td className="text-right tabular-nums">{formatReportInr(inv.taxableAmount)}</td>
+                                  <td className="text-right tabular-nums">{formatReportInr(inv.cgstAmount)}</td>
+                                  <td className="text-right tabular-nums">{formatReportInr(inv.sgstAmount)}</td>
+                                  <td className="text-right tabular-nums">{formatReportInr(inv.igstAmount)}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">
+                                    {formatReportInr(inv.grandTotal)}
+                                  </td>
+                                  <td className="text-center">
+                                    <ReportStatusBadge status={inv.status} />
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -1592,60 +1618,60 @@ export default function ReportsPage({
                       <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-2">
-<table className="w-full min-w-[750px] text-left border-collapse">
-                            <thead>
-                              <tr>
-                                <SortableTh label={lang === "gu" ? "તારીખ" : "Date"} sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
-                                <SortableTh label={lang === "gu" ? "ઇનવોઇસ નં." : "Invoice No."} sortKey="invoiceNo" sortConfig={sortConfig} onSort={handleSort} />
-                                <SortableTh label={lang === "gu" ? "પાર્ટીનું નામ" : "Party Name"} sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
-                                <SortableTh label={lang === "gu" ? "ઇનવોઇસ રકમ" : "Invoice Amount"} sortKey="invoiceTotal" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                                <SortableTh label={lang === "gu" ? "વેચાણ રકમ" : "Sales Amount"} sortKey="salesAmount" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                                <SortableTh label={lang === "gu" ? "ખરીદી રકમ" : "Purchase Amount"} sortKey="cost" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                                <SortableTh label={lang === "gu" ? "નફો" : "Profit"} sortKey="profit" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedList.length === 0 ? (
+                            <table className="w-full min-w-[750px] text-left border-collapse">
+                              <thead>
                                 <tr>
-                                  <td colSpan={7} className="py-8 text-center text-[#66758A]">
-                                    {lang === "gu" ? "કોઈ રેકોર્ડ મળ્યો નથી" : "No invoices found for this selection"}
-                                  </td>
+                                  <SortableTh label={lang === "gu" ? "તારીખ" : "Date"} sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                                  <SortableTh label={lang === "gu" ? "ઇનવોઇસ નં." : "Invoice No."} sortKey="invoiceNo" sortConfig={sortConfig} onSort={handleSort} />
+                                  <SortableTh label={lang === "gu" ? "પાર્ટીનું નામ" : "Party Name"} sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                                  <SortableTh label={lang === "gu" ? "ઇનવોઇસ રકમ" : "Invoice Amount"} sortKey="invoiceTotal" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                  <SortableTh label={lang === "gu" ? "વેચાણ રકમ" : "Sales Amount"} sortKey="salesAmount" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                  <SortableTh label={lang === "gu" ? "ખરીદી રકમ" : "Purchase Amount"} sortKey="cost" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                  <SortableTh label={lang === "gu" ? "નફો" : "Profit"} sortKey="profit" sortConfig={sortConfig} onSort={handleSort} align="right" />
                                 </tr>
-                              ) : (
-                                paginatedList.map((inv: any, idx: number) => {
-                                  const profit = Number(
-                                    inv.grossProfit !== undefined
-                                      ? inv.grossProfit
-                                      : Number(inv.invoiceTotal || 0) - Number(inv.costOfGoodsSold || 0)
-                                  );
-                                  return (
-                                    <tr
-                                      key={inv.id || `inv-profit-${idx}`}
-                                      onClick={() => inv.id && router.push(`/sales/invoices/${inv.id}`)}
-                                      className={inv.id ? "cursor-pointer" : ""}
-                                    >
-                                      <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatDisplayDate(inv.invoiceDate)}</td>
-                                      <td className="tabular-nums font-medium text-[#397DBB] whitespace-nowrap">{inv.invoiceNumber}</td>
-                                      <td className="text-[#243247]">{inv.partyName || inv.party?.name || "Cash Sale"}</td>
-                                      <td className="text-right tabular-nums font-medium text-[#243247]">
-                                        {formatReportInr(inv.invoiceTotal)}
-                                      </td>
-                                      <td className="text-right tabular-nums">
-                                        {formatReportInr(inv.taxableAmount || inv.invoiceTotal || 0)}
-                                      </td>
-                                      <td className="text-right tabular-nums">
-                                        {formatReportInr(inv.costOfGoodsSold || 0)}
-                                      </td>
-                                      <td className={`text-right tabular-nums font-medium ${profit < 0 ? "text-[#C75B5B]" : "text-[#27966A]"}`}>
-                                        {formatReportInr(profit)}
-                                      </td>
-                                    </tr>
-                                  );
-                                })
-                              )}
-                            </tbody>
-                          </table>
-</DraggableReportTable>
+                              </thead>
+                              <tbody>
+                                {paginatedList.length === 0 ? (
+                                  <tr>
+                                    <td colSpan={7} className="py-8 text-center text-[#66758A]">
+                                      {lang === "gu" ? "કોઈ રેકોર્ડ મળ્યો નથી" : "No invoices found for this selection"}
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  paginatedList.map((inv: any, idx: number) => {
+                                    const profit = Number(
+                                      inv.grossProfit !== undefined
+                                        ? inv.grossProfit
+                                        : Number(inv.invoiceTotal || 0) - Number(inv.costOfGoodsSold || 0)
+                                    );
+                                    return (
+                                      <tr
+                                        key={inv.id || `inv-profit-${idx}`}
+                                        onClick={() => inv.id && router.push(`/sales/invoices/${inv.id}`)}
+                                        className={inv.id ? "cursor-pointer" : ""}
+                                      >
+                                        <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatDisplayDate(inv.invoiceDate)}</td>
+                                        <td className="tabular-nums font-medium text-[#397DBB] whitespace-nowrap">{inv.invoiceNumber}</td>
+                                        <td className="text-[#243247]">{inv.partyName || inv.party?.name || "Cash Sale"}</td>
+                                        <td className="text-right tabular-nums font-medium text-[#243247]">
+                                          {formatReportInr(inv.invoiceTotal)}
+                                        </td>
+                                        <td className="text-right tabular-nums">
+                                          {formatReportInr(inv.taxableAmount || inv.invoiceTotal || 0)}
+                                        </td>
+                                        <td className="text-right tabular-nums">
+                                          {formatReportInr(inv.costOfGoodsSold || 0)}
+                                        </td>
+                                        <td className={`text-right tabular-nums font-medium ${profit < 0 ? "text-[#C75B5B]" : "text-[#27966A]"}`}>
+                                          {formatReportInr(profit)}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })
+                                )}
+                              </tbody>
+                            </table>
+                          </DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -1708,43 +1734,43 @@ export default function ReportsPage({
                     <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-3">
-<table className="w-full min-w-[800px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Item Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Code / HSN</th>
-                              <SortableTh label="Category" sortKey="category" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>UOM</th>
-                              <SortableTh label="Qty Sold" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Avg Rate (₹)" sortKey="rate" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Total Sales (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
+                          <table className="w-full min-w-[800px] text-left border-collapse">
+                            <thead>
                               <tr>
-                                <td colSpan={8} className="py-8 text-center text-[#66758A]">
-                                  {lang === "gu" ? "કોઈ આઇટમ મળી નથી" : "No items match your search"}
-                                </td>
+                                <SortableTh label="Item Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                                <th>Code / HSN</th>
+                                <SortableTh label="Category" sortKey="category" sortConfig={sortConfig} onSort={handleSort} />
+                                <th>UOM</th>
+                                <SortableTh label="Qty Sold" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label="Avg Rate (₹)" sortKey="rate" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label="Total Sales (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
                               </tr>
-                            ) : (
-                              paginatedList.map((it: any, idx: number) => (
-                                <tr key={it.itemId || it.id || `item-sale-${idx}`}>
-                                  <td className="font-medium text-[#243247]">{it.itemName || it.name}</td>
-                                  <td className="tabular-nums text-[#66758A]">{it.itemCode || it.sku} / {it.hsnCode || "—"}</td>
-                                  <td className="text-[#66758A]">{it.category || "—"}</td>
-                                  <td className="tabular-nums">{it.uom || "PCS"}</td>
-                                  <td className="text-right tabular-nums font-medium">{it.totalQuantity}</td>
-                                  <td className="text-right tabular-nums">{formatReportInr(it.avgRate)}</td>
-                                  <td className="text-right tabular-nums">{formatReportInr(it.totalTaxable)}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(it.totalSales)}</td>
+                            </thead>
+                            <tbody>
+                              {paginatedList.length === 0 ? (
+                                <tr>
+                                  <td colSpan={8} className="py-8 text-center text-[#66758A]">
+                                    {lang === "gu" ? "કોઈ આઇટમ મળી નથી" : "No items match your search"}
+                                  </td>
                                 </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
+                              ) : (
+                                paginatedList.map((it: any, idx: number) => (
+                                  <tr key={it.itemId || it.id || `item-sale-${idx}`}>
+                                    <td className="font-medium text-[#243247]">{it.itemName || it.name}</td>
+                                    <td className="tabular-nums text-[#66758A]">{it.itemCode || it.sku} / {it.hsnCode || "—"}</td>
+                                    <td className="text-[#66758A]">{it.category || "—"}</td>
+                                    <td className="tabular-nums">{it.uom || "PCS"}</td>
+                                    <td className="text-right tabular-nums font-medium">{it.totalQuantity}</td>
+                                    <td className="text-right tabular-nums">{formatReportInr(it.avgRate)}</td>
+                                    <td className="text-right tabular-nums">{formatReportInr(it.totalTaxable)}</td>
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(it.totalSales)}</td>
+                                  </tr>
+                                ))
+                              )}
+                            </tbody>
+                          </table>
+                        </DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -1803,41 +1829,41 @@ export default function ReportsPage({
                     <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-4">
-<table className="w-full min-w-[750px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Party Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Phone</th>
-                              <th>GSTIN</th>
-                              <SortableTh label="Invoices" sortKey="bills" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Total Sales (₹)" sortKey="sales" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Paid Amount (₹)" sortKey="paid" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Balance Due (₹)" sortKey="balance" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
+                          <table className="w-full min-w-[750px] text-left border-collapse">
+                            <thead>
                               <tr>
-                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ પાર્ટી મળી નથી" : "No parties match your search"}
-                                </td>
+                                <SortableTh label="Party Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                                <th>Phone</th>
+                                <th>GSTIN</th>
+                                <SortableTh label="Invoices" sortKey="bills" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label="Total Sales (₹)" sortKey="sales" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label="Paid Amount (₹)" sortKey="paid" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <SortableTh label="Balance Due (₹)" sortKey="balance" sortConfig={sortConfig} onSort={handleSort} align="right" />
                               </tr>
-                            ) : (
-                              paginatedList.map((p: any, idx: number) => (
-                                <tr key={p.partyId || p.id || `party-sale-${idx}`}>
-                                  <td className="font-medium text-[#243247]">{p.partyName || p.name}</td>
-                                  <td className="tabular-nums text-[#66758A]">{p.phone || "—"}</td>
-                                  <td className="tabular-nums text-[#66758A]">{p.gstin || "—"}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{p.invoiceCount || 0}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.totalSales)}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.totalPaid)}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.balanceDue)}</td>
+                            </thead>
+                            <tbody>
+                              {paginatedList.length === 0 ? (
+                                <tr>
+                                  <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
+                                    {lang === "gu" ? "કોઈ પાર્ટી મળી નથી" : "No parties match your search"}
+                                  </td>
                                 </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
+                              ) : (
+                                paginatedList.map((p: any, idx: number) => (
+                                  <tr key={p.partyId || p.id || `party-sale-${idx}`}>
+                                    <td className="font-medium text-[#243247]">{p.partyName || p.name}</td>
+                                    <td className="tabular-nums text-[#66758A]">{p.phone || "—"}</td>
+                                    <td className="tabular-nums text-[#66758A]">{p.gstin || "—"}</td>
+                                    <td className="text-right tabular-nums text-[#243247]">{p.invoiceCount || 0}</td>
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.totalSales)}</td>
+                                    <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.totalPaid)}</td>
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.balanceDue)}</td>
+                                  </tr>
+                                ))
+                              )}
+                            </tbody>
+                          </table>
+                        </DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -1897,17 +1923,15 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("all")}
-                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                        salesReturnsSubTab === "all"
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${salesReturnsSubTab === "all"
                           ? "bg-[#397DBB] text-white border-[#397DBB]"
                           : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
-                      }`}
+                        }`}
                     >
                       <FileText className="w-3.5 h-3.5" />
                       <span>All Documents</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        salesReturnsSubTab === "all" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
-                      }`}>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${salesReturnsSubTab === "all" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
+                        }`}>
                         {reportData?.returns?.length || 0}
                       </span>
                     </button>
@@ -1915,17 +1939,15 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("item-wise")}
-                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                        salesReturnsSubTab === "item-wise"
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${salesReturnsSubTab === "item-wise"
                           ? "bg-[#397DBB] text-white border-[#397DBB]"
                           : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
-                      }`}
+                        }`}
                     >
                       <Package className="w-3.5 h-3.5" />
                       <span>Item-Wise</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        salesReturnsSubTab === "item-wise" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
-                      }`}>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${salesReturnsSubTab === "item-wise" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
+                        }`}>
                         {reportData?.itemWise?.length || 0}
                       </span>
                     </button>
@@ -1933,17 +1955,15 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("customer-wise")}
-                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                        salesReturnsSubTab === "customer-wise"
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${salesReturnsSubTab === "customer-wise"
                           ? "bg-[#397DBB] text-white border-[#397DBB]"
                           : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
-                      }`}
+                        }`}
                     >
                       <Users className="w-3.5 h-3.5" />
                       <span>Customer-Wise</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        salesReturnsSubTab === "customer-wise" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
-                      }`}>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${salesReturnsSubTab === "customer-wise" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
+                        }`}>
                         {reportData?.customerWise?.length || 0}
                       </span>
                     </button>
@@ -1951,17 +1971,15 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("reason-wise")}
-                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                        salesReturnsSubTab === "reason-wise"
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${salesReturnsSubTab === "reason-wise"
                           ? "bg-[#397DBB] text-white border-[#397DBB]"
                           : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
-                      }`}
+                        }`}
                     >
                       <Tag className="w-3.5 h-3.5" />
                       <span>Reason-Wise</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        salesReturnsSubTab === "reason-wise" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
-                      }`}>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${salesReturnsSubTab === "reason-wise" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
+                        }`}>
                         {reportData?.reasonWise?.length || 0}
                       </span>
                     </button>
@@ -1969,17 +1987,15 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("warehouse-wise")}
-                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                        salesReturnsSubTab === "warehouse-wise"
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${salesReturnsSubTab === "warehouse-wise"
                           ? "bg-[#397DBB] text-white border-[#397DBB]"
                           : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
-                      }`}
+                        }`}
                     >
                       <Warehouse className="w-3.5 h-3.5" />
                       <span>Warehouse</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        salesReturnsSubTab === "warehouse-wise" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
-                      }`}>
+                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${salesReturnsSubTab === "warehouse-wise" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
+                        }`}>
                         {reportData?.warehouseWise?.length || 0}
                       </span>
                     </button>
@@ -1987,11 +2003,10 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("gst-schedule")}
-                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                        salesReturnsSubTab === "gst-schedule"
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${salesReturnsSubTab === "gst-schedule"
                           ? "bg-[#397DBB] text-white border-[#397DBB]"
                           : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
-                      }`}
+                        }`}
                     >
                       <Scale className="w-3.5 h-3.5" />
                       <span>GST Schedule</span>
@@ -2000,11 +2015,10 @@ export default function ReportsPage({
                     <button
                       type="button"
                       onClick={() => setSalesReturnsSubTab("credits-refunds")}
-                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                        salesReturnsSubTab === "credits-refunds"
+                      className={`px-3 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${salesReturnsSubTab === "credits-refunds"
                           ? "bg-[#397DBB] text-white border-[#397DBB]"
                           : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
-                      }`}
+                        }`}
                     >
                       <CreditCard className="w-3.5 h-3.5" />
                       <span>Credits &amp; Refunds</span>
@@ -2052,101 +2066,101 @@ export default function ReportsPage({
                       <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-5">
-<table className="w-full min-w-[950px] text-left border-collapse">
-                            <thead>
-                              <tr>
-                                <SortableTh label="Doc #" sortKey="doc" sortConfig={sortConfig} onSort={handleSort} />
-                                <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
-                                <SortableTh label="Customer" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
-                                <th>Type / Category</th>
-                                <th>Warehouse / Godown</th>
-                                <th>Disposition</th>
-                                <th>Reason</th>
-                                <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                                <SortableTh label="Tax (₹)" sortKey="tax" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                                <SortableTh label="Total (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                                <th>Settlement</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedList.length === 0 ? (
+                            <table className="w-full min-w-[950px] text-left border-collapse">
+                              <thead>
                                 <tr>
-                                  <td colSpan={11} className="py-8 text-center text-[#8A96A8]">
-                                    {lang === "gu" ? "કોઈ દસ્તાવેજ મળ્યા નથી" : "No returns or credit notes found matching search"}
-                                  </td>
+                                  <SortableTh label="Doc #" sortKey="doc" sortConfig={sortConfig} onSort={handleSort} />
+                                  <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                                  <SortableTh label="Customer" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                                  <th>Type / Category</th>
+                                  <th>Warehouse / Godown</th>
+                                  <th>Disposition</th>
+                                  <th>Reason</th>
+                                  <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                  <SortableTh label="Tax (₹)" sortKey="tax" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                  <SortableTh label="Total (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                  <th>Settlement</th>
                                 </tr>
-                              ) : (
-                                paginatedList.map((r: any, idx: number) => {
-                                  const isSalesReturn = r.docType === "SALES_RETURN";
-                                  const link = isSalesReturn ? `/sales/returns/${r.id}` : `/sales/credit-note/view/${r.id}`;
-                                  return (
-                                    <tr
-                                      key={r.id || `sr-${idx}`}
-                                      onClick={() => r.id && router.push(link)}
-                                      className={r.id ? "cursor-pointer" : ""}
-                                    >
-                                      <td className="tabular-nums font-medium text-[#397DBB]">
-                                        {r.creditNoteNumber || r.returnNumber}
-                                      </td>
-                                      <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(r.returnDate)}</td>
-                                      <td>
-                                        <div className="font-medium text-[#243247]">{r.partyName}</div>
-                                        {r.phone && <div className="text-[11px] text-[#8A96A8]">{r.phone}</div>}
-                                      </td>
-                                      <td>
-                                        <div className="flex flex-col">
-                                          <span className="text-[12px] font-medium text-[#243247]">
-                                            {isSalesReturn ? "Sales Return" : "Credit Note"}
-                                          </span>
-                                          <span className="text-[11px] text-[#66758A]">
-                                            {r.gstCategory === "COMMERCIAL" ? "Commercial Note" : "Section 34 GST"}
-                                          </span>
-                                        </div>
-                                      </td>
-                                      <td className="text-[#243247]">{r.warehouseName || "Main Godown"}</td>
-                                      <td>
-                                        <span className="text-[12px] text-[#243247] capitalize">
-                                          {r.disposition ? r.disposition.toLowerCase() : "Sellable"}
-                                        </span>
-                                      </td>
-                                      <td className="text-[#66758A] max-w-[140px] truncate" title={r.reason}>
-                                        {r.reason || "—"}
-                                      </td>
-                                      <td className="text-right tabular-nums text-[#243247]">{formatReportInr(r.taxableAmount)}</td>
-                                      <td className="text-right tabular-nums text-[#243247]">{formatReportInr(r.totalTax)}</td>
-                                      <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(r.grandTotal)}</td>
-                                      <td>
-                                        <div className="flex flex-col gap-0.5">
-                                          <ReportStatusBadge
-                                            status={
-                                              r.settlementMode === "REFUND_CASH"
-                                                ? "Cash Refund"
-                                                : r.settlementMode === "REFUND_BANK"
-                                                ? "Bank Refund"
-                                                : Number(r.remainingCredit || 0) > 0
-                                                ? "Credit Available"
-                                                : "Adjusted"
-                                            }
-                                            tone={
-                                              Number(r.remainingCredit || 0) > 0
-                                                ? "issued"
-                                                : "paid"
-                                            }
-                                          />
-                                          {Number(r.remainingCredit || 0) > 0 && (
-                                            <span className="text-[11px] text-[#66758A] tabular-nums">
-                                              {formatReportInr(r.remainingCredit)}
+                              </thead>
+                              <tbody>
+                                {paginatedList.length === 0 ? (
+                                  <tr>
+                                    <td colSpan={11} className="py-8 text-center text-[#8A96A8]">
+                                      {lang === "gu" ? "કોઈ દસ્તાવેજ મળ્યા નથી" : "No returns or credit notes found matching search"}
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  paginatedList.map((r: any, idx: number) => {
+                                    const isSalesReturn = r.docType === "SALES_RETURN";
+                                    const link = isSalesReturn ? `/sales/returns/${r.id}` : `/sales/credit-note/view/${r.id}`;
+                                    return (
+                                      <tr
+                                        key={r.id || `sr-${idx}`}
+                                        onClick={() => r.id && router.push(link)}
+                                        className={r.id ? "cursor-pointer" : ""}
+                                      >
+                                        <td className="tabular-nums font-medium text-[#397DBB]">
+                                          {r.creditNoteNumber || r.returnNumber}
+                                        </td>
+                                        <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(r.returnDate)}</td>
+                                        <td>
+                                          <div className="font-medium text-[#243247]">{r.partyName}</div>
+                                          {r.phone && <div className="text-[11px] text-[#8A96A8]">{r.phone}</div>}
+                                        </td>
+                                        <td>
+                                          <div className="flex flex-col">
+                                            <span className="text-[12px] font-medium text-[#243247]">
+                                              {isSalesReturn ? "Sales Return" : "Credit Note"}
                                             </span>
-                                          )}
-                                        </div>
-                                      </td>
-                                    </tr>
-                                  );
-                                })
-                              )}
-                            </tbody>
-                          </table>
-</DraggableReportTable>
+                                            <span className="text-[11px] text-[#66758A]">
+                                              {r.gstCategory === "COMMERCIAL" ? "Commercial Note" : "Section 34 GST"}
+                                            </span>
+                                          </div>
+                                        </td>
+                                        <td className="text-[#243247]">{r.warehouseName || "Main Godown"}</td>
+                                        <td>
+                                          <span className="text-[12px] text-[#243247] capitalize">
+                                            {r.disposition ? r.disposition.toLowerCase() : "Sellable"}
+                                          </span>
+                                        </td>
+                                        <td className="text-[#66758A] max-w-[140px] truncate" title={r.reason}>
+                                          {r.reason || "—"}
+                                        </td>
+                                        <td className="text-right tabular-nums text-[#243247]">{formatReportInr(r.taxableAmount)}</td>
+                                        <td className="text-right tabular-nums text-[#243247]">{formatReportInr(r.totalTax)}</td>
+                                        <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(r.grandTotal)}</td>
+                                        <td>
+                                          <div className="flex flex-col gap-0.5">
+                                            <ReportStatusBadge
+                                              status={
+                                                r.settlementMode === "REFUND_CASH"
+                                                  ? "Cash Refund"
+                                                  : r.settlementMode === "REFUND_BANK"
+                                                    ? "Bank Refund"
+                                                    : Number(r.remainingCredit || 0) > 0
+                                                      ? "Credit Available"
+                                                      : "Adjusted"
+                                              }
+                                              tone={
+                                                Number(r.remainingCredit || 0) > 0
+                                                  ? "issued"
+                                                  : "paid"
+                                              }
+                                            />
+                                            {Number(r.remainingCredit || 0) > 0 && (
+                                              <span className="text-[11px] text-[#66758A] tabular-nums">
+                                                {formatReportInr(r.remainingCredit)}
+                                              </span>
+                                            )}
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })
+                                )}
+                              </tbody>
+                            </table>
+                          </DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -2178,43 +2192,43 @@ export default function ReportsPage({
                       <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-6">
-<table className="w-full min-w-[700px] text-left border-collapse">
-                            <thead>
-                              <tr>
-                                <th>Item / Product Name</th>
-                                <th>SKU / Code</th>
-                                <th>HSN/SAC</th>
-                                <th className="text-right">Returned Quantity</th>
-                                <th className="text-right">Taxable Reversal (₹)</th>
-                                <th className="text-right">Total Returned Value (₹)</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedList.length === 0 ? (
+                            <table className="w-full min-w-[700px] text-left border-collapse">
+                              <thead>
                                 <tr>
-                                  <td colSpan={6} className="py-8 text-center text-[#8A96A8]">
-                                    No returned items recorded
-                                  </td>
+                                  <th>Item / Product Name</th>
+                                  <th>SKU / Code</th>
+                                  <th>HSN/SAC</th>
+                                  <th className="text-right">Returned Quantity</th>
+                                  <th className="text-right">Taxable Reversal (₹)</th>
+                                  <th className="text-right">Total Returned Value (₹)</th>
                                 </tr>
-                              ) : (
-                                paginatedList.map((i: any, idx: number) => (
-                                  <tr key={i.itemId || `itm-${idx}`}>
-                                    <td className="font-medium text-[#243247]">{i.itemName}</td>
-                                    <td className="text-[#66758A] tabular-nums">{i.sku || "—"}</td>
-                                    <td className="text-[#66758A] tabular-nums">{i.hsnCode || "—"}</td>
-                                    <td className="text-right tabular-nums font-medium text-[#243247]">
-                                      {i.totalQuantity}
-                                    </td>
-                                    <td className="text-right tabular-nums text-[#243247]">{formatReportInr(i.totalTaxable)}</td>
-                                    <td className="text-right tabular-nums font-medium text-[#243247]">
-                                      {formatReportInr(i.totalAmount)}
+                              </thead>
+                              <tbody>
+                                {paginatedList.length === 0 ? (
+                                  <tr>
+                                    <td colSpan={6} className="py-8 text-center text-[#8A96A8]">
+                                      No returned items recorded
                                     </td>
                                   </tr>
-                                ))
-                              )}
-                            </tbody>
-                          </table>
-</DraggableReportTable>
+                                ) : (
+                                  paginatedList.map((i: any, idx: number) => (
+                                    <tr key={i.itemId || `itm-${idx}`}>
+                                      <td className="font-medium text-[#243247]">{i.itemName}</td>
+                                      <td className="text-[#66758A] tabular-nums">{i.sku || "—"}</td>
+                                      <td className="text-[#66758A] tabular-nums">{i.hsnCode || "—"}</td>
+                                      <td className="text-right tabular-nums font-medium text-[#243247]">
+                                        {i.totalQuantity}
+                                      </td>
+                                      <td className="text-right tabular-nums text-[#243247]">{formatReportInr(i.totalTaxable)}</td>
+                                      <td className="text-right tabular-nums font-medium text-[#243247]">
+                                        {formatReportInr(i.totalAmount)}
+                                      </td>
+                                    </tr>
+                                  ))
+                                )}
+                              </tbody>
+                            </table>
+                          </DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -2246,37 +2260,37 @@ export default function ReportsPage({
                       <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-7">
-<table className="w-full min-w-[700px] text-left border-collapse">
-                            <thead>
-                              <tr>
-                                <th>Customer Name</th>
-                                <th>Contact Number</th>
-                                <th>GSTIN</th>
-                                <th className="text-right">Returns Count (#)</th>
-                                <th className="text-right">Total Returned Value (₹)</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedList.length === 0 ? (
+                            <table className="w-full min-w-[700px] text-left border-collapse">
+                              <thead>
                                 <tr>
-                                  <td colSpan={5} className="py-8 text-center text-[#8A96A8]">
-                                    No customer returns found
-                                  </td>
+                                  <th>Customer Name</th>
+                                  <th>Contact Number</th>
+                                  <th>GSTIN</th>
+                                  <th className="text-right">Returns Count (#)</th>
+                                  <th className="text-right">Total Returned Value (₹)</th>
                                 </tr>
-                              ) : (
-                                paginatedList.map((c: any, idx: number) => (
-                                  <tr key={c.partyId || `cust-${idx}`}>
-                                    <td className="font-medium text-[#243247]">{c.partyName}</td>
-                                    <td className="text-[#66758A] tabular-nums">{c.phone || "—"}</td>
-                                    <td className="text-[#66758A] tabular-nums font-mono text-[12px]">{c.gstin || "—"}</td>
-                                    <td className="text-right tabular-nums text-[#243247]">{c.returnCount}</td>
-                                    <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(c.totalAmount)}</td>
+                              </thead>
+                              <tbody>
+                                {paginatedList.length === 0 ? (
+                                  <tr>
+                                    <td colSpan={5} className="py-8 text-center text-[#8A96A8]">
+                                      No customer returns found
+                                    </td>
                                   </tr>
-                                ))
-                              )}
-                            </tbody>
-                          </table>
-</DraggableReportTable>
+                                ) : (
+                                  paginatedList.map((c: any, idx: number) => (
+                                    <tr key={c.partyId || `cust-${idx}`}>
+                                      <td className="font-medium text-[#243247]">{c.partyName}</td>
+                                      <td className="text-[#66758A] tabular-nums">{c.phone || "—"}</td>
+                                      <td className="text-[#66758A] tabular-nums font-mono text-[12px]">{c.gstin || "—"}</td>
+                                      <td className="text-right tabular-nums text-[#243247]">{c.returnCount}</td>
+                                      <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(c.totalAmount)}</td>
+                                    </tr>
+                                  ))
+                                )}
+                              </tbody>
+                            </table>
+                          </DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -2299,39 +2313,39 @@ export default function ReportsPage({
                       <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-8">
-<table className="w-full min-w-[600px] text-left border-collapse">
-                            <thead>
-                              <tr>
-                                <th>Return Reason</th>
-                                <th className="text-right">Return Count (#)</th>
-                                <th className="text-right">Total Amount (₹)</th>
-                                <th className="text-right">% of Total Returns</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedList.length === 0 ? (
+                            <table className="w-full min-w-[600px] text-left border-collapse">
+                              <thead>
                                 <tr>
-                                  <td colSpan={4} className="py-8 text-center text-[#8A96A8]">
-                                    No reason-wise data available
-                                  </td>
+                                  <th>Return Reason</th>
+                                  <th className="text-right">Return Count (#)</th>
+                                  <th className="text-right">Total Amount (₹)</th>
+                                  <th className="text-right">% of Total Returns</th>
                                 </tr>
-                              ) : (
-                                paginatedList.map((r: any, idx: number) => {
-                                  const rAmt = Number(r.totalAmount || 0);
-                                  const pct = grandTotal > 0 ? ((rAmt / grandTotal) * 100).toFixed(1) : "0.0";
-                                  return (
-                                    <tr key={r.reason || `rsn-${idx}`}>
-                                      <td className="font-medium text-[#243247]">{r.reason}</td>
-                                      <td className="text-right tabular-nums text-[#243247]">{r.count}</td>
-                                      <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(r.totalAmount)}</td>
-                                      <td className="text-right tabular-nums text-[#66758A]">{pct}%</td>
-                                    </tr>
-                                  );
-                                })
-                              )}
-                            </tbody>
-                          </table>
-</DraggableReportTable>
+                              </thead>
+                              <tbody>
+                                {paginatedList.length === 0 ? (
+                                  <tr>
+                                    <td colSpan={4} className="py-8 text-center text-[#8A96A8]">
+                                      No reason-wise data available
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  paginatedList.map((r: any, idx: number) => {
+                                    const rAmt = Number(r.totalAmount || 0);
+                                    const pct = grandTotal > 0 ? ((rAmt / grandTotal) * 100).toFixed(1) : "0.0";
+                                    return (
+                                      <tr key={r.reason || `rsn-${idx}`}>
+                                        <td className="font-medium text-[#243247]">{r.reason}</td>
+                                        <td className="text-right tabular-nums text-[#243247]">{r.count}</td>
+                                        <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(r.totalAmount)}</td>
+                                        <td className="text-right tabular-nums text-[#66758A]">{pct}%</td>
+                                      </tr>
+                                    );
+                                  })
+                                )}
+                              </tbody>
+                            </table>
+                          </DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -2353,33 +2367,33 @@ export default function ReportsPage({
                       <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                         <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                           <DraggableReportTable storageKey="main-reports-9">
-<table className="w-full min-w-[600px] text-left border-collapse">
-                            <thead>
-                              <tr>
-                                <th>Godown / Warehouse</th>
-                                <th className="text-right">Returns Processed (#)</th>
-                                <th className="text-right">Total Goods Value (₹)</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedList.length === 0 ? (
+                            <table className="w-full min-w-[600px] text-left border-collapse">
+                              <thead>
                                 <tr>
-                                  <td colSpan={3} className="py-8 text-center text-[#8A96A8]">
-                                    No warehouse returns data
-                                  </td>
+                                  <th>Godown / Warehouse</th>
+                                  <th className="text-right">Returns Processed (#)</th>
+                                  <th className="text-right">Total Goods Value (₹)</th>
                                 </tr>
-                              ) : (
-                                paginatedList.map((w: any, idx: number) => (
-                                  <tr key={w.warehouseName || `wh-${idx}`}>
-                                    <td className="font-medium text-[#243247]">{w.warehouseName}</td>
-                                    <td className="text-right tabular-nums text-[#243247]">{w.count}</td>
-                                    <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(w.totalAmount)}</td>
+                              </thead>
+                              <tbody>
+                                {paginatedList.length === 0 ? (
+                                  <tr>
+                                    <td colSpan={3} className="py-8 text-center text-[#8A96A8]">
+                                      No warehouse returns data
+                                    </td>
                                   </tr>
-                                ))
-                              )}
-                            </tbody>
-                          </table>
-</DraggableReportTable>
+                                ) : (
+                                  paginatedList.map((w: any, idx: number) => (
+                                    <tr key={w.warehouseName || `wh-${idx}`}>
+                                      <td className="font-medium text-[#243247]">{w.warehouseName}</td>
+                                      <td className="text-right tabular-nums text-[#243247]">{w.count}</td>
+                                      <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(w.totalAmount)}</td>
+                                    </tr>
+                                  ))
+                                )}
+                              </tbody>
+                            </table>
+                          </DraggableReportTable>
                         </div>
                         <ReportPagination
                           currentPage={safePage}
@@ -2506,47 +2520,47 @@ export default function ReportsPage({
                         <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                           <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                             <DraggableReportTable storageKey="main-reports-10">
-<table className="w-full min-w-[750px] text-left border-collapse">
-                              <thead>
-                                <tr>
-                                  <th>Return / Note #</th>
-                                  <th>Date</th>
-                                  <th>Customer</th>
-                                  <th>Settlement Mode</th>
-                                  <th className="text-right">Grand Total (₹)</th>
-                                  <th className="text-right">Direct Refund (₹)</th>
-                                  <th className="text-right">Available Credit (₹)</th>
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {paginatedList.length === 0 ? (
+                              <table className="w-full min-w-[750px] text-left border-collapse">
+                                <thead>
                                   <tr>
-                                    <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
-                                      No credit balances or refund records
-                                    </td>
+                                    <th>Return / Note #</th>
+                                    <th>Date</th>
+                                    <th>Customer</th>
+                                    <th>Settlement Mode</th>
+                                    <th className="text-right">Grand Total (₹)</th>
+                                    <th className="text-right">Direct Refund (₹)</th>
+                                    <th className="text-right">Available Credit (₹)</th>
                                   </tr>
-                                ) : (
-                                  paginatedList.map((r: any, idx: number) => (
-                                    <tr key={r.id || `cr-${idx}`}>
-                                      <td className="tabular-nums font-medium text-[#397DBB]">
-                                        {r.creditNoteNumber || r.returnNumber}
-                                      </td>
-                                      <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(r.returnDate)}</td>
-                                      <td className="font-medium text-[#243247]">{r.partyName}</td>
-                                      <td className="text-[#66758A]">{r.settlementMode || "CREDIT"}</td>
-                                      <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(r.grandTotal)}</td>
-                                      <td className="text-right tabular-nums text-[#243247]">
-                                        {formatReportInr(r.refundAmount)}
-                                      </td>
-                                      <td className="text-right tabular-nums font-medium text-[#243247]">
-                                        {formatReportInr(r.remainingCredit)}
+                                </thead>
+                                <tbody>
+                                  {paginatedList.length === 0 ? (
+                                    <tr>
+                                      <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
+                                        No credit balances or refund records
                                       </td>
                                     </tr>
-                                  ))
-                                )}
-                              </tbody>
-                            </table>
-</DraggableReportTable>
+                                  ) : (
+                                    paginatedList.map((r: any, idx: number) => (
+                                      <tr key={r.id || `cr-${idx}`}>
+                                        <td className="tabular-nums font-medium text-[#397DBB]">
+                                          {r.creditNoteNumber || r.returnNumber}
+                                        </td>
+                                        <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(r.returnDate)}</td>
+                                        <td className="font-medium text-[#243247]">{r.partyName}</td>
+                                        <td className="text-[#66758A]">{r.settlementMode || "CREDIT"}</td>
+                                        <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(r.grandTotal)}</td>
+                                        <td className="text-right tabular-nums text-[#243247]">
+                                          {formatReportInr(r.refundAmount)}
+                                        </td>
+                                        <td className="text-right tabular-nums font-medium text-[#243247]">
+                                          {formatReportInr(r.remainingCredit)}
+                                        </td>
+                                      </tr>
+                                    ))
+                                  )}
+                                </tbody>
+                              </table>
+                            </DraggableReportTable>
                           </div>
                           <ReportPagination
                             currentPage={safePage}
@@ -2622,43 +2636,43 @@ export default function ReportsPage({
                     <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                       <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
                         <DraggableReportTable storageKey="main-reports-11">
-<table className="w-full min-w-[750px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Quote / Estimate #" sortKey="quoteNumber" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Party Name" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Phone</th>
-                              <SortableTh label="Total Amount (₹)" sortKey="amount" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <th className="text-center">Status</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
+                          <table className="w-full min-w-[750px] text-left border-collapse">
+                            <thead>
                               <tr>
-                                <td colSpan={6} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ ક્વોટેશન મળ્યા નથી" : "No quotations match your filters"}
-                                </td>
+                                <SortableTh label="Quote / Estimate #" sortKey="quoteNumber" sortConfig={sortConfig} onSort={handleSort} />
+                                <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                                <SortableTh label="Party Name" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                                <th>Phone</th>
+                                <SortableTh label="Total Amount (₹)" sortKey="amount" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                                <th className="text-center">Status</th>
                               </tr>
-                            ) : (
-                              paginatedList.map((qRow: any, idx: number) => (
-                                <tr
-                                  key={qRow.id || `quote-${idx}`}
-                                  onClick={() => qRow.id && router.push(`/sales/quotations/${qRow.id}`)}
-                                  className={qRow.id ? "cursor-pointer" : ""}
-                                >
-                                  <td className="tabular-nums font-medium text-[#397DBB]">{qRow.quoteNumber || qRow.quotationNumber}</td>
-                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(qRow.date)}</td>
-                                  <td className="font-medium text-[#243247]">{qRow.partyName || qRow.party?.name}</td>
-                                  <td className="tabular-nums text-[#66758A]">{qRow.phone || "—"}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(qRow.totalAmount)}</td>
-                                  <td className="text-center"><ReportStatusBadge status={qRow.status} /></td>
+                            </thead>
+                            <tbody>
+                              {paginatedList.length === 0 ? (
+                                <tr>
+                                  <td colSpan={6} className="py-8 text-center text-[#8A96A8]">
+                                    {lang === "gu" ? "કોઈ ક્વોટેશન મળ્યા નથી" : "No quotations match your filters"}
+                                  </td>
                                 </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
+                              ) : (
+                                paginatedList.map((qRow: any, idx: number) => (
+                                  <tr
+                                    key={qRow.id || `quote-${idx}`}
+                                    onClick={() => qRow.id && router.push(`/sales/quotations/${qRow.id}`)}
+                                    className={qRow.id ? "cursor-pointer" : ""}
+                                  >
+                                    <td className="tabular-nums font-medium text-[#397DBB]">{qRow.quoteNumber || qRow.quotationNumber}</td>
+                                    <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(qRow.date)}</td>
+                                    <td className="font-medium text-[#243247]">{qRow.partyName || qRow.party?.name}</td>
+                                    <td className="tabular-nums text-[#66758A]">{qRow.phone || "—"}</td>
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(qRow.totalAmount)}</td>
+                                    <td className="text-center"><ReportStatusBadge status={qRow.status} /></td>
+                                  </tr>
+                                ))
+                              )}
+                            </tbody>
+                          </table>
+                        </DraggableReportTable>
                       </div>
                       <ReportPagination
                         currentPage={safePage}
@@ -2753,532 +2767,881 @@ export default function ReportsPage({
                         lang={lang}
                       />
                     </div>
-                  );
+            );
                 })()}
-              </div>
-            ) : activeTab === "gst-purchase-hsn" ? (
-              /* GST Purchase (With HSN) matching MyBillBook */
-              <div className="space-y-4">
-                {(() => {
-                  const rawItems = reportData?.items || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const items = rawItems.filter((item: any) => {
-                    if (!q) return true;
-                    const inv = (item.invoiceNumber || item.billNumber || "").toLowerCase();
-                    const origInv = (item.originalInvoiceNumber || "").toLowerCase();
-                    const gstin = (item.partyGstin || "").toLowerCase();
-                    const party = (item.partyName || "").toLowerCase();
-                    const itName = (item.itemName || "").toLowerCase();
-                    const hsn = (item.hsnCode || "").toLowerCase();
-                    return inv.includes(q) || origInv.includes(q) || gstin.includes(q) || party.includes(q) || itName.includes(q) || hsn.includes(q);
-                  });
+          </div>
+          ) : activeTab === "gst-purchase-hsn" ? (
+          /* GST Purchase (With HSN) matching MyBillBook */
+          <div className="space-y-4">
+            {(() => {
+              const rawItems = reportData?.items || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const items = rawItems.filter((item: any) => {
+                if (!q) return true;
+                const inv = (item.invoiceNumber || item.billNumber || "").toLowerCase();
+                const origInv = (item.originalInvoiceNumber || "").toLowerCase();
+                const gstin = (item.partyGstin || "").toLowerCase();
+                const party = (item.partyName || "").toLowerCase();
+                const itName = (item.itemName || "").toLowerCase();
+                const hsn = (item.hsnCode || "").toLowerCase();
+                return inv.includes(q) || origInv.includes(q) || gstin.includes(q) || party.includes(q) || itName.includes(q) || hsn.includes(q);
+              });
 
-                  const sortedItems = sortRowsWithConfig(items, sortConfig, (item: any, key: string) => {
-                    switch (key) {
-                      case "date":
-                        return item.date || "";
-                      case "invoice":
-                        return item.invoiceNumber || "";
-                      case "party":
-                        return item.partyName || "";
-                      case "item":
-                        return item.itemName || "";
-                      case "hsn":
-                        return item.hsnCode || "";
-                      case "qty":
-                        return Number(item.quantity || 0);
-                      case "amount":
-                        return Number(item.amount || 0);
-                      default:
-                        return "";
-                    }
-                  });
+              const sortedItems = sortRowsWithConfig(items, sortConfig, (item: any, key: string) => {
+                switch (key) {
+                  case "date":
+                    return item.date || "";
+                  case "invoice":
+                    return item.invoiceNumber || "";
+                  case "party":
+                    return item.partyName || "";
+                  case "item":
+                    return item.itemName || "";
+                  case "hsn":
+                    return item.hsnCode || "";
+                  case "qty":
+                    return Number(item.quantity || 0);
+                  case "amount":
+                    return Number(item.amount || 0);
+                  default:
+                    return "";
+                }
+              });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-13">
-<table className="w-full min-w-[950px] text-left border-collapse">
-                          <thead>
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-13">
+                      <table className="w-full min-w-[950px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Invoice No" sortKey="invoice" sortConfig={sortConfig} onSort={handleSort} />
+                            <th className="whitespace-nowrap">Original Inv No</th>
+                            <th className="whitespace-nowrap">Party GSTIN</th>
+                            <SortableTh label="Party Name" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Item Name" sortKey="item" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="HSN Code" sortKey="hsn" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Qty" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} />
+                            <th className="text-right whitespace-nowrap">Price/Unit</th>
+                            <th className="text-right whitespace-nowrap">SGST</th>
+                            <th className="text-right whitespace-nowrap">CGST</th>
+                            <th className="text-right whitespace-nowrap">IGST</th>
+                            <SortableTh label="Amount" sortKey="amount" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
                             <tr>
-                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Invoice No" sortKey="invoice" sortConfig={sortConfig} onSort={handleSort} />
-                              <th className="whitespace-nowrap">Original Inv No</th>
-                              <th className="whitespace-nowrap">Party GSTIN</th>
-                              <SortableTh label="Party Name" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Item Name" sortKey="item" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="HSN Code" sortKey="hsn" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Qty" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} />
-                              <th className="text-right whitespace-nowrap">Price/Unit</th>
-                              <th className="text-right whitespace-nowrap">SGST</th>
-                              <th className="text-right whitespace-nowrap">CGST</th>
-                              <th className="text-right whitespace-nowrap">IGST</th>
-                              <SortableTh label="Amount" sortKey="amount" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <td colSpan={13} className="py-12 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ રેકોર્ડ મળ્યો નથી" : "No records found matching your filters"}
+                              </td>
                             </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={13} className="py-12 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ રેકોર્ડ મળ્યો નથી" : "No records found matching your filters"}
+                          ) : (
+                            paginatedList.map((item: any) => (
+                              <tr key={item.id}>
+                                <td className="text-[#66758A] whitespace-nowrap tabular-nums">
+                                  {formatReportShortDate(item.date)}
+                                </td>
+                                <td className="font-medium text-[#397DBB] tabular-nums whitespace-nowrap">
+                                  {item.invoiceNumber || "-"}
+                                </td>
+                                <td className="text-[#66758A] tabular-nums whitespace-nowrap">
+                                  {item.originalInvoiceNumber || "-"}
+                                </td>
+                                <td className="text-[#66758A] tabular-nums whitespace-nowrap">
+                                  {item.partyGstin || "-"}
+                                </td>
+                                <td className="text-[#243247] font-medium uppercase">
+                                  {item.partyName || "-"}
+                                </td>
+                                <td className="text-[#243247] uppercase">
+                                  {item.itemName || "-"}
+                                </td>
+                                <td className="text-[#66758A] tabular-nums">
+                                  {item.hsnCode || "-"}
+                                </td>
+                                <td className="text-[#243247] tabular-nums whitespace-nowrap">
+                                  {Number(item.quantity).toFixed(1)} {item.unit || "BOX"}
+                                </td>
+                                <td className="text-right text-[#243247] tabular-nums whitespace-nowrap">
+                                  {formatReportInr(item.pricePerUnit)}
+                                </td>
+                                <td className="text-right tabular-nums whitespace-nowrap">
+                                  {item.sgstAmount && item.sgstAmount !== "-" && Number(item.sgstAmount) > 0 ? (
+                                    <div>
+                                      <div className="text-[#243247]">
+                                        {formatReportInr(item.sgstAmount)}
+                                      </div>
+                                      {item.sgstRate > 0 && (
+                                        <div className="text-[11px] text-[#66758A]">({item.sgstRate}%)</div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-[#8A96A8]">-</span>
+                                  )}
+                                </td>
+                                <td className="text-right tabular-nums whitespace-nowrap">
+                                  {item.cgstAmount && item.cgstAmount !== "-" && Number(item.cgstAmount) > 0 ? (
+                                    <div>
+                                      <div className="text-[#243247]">
+                                        {formatReportInr(item.cgstAmount)}
+                                      </div>
+                                      {item.cgstRate > 0 && (
+                                        <div className="text-[11px] text-[#66758A]">({item.cgstRate}%)</div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-[#8A96A8]">-</span>
+                                  )}
+                                </td>
+                                <td className="text-right tabular-nums whitespace-nowrap">
+                                  {item.igstAmount && item.igstAmount !== "-" && Number(item.igstAmount) > 0 ? (
+                                    <div>
+                                      <div className="text-[#243247]">
+                                        {formatReportInr(item.igstAmount)}
+                                      </div>
+                                      {item.igstRate > 0 && (
+                                        <div className="text-[11px] text-[#66758A]">({item.igstRate}%)</div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                  <span className="text-[#8A96A8]">-</span>
+                                    )}
+                                </td>
+                                <td className="text-right text-[#243247] font-medium tabular-nums whitespace-nowrap">
+                                  {formatReportInr(item.amount)}
                                 </td>
                               </tr>
-                            ) : (
-                              paginatedList.map((item: any) => (
-                                <tr key={item.id}>
-                                  <td className="text-[#66758A] whitespace-nowrap tabular-nums">
-                                    {formatReportShortDate(item.date)}
-                                  </td>
-                                  <td className="font-medium text-[#397DBB] tabular-nums whitespace-nowrap">
-                                    {item.invoiceNumber || "-"}
-                                  </td>
-                                  <td className="text-[#66758A] tabular-nums whitespace-nowrap">
-                                    {item.originalInvoiceNumber || "-"}
-                                  </td>
-                                  <td className="text-[#66758A] tabular-nums whitespace-nowrap">
-                                    {item.partyGstin || "-"}
-                                  </td>
-                                  <td className="text-[#243247] font-medium uppercase">
-                                    {item.partyName || "-"}
-                                  </td>
-                                  <td className="text-[#243247] uppercase">
-                                    {item.itemName || "-"}
-                                  </td>
-                                  <td className="text-[#66758A] tabular-nums">
-                                    {item.hsnCode || "-"}
-                                  </td>
-                                  <td className="text-[#243247] tabular-nums whitespace-nowrap">
-                                    {Number(item.quantity).toFixed(1)} {item.unit || "BOX"}
-                                  </td>
-                                  <td className="text-right text-[#243247] tabular-nums whitespace-nowrap">
-                                    {formatReportInr(item.pricePerUnit)}
-                                  </td>
-                                  <td className="text-right tabular-nums whitespace-nowrap">
-                                    {item.sgstAmount && item.sgstAmount !== "-" && Number(item.sgstAmount) > 0 ? (
-                                      <div>
-                                        <div className="text-[#243247]">
-                                          {formatReportInr(item.sgstAmount)}
-                                        </div>
-                                        {item.sgstRate > 0 && (
-                                          <div className="text-[11px] text-[#66758A]">({item.sgstRate}%)</div>
-                                        )}
-                                      </div>
-                                    ) : (
-                                      <span className="text-[#8A96A8]">-</span>
-                                    )}
-                                  </td>
-                                  <td className="text-right tabular-nums whitespace-nowrap">
-                                    {item.cgstAmount && item.cgstAmount !== "-" && Number(item.cgstAmount) > 0 ? (
-                                      <div>
-                                        <div className="text-[#243247]">
-                                          {formatReportInr(item.cgstAmount)}
-                                        </div>
-                                        {item.cgstRate > 0 && (
-                                          <div className="text-[11px] text-[#66758A]">({item.cgstRate}%)</div>
-                                        )}
-                                      </div>
-                                    ) : (
-                                      <span className="text-[#8A96A8]">-</span>
-                                    )}
-                                  </td>
-                                  <td className="text-right tabular-nums whitespace-nowrap">
-                                    {item.igstAmount && item.igstAmount !== "-" && Number(item.igstAmount) > 0 ? (
-                                      <div>
-                                        <div className="text-[#243247]">
-                                          {formatReportInr(item.igstAmount)}
-                                        </div>
-                                        {item.igstRate > 0 && (
-                                          <div className="text-[11px] text-[#66758A]">({item.igstRate}%)</div>
-                                        )}
-                                      </div>
-                                    ) : (
-                                      <span className="text-[#8A96A8]">-</span>
-                                    )}
-                                  </td>
-                                  <td className="text-right text-[#243247] font-medium tabular-nums whitespace-nowrap">
-                                    {formatReportInr(item.amount)}
-                                  </td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "gst-sales-hsn" ? (
-              /* GST Sales (With HSN) matching MyBillBook */
-              <div className="space-y-4">
-                {(() => {
-                  const rawItems = reportData?.items || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const items = rawItems.filter((item: any) => {
-                    if (!q) return true;
-                    const inv = (item.invoiceNumber || "").toLowerCase();
-                    const gstin = (item.customerGstin || item.partyGstin || "").toLowerCase();
-                    const cust = (item.customerName || item.partyName || "").toLowerCase();
-                    const itName = (item.itemName || "").toLowerCase();
-                    const hsn = (item.hsnCode || "").toLowerCase();
-                    return inv.includes(q) || gstin.includes(q) || cust.includes(q) || itName.includes(q) || hsn.includes(q);
-                  });
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "gst-sales-hsn" ? (
+          /* GST Sales (With HSN) matching MyBillBook */
+          <div className="space-y-4">
+            {(() => {
+              const rawItems = reportData?.items || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const items = rawItems.filter((item: any) => {
+                if (!q) return true;
+                const inv = (item.invoiceNumber || "").toLowerCase();
+                const gstin = (item.customerGstin || item.partyGstin || "").toLowerCase();
+                const cust = (item.customerName || item.partyName || "").toLowerCase();
+                const itName = (item.itemName || "").toLowerCase();
+                const hsn = (item.hsnCode || "").toLowerCase();
+                return inv.includes(q) || gstin.includes(q) || cust.includes(q) || itName.includes(q) || hsn.includes(q);
+              });
 
-                  const sortedItems = sortRowsWithConfig(items, sortConfig, (item: any, key: string) => {
-                    switch (key) {
-                      case "date":
-                        return item.date || "";
-                      case "invoice":
-                        return item.invoiceNumber || "";
-                      case "party":
-                        return item.customerName || item.partyName || "";
-                      case "item":
-                        return item.itemName || "";
-                      case "hsn":
-                        return item.hsnCode || "";
-                      case "qty":
-                        return Number(item.quantity || 0);
-                      case "amount":
-                        return Number(item.amount || 0);
-                      default:
-                        return "";
-                    }
-                  });
+              const sortedItems = sortRowsWithConfig(items, sortConfig, (item: any, key: string) => {
+                switch (key) {
+                  case "date":
+                    return item.date || "";
+                  case "invoice":
+                    return item.invoiceNumber || "";
+                  case "party":
+                    return item.customerName || item.partyName || "";
+                  case "item":
+                    return item.itemName || "";
+                  case "hsn":
+                    return item.hsnCode || "";
+                  case "qty":
+                    return Number(item.quantity || 0);
+                  case "amount":
+                    return Number(item.amount || 0);
+                  default:
+                    return "";
+                }
+              });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-14">
-<table className="w-full min-w-[950px] text-left border-collapse">
-                          <thead>
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-14">
+                      <table className="w-full min-w-[950px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Invoice No" sortKey="invoice" sortConfig={sortConfig} onSort={handleSort} />
+                            <th className="whitespace-nowrap">Customer GSTIN</th>
+                            <SortableTh label="Customer Name" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Item Name" sortKey="item" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="HSN Code" sortKey="hsn" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Qty" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} />
+                            <th className="text-right whitespace-nowrap">Price/Unit</th>
+                            <th className="text-right whitespace-nowrap">SGST</th>
+                            <th className="text-right whitespace-nowrap">CGST</th>
+                            <th className="text-right whitespace-nowrap">IGST</th>
+                            <SortableTh label="Amount" sortKey="amount" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
                             <tr>
-                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Invoice No" sortKey="invoice" sortConfig={sortConfig} onSort={handleSort} />
-                              <th className="whitespace-nowrap">Customer GSTIN</th>
-                              <SortableTh label="Customer Name" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Item Name" sortKey="item" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="HSN Code" sortKey="hsn" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Qty" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} />
-                              <th className="text-right whitespace-nowrap">Price/Unit</th>
-                              <th className="text-right whitespace-nowrap">SGST</th>
-                              <th className="text-right whitespace-nowrap">CGST</th>
-                              <th className="text-right whitespace-nowrap">IGST</th>
-                              <SortableTh label="Amount" sortKey="amount" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <td colSpan={12} className="py-12 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ રેકોર્ડ મળ્યો નથી" : "No records found matching your filters"}
+                              </td>
                             </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={12} className="py-12 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ રેકોર્ડ મળ્યો નથી" : "No records found matching your filters"}
+                          ) : (
+                            paginatedList.map((item: any) => (
+                              <tr key={item.id}>
+                                <td className="text-[#66758A] whitespace-nowrap tabular-nums">
+                                  {formatReportShortDate(item.date)}
+                                </td>
+                                <td className="font-medium text-[#397DBB] tabular-nums whitespace-nowrap">
+                                  {item.invoiceNumber || "-"}
+                                </td>
+                                <td className="text-[#66758A] tabular-nums whitespace-nowrap">
+                                  {item.customerGstin || item.partyGstin || "-"}
+                                </td>
+                                <td className="text-[#243247] font-medium uppercase">
+                                  {item.customerName || item.partyName || "-"}
+                                </td>
+                                <td className="text-[#243247] uppercase">
+                                  {item.itemName || "-"}
+                                </td>
+                                <td className="text-[#66758A] tabular-nums">
+                                  {item.hsnCode || "-"}
+                                </td>
+                                <td className="text-[#243247] tabular-nums whitespace-nowrap">
+                                  {Number(item.quantity).toFixed(1)} {item.unit || "PCS"}
+                                </td>
+                                <td className="text-right text-[#243247] tabular-nums whitespace-nowrap">
+                                  {formatReportInr(item.pricePerUnit)}
+                                </td>
+                                <td className="text-right tabular-nums whitespace-nowrap">
+                                  {item.sgstAmount && item.sgstAmount !== "-" && Number(item.sgstAmount) > 0 ? (
+                                    <div>
+                                      <div className="text-[#243247]">
+                                        {formatReportInr(item.sgstAmount)}
+                                      </div>
+                                      {item.sgstRate > 0 && (
+                                        <div className="text-[11px] text-[#66758A]">({item.sgstRate}%)</div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-[#8A96A8]">-</span>
+                                  )}
+                                </td>
+                                <td className="text-right tabular-nums whitespace-nowrap">
+                                  {item.cgstAmount && item.cgstAmount !== "-" && Number(item.cgstAmount) > 0 ? (
+                                    <div>
+                                      <div className="text-[#243247]">
+                                        {formatReportInr(item.cgstAmount)}
+                                      </div>
+                                      {item.cgstRate > 0 && (
+                                        <div className="text-[11px] text-[#66758A]">({item.cgstRate}%)</div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-[#8A96A8]">-</span>
+                                  )}
+                                </td>
+                                <td className="text-right tabular-nums whitespace-nowrap">
+                                  {item.igstAmount && item.igstAmount !== "-" && Number(item.igstAmount) > 0 ? (
+                                    <div>
+                                      <div className="text-[#243247]">
+                                        {formatReportInr(item.igstAmount)}
+                                      </div>
+                                      {item.igstRate > 0 && (
+                                        <div className="text-[11px] text-[#66758A]">({item.igstRate}%)</div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-[#8A96A8]">-</span>
+                                  )}
+                                </td>
+                                <td className="text-right text-[#243247] font-medium tabular-nums whitespace-nowrap">
+                                  {formatReportInr(item.amount)}
                                 </td>
                               </tr>
-                            ) : (
-                              paginatedList.map((item: any) => (
-                                <tr key={item.id}>
-                                  <td className="text-[#66758A] whitespace-nowrap tabular-nums">
-                                    {formatReportShortDate(item.date)}
-                                  </td>
-                                  <td className="font-medium text-[#397DBB] tabular-nums whitespace-nowrap">
-                                    {item.invoiceNumber || "-"}
-                                  </td>
-                                  <td className="text-[#66758A] tabular-nums whitespace-nowrap">
-                                    {item.customerGstin || item.partyGstin || "-"}
-                                  </td>
-                                  <td className="text-[#243247] font-medium uppercase">
-                                    {item.customerName || item.partyName || "-"}
-                                  </td>
-                                  <td className="text-[#243247] uppercase">
-                                    {item.itemName || "-"}
-                                  </td>
-                                  <td className="text-[#66758A] tabular-nums">
-                                    {item.hsnCode || "-"}
-                                  </td>
-                                  <td className="text-[#243247] tabular-nums whitespace-nowrap">
-                                    {Number(item.quantity).toFixed(1)} {item.unit || "PCS"}
-                                  </td>
-                                  <td className="text-right text-[#243247] tabular-nums whitespace-nowrap">
-                                    {formatReportInr(item.pricePerUnit)}
-                                  </td>
-                                  <td className="text-right tabular-nums whitespace-nowrap">
-                                    {item.sgstAmount && item.sgstAmount !== "-" && Number(item.sgstAmount) > 0 ? (
-                                      <div>
-                                        <div className="text-[#243247]">
-                                          {formatReportInr(item.sgstAmount)}
-                                        </div>
-                                        {item.sgstRate > 0 && (
-                                          <div className="text-[11px] text-[#66758A]">({item.sgstRate}%)</div>
-                                        )}
-                                      </div>
-                                    ) : (
-                                      <span className="text-[#8A96A8]">-</span>
-                                    )}
-                                  </td>
-                                  <td className="text-right tabular-nums whitespace-nowrap">
-                                    {item.cgstAmount && item.cgstAmount !== "-" && Number(item.cgstAmount) > 0 ? (
-                                      <div>
-                                        <div className="text-[#243247]">
-                                          {formatReportInr(item.cgstAmount)}
-                                        </div>
-                                        {item.cgstRate > 0 && (
-                                          <div className="text-[11px] text-[#66758A]">({item.cgstRate}%)</div>
-                                        )}
-                                      </div>
-                                    ) : (
-                                      <span className="text-[#8A96A8]">-</span>
-                                    )}
-                                  </td>
-                                  <td className="text-right tabular-nums whitespace-nowrap">
-                                    {item.igstAmount && item.igstAmount !== "-" && Number(item.igstAmount) > 0 ? (
-                                      <div>
-                                        <div className="text-[#243247]">
-                                          {formatReportInr(item.igstAmount)}
-                                        </div>
-                                        {item.igstRate > 0 && (
-                                          <div className="text-[11px] text-[#66758A]">({item.igstRate}%)</div>
-                                        )}
-                                      </div>
-                                    ) : (
-                                      <span className="text-[#8A96A8]">-</span>
-                                    )}
-                                  </td>
-                                  <td className="text-right text-[#243247] font-medium tabular-nums whitespace-nowrap">
-                                    {formatReportInr(item.amount)}
-                                  </td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "purchase-register" || activeTab === "purchase-summary" ? (
-              /* Purchase Register / Summary */
-              <div className="space-y-4">
-                {(() => {
-                  const rawBills = reportData.items || [];
-                  if (rawBills.length === 0) {
-                    return (
-                      <ReportEmptyState
-                        title="No purchase records found"
-                        titleGu="કોઈ ખરીદી રેકોર્ડ મળેલ નથી"
-                        description="There are no purchase bills for the selected date range."
-                        descriptionGu="પસંદ કરેલી તારીખ માટે કોઈ ખરીદ બિલ મળ્યા નથી."
-                        secondaryAction={{ label: "Reset Date Range", onClick: handleResetDates }}
-                        lang={lang}
-                      />
-                    );
-                  }
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "purchase-register" || activeTab === "purchase-summary" ? (
+          /* Purchase Register / Summary */
+          <div className="space-y-4">
+            {(() => {
+              const rawBills = reportData.items || [];
+              if (rawBills.length === 0) {
+                return (
+                  <ReportEmptyState
+                    title="No purchase records found"
+                    titleGu="કોઈ ખરીદી રેકોર્ડ મળેલ નથી"
+                    description="There are no purchase bills for the selected date range."
+                    descriptionGu="પસંદ કરેલી તારીખ માટે કોઈ ખરીદ બિલ મળ્યા નથી."
+                    secondaryAction={{ label: "Reset Date Range", onClick: handleResetDates }}
+                    lang={lang}
+                  />
+                );
+              }
 
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const bills = rawBills.filter((bill: any) => {
-                    if (q) {
-                      const billNum = (bill.vendorInvoiceNumber || bill.billNumber || "").toLowerCase();
-                      const supplier = (bill.supplierName || bill.party?.name || "").toLowerCase();
-                      const gstin = (bill.supplierGstin || bill.party?.gstin || "").toLowerCase();
-                      if (!billNum.includes(q) && !supplier.includes(q) && !gstin.includes(q)) return false;
-                    }
-                    if (filterInvoiceStatus && filterInvoiceStatus !== "ALL") {
-                      const st = (bill.status || "PAID").toUpperCase();
-                      if (filterInvoiceStatus === "Paid" && st !== "PAID") return false;
-                      if (filterInvoiceStatus === "Unpaid" && st !== "UNPAID") return false;
-                      if (filterInvoiceStatus === "Partially Paid" && st !== "PARTIALLY_PAID" && st !== "PARTIAL") return false;
-                    }
-                    return true;
-                  });
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const bills = rawBills.filter((bill: any) => {
+                if (q) {
+                  const billNum = (bill.vendorInvoiceNumber || bill.billNumber || "").toLowerCase();
+                  const supplier = (bill.supplierName || bill.party?.name || "").toLowerCase();
+                  const gstin = (bill.supplierGstin || bill.party?.gstin || "").toLowerCase();
+                  if (!billNum.includes(q) && !supplier.includes(q) && !gstin.includes(q)) return false;
+                }
+                if (filterInvoiceStatus && filterInvoiceStatus !== "ALL") {
+                  const st = (bill.status || "PAID").toUpperCase();
+                  if (filterInvoiceStatus === "Paid" && st !== "PAID") return false;
+                  if (filterInvoiceStatus === "Unpaid" && st !== "UNPAID") return false;
+                  if (filterInvoiceStatus === "Partially Paid" && st !== "PARTIALLY_PAID" && st !== "PARTIAL") return false;
+                }
+                return true;
+              });
 
-                  if (bills.length === 0) {
-                    return (
-                      <div className="py-12 px-4 text-center bg-white border border-[#DCE3EC] rounded-[10px] shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
-                        <p className="text-[14px] font-medium text-[#243247]">
-                          {lang === "gu" ? "ફિલ્ટર સાથે મેળ ખાતા કોઈ બિલ મળ્યા નથી" : "No purchase bills match your search or filters"}
-                        </p>
-                        <p className="text-[12px] text-[#66758A] mt-1">
-                          {lang === "gu" ? "કૃપા કરીને સર્ચ કીવર્ડ અથવા સ્ટેટસ ફિલ્ટર બદલો" : "Try clearing your search query or changing status filters."}
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFilterPartyQuery("");
-                            setFilterInvoiceStatus("ALL");
-                          }}
-                          className="mt-3 h-9 px-3 text-[13px] font-medium text-[#397DBB] hover:text-[#286BA9] bg-[#EAF2FA] border border-[#DCE3EC] rounded-[8px] transition-colors cursor-pointer"
-                        >
-                          Clear Filters
-                        </button>
-                      </div>
-                    );
-                  }
+              if (bills.length === 0) {
+                return (
+                  <div className="py-12 px-4 text-center bg-white border border-[#DCE3EC] rounded-[10px] shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
+                    <p className="text-[14px] font-medium text-[#243247]">
+                      {lang === "gu" ? "ફિલ્ટર સાથે મેળ ખાતા કોઈ બિલ મળ્યા નથી" : "No purchase bills match your search or filters"}
+                    </p>
+                    <p className="text-[12px] text-[#66758A] mt-1">
+                      {lang === "gu" ? "કૃપા કરીને સર્ચ કીવર્ડ અથવા સ્ટેટસ ફિલ્ટર બદલો" : "Try clearing your search query or changing status filters."}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFilterPartyQuery("");
+                        setFilterInvoiceStatus("ALL");
+                      }}
+                      className="mt-3 h-9 px-3 text-[13px] font-medium text-[#397DBB] hover:text-[#286BA9] bg-[#EAF2FA] border border-[#DCE3EC] rounded-[8px] transition-colors cursor-pointer"
+                    >
+                      Clear Filters
+                    </button>
+                  </div>
+                );
+              }
 
-                  const sortedBills = sortRowsWithConfig(bills, sortConfig, (bill: any, key: string) => {
-                    switch (key) {
-                      case "date":
-                        return bill.invoiceDate || "";
-                      case "billNumber":
-                        return bill.vendorInvoiceNumber || bill.billNumber || "";
-                      case "supplier":
-                        return bill.supplierName || bill.party?.name || "";
-                      case "taxable":
-                        return Number(bill.taxableAmount || 0);
-                      case "cgst":
-                        return Number(bill.cgstAmount || 0);
-                      case "sgst":
-                        return Number(bill.sgstAmount || 0);
-                      case "total":
-                        return Number(bill.grandTotal || 0);
-                      default:
-                        return "";
-                    }
-                  });
+              const sortedBills = sortRowsWithConfig(bills, sortConfig, (bill: any, key: string) => {
+                switch (key) {
+                  case "date":
+                    return bill.invoiceDate || "";
+                  case "billNumber":
+                    return bill.vendorInvoiceNumber || bill.billNumber || "";
+                  case "supplier":
+                    return bill.supplierName || bill.party?.name || "";
+                  case "taxable":
+                    return Number(bill.taxableAmount || 0);
+                  case "cgst":
+                    return Number(bill.cgstAmount || 0);
+                  case "sgst":
+                    return Number(bill.sgstAmount || 0);
+                  case "total":
+                    return Number(bill.grandTotal || 0);
+                  default:
+                    return "";
+                }
+              });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedBills);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-15">
-<table className="w-full min-w-[850px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Bill No." sortKey="billNumber" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Supplier Name" sortKey="supplier" sortConfig={sortConfig} onSort={handleSort} />
-                              <th className="whitespace-nowrap">GSTIN</th>
-                              <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="CGST (₹)" sortKey="cgst" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="SGST (₹)" sortKey="sgst" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Total (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <th className="text-center whitespace-nowrap">Status</th>
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedBills);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-15">
+                      <table className="w-full min-w-[850px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Bill No." sortKey="billNumber" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Supplier Name" sortKey="supplier" sortConfig={sortConfig} onSort={handleSort} />
+                            <th className="whitespace-nowrap">GSTIN</th>
+                            <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="CGST (₹)" sortKey="cgst" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="SGST (₹)" sortKey="sgst" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Total (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <th className="text-center whitespace-nowrap">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.map((bill: any) => (
+                            <tr
+                              key={bill.id}
+                              onClick={() => bill.id && router.push(`/purchases/invoices/${bill.id}`)}
+                              className={bill.id ? "cursor-pointer" : ""}
+                            >
+                              <td className="text-[#66758A] tabular-nums whitespace-nowrap">{formatReportShortDate(bill.invoiceDate)}</td>
+                              <td className="font-medium text-[#397DBB] tabular-nums whitespace-nowrap">{bill.vendorInvoiceNumber || bill.billNumber || "—"}</td>
+                              <td className="font-medium text-[#243247] uppercase">{bill.supplierName || bill.party?.name}</td>
+                              <td className="text-[#66758A] tabular-nums">{bill.supplierGstin || bill.party?.gstin || "—"}</td>
+                              <td className="text-right text-[#243247] tabular-nums">{formatReportInr(bill.taxableAmount)}</td>
+                              <td className="text-right text-[#243247] tabular-nums">{formatReportInr(bill.cgstAmount)}</td>
+                              <td className="text-right text-[#243247] tabular-nums">{formatReportInr(bill.sgstAmount)}</td>
+                              <td className="text-right text-[#243247] font-medium tabular-nums">{formatReportInr(bill.grandTotal)}</td>
+                              <td className="text-center"><ReportStatusBadge status={bill.status || "PAID"} /></td>
                             </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.map((bill: any) => (
-                              <tr
-                                key={bill.id}
-                                onClick={() => bill.id && router.push(`/purchases/invoices/${bill.id}`)}
-                                className={bill.id ? "cursor-pointer" : ""}
-                              >
-                                <td className="text-[#66758A] tabular-nums whitespace-nowrap">{formatReportShortDate(bill.invoiceDate)}</td>
-                                <td className="font-medium text-[#397DBB] tabular-nums whitespace-nowrap">{bill.vendorInvoiceNumber || bill.billNumber || "—"}</td>
-                                <td className="font-medium text-[#243247] uppercase">{bill.supplierName || bill.party?.name}</td>
-                                <td className="text-[#66758A] tabular-nums">{bill.supplierGstin || bill.party?.gstin || "—"}</td>
-                                <td className="text-right text-[#243247] tabular-nums">{formatReportInr(bill.taxableAmount)}</td>
-                                <td className="text-right text-[#243247] tabular-nums">{formatReportInr(bill.cgstAmount)}</td>
-                                <td className="text-right text-[#243247] tabular-nums">{formatReportInr(bill.sgstAmount)}</td>
-                                <td className="text-right text-[#243247] font-medium tabular-nums">{formatReportInr(bill.grandTotal)}</td>
-                                <td className="text-center"><ReportStatusBadge status={bill.status || "PAID"} /></td>
+                          ))}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "item-purchase-report" ? (
+          /* Item Wise Purchase */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "ip-unique",
+                  label: "Unique Items",
+                  value: reportData.summary?.totalUniqueItems || 0,
+                  tone: "blue",
+                  icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "ip-qty",
+                  label: "Total Inward Qty",
+                  value: reportData.summary?.totalQuantity || "0.00",
+                  tone: "purple",
+                  icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "ip-total",
+                  label: "Total Purchases",
+                  value: formatReportInr(reportData.summary?.totalPurchases),
+                  tone: "green",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
+
+            {(() => {
+              const rawItems = reportData.items || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const items = rawItems.filter((it: any) => {
+                if (!q) return true;
+                const name = (it.itemName || it.name || "").toLowerCase();
+                const code = (it.itemCode || it.sku || "").toLowerCase();
+                const cat = (it.category || "").toLowerCase();
+                return name.includes(q) || code.includes(q) || cat.includes(q);
+              });
+
+              const sortedItems = sortRowsWithConfig(items, sortConfig, (it: any, key: string) => {
+                switch (key) {
+                  case "name":
+                    return it.itemName || it.name || "";
+                  case "code":
+                    return it.itemCode || it.sku || "";
+                  case "qty":
+                    return Number(it.totalQuantity || 0);
+                  case "avgRate":
+                    return Number(it.avgRate || 0);
+                  case "total":
+                    return Number(it.totalPurchases || 0);
+                  default:
+                    return "";
+                }
+              });
+
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-16">
+                      <table className="w-full min-w-[800px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Item Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Code" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
+                            <th>Category</th>
+                            <th>UOM</th>
+                            <SortableTh label="Qty Purchased" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Avg Rate (₹)" sortKey="avgRate" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Total Purchases (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
+                            <tr>
+                              <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ આઇટમ મળી નથી" : "No items match your search"}
+                              </td>
+                            </tr>
+                          ) : (
+                            paginatedList.map((it: any, idx: number) => (
+                              <tr key={it.itemId || it.id || `item-purch-${idx}`}>
+                                <td className="font-medium text-[#243247]">{it.itemName || it.name}</td>
+                                <td className="tabular-nums text-[#66758A]">{it.itemCode || it.sku}</td>
+                                <td className="text-[#66758A]">{it.category || "—"}</td>
+                                <td className="tabular-nums text-[#66758A]">{it.uom || "PCS"}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{it.totalQuantity}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(it.avgRate)}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(it.totalPurchases)}</td>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "item-purchase-report" ? (
-              /* Item Wise Purchase */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "ip-unique",
-                      label: "Unique Items",
-                      value: reportData.summary?.totalUniqueItems || 0,
-                      tone: "blue",
-                      icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "ip-qty",
-                      label: "Total Inward Qty",
-                      value: reportData.summary?.totalQuantity || "0.00",
-                      tone: "purple",
-                      icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "ip-total",
-                      label: "Total Purchases",
-                      value: formatReportInr(reportData.summary?.totalPurchases),
-                      tone: "green",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "party-purchase-report" ? (
+          /* Party Wise Purchase */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "pp-suppliers",
+                  label: "Total Suppliers",
+                  value: reportData.summary?.totalSuppliers || 0,
+                  tone: "blue",
+                  icon: <Users className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pp-total",
+                  label: "Total Purchases",
+                  value: formatReportInr(reportData.summary?.totalPurchases),
+                  tone: "green",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pp-paid",
+                  label: "Total Paid",
+                  value: formatReportInr(reportData.summary?.totalPaid),
+                  tone: "purple",
+                  icon: <CheckCircle2 className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pp-payable",
+                  label: "Balance Payable",
+                  value: formatReportInr(reportData.summary?.totalPayable),
+                  tone: "amber",
+                  icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
 
-                {(() => {
-                  const rawItems = reportData.items || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const items = rawItems.filter((it: any) => {
-                    if (!q) return true;
-                    const name = (it.itemName || it.name || "").toLowerCase();
-                    const code = (it.itemCode || it.sku || "").toLowerCase();
-                    const cat = (it.category || "").toLowerCase();
-                    return name.includes(q) || code.includes(q) || cat.includes(q);
-                  });
+            {(() => {
+              const rawParties = reportData.parties || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const parties = rawParties.filter((p: any) => {
+                if (!q) return true;
+                const name = (p.partyName || p.name || "").toLowerCase();
+                const phone = (p.phone || "").toLowerCase();
+                const gstin = (p.gstin || "").toLowerCase();
+                return name.includes(q) || phone.includes(q) || gstin.includes(q);
+              });
 
-                  const sortedItems = sortRowsWithConfig(items, sortConfig, (it: any, key: string) => {
-                    switch (key) {
-                      case "name":
-                        return it.itemName || it.name || "";
-                      case "code":
-                        return it.itemCode || it.sku || "";
-                      case "qty":
-                        return Number(it.totalQuantity || 0);
-                      case "avgRate":
-                        return Number(it.avgRate || 0);
-                      case "total":
-                        return Number(it.totalPurchases || 0);
-                      default:
-                        return "";
-                    }
-                  });
+              const sortedParties = sortRowsWithConfig(parties, sortConfig, (p: any, key: string) => {
+                switch (key) {
+                  case "name":
+                    return p.partyName || p.name || "";
+                  case "bills":
+                    return Number(p.billCount || 0);
+                  case "purchases":
+                    return Number(p.totalPurchases || 0);
+                  case "paid":
+                    return Number(p.totalPaid || 0);
+                  case "payable":
+                    return Number(p.balancePayable || 0);
+                  default:
+                    return "";
+                }
+              });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-16">
-<table className="w-full min-w-[800px] text-left border-collapse">
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedParties);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-17">
+                      <table className="w-full min-w-[800px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Supplier Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                            <th>Phone</th>
+                            <th>GSTIN</th>
+                            <SortableTh label="Bills Count" sortKey="bills" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Purchases (₹)" sortKey="purchases" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Paid (₹)" sortKey="paid" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Balance Payable (₹)" sortKey="payable" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
+                            <tr>
+                              <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ વેપારી મળ્યા નથી" : "No suppliers match your search"}
+                              </td>
+                            </tr>
+                          ) : (
+                            paginatedList.map((p: any, idx: number) => (
+                              <tr key={p.partyId || p.id || `party-purch-${idx}`}>
+                                <td className="font-medium text-[#243247]">{p.partyName || p.name}</td>
+                                <td className="tabular-nums text-[#66758A]">{p.phone || "—"}</td>
+                                <td className="tabular-nums text-[#66758A]">{p.gstin || "—"}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{p.billCount || 0}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.totalPurchases)}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.totalPaid)}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.balancePayable)}</td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "purchase-returns" ? (
+          /* Purchase Returns (Debit Notes) */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "pr-count",
+                  label: "Total Returns",
+                  value: reportData.summary?.totalReturns || 0,
+                  tone: "blue",
+                  icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pr-taxable",
+                  label: "Taxable Reversal",
+                  value: formatReportInr(reportData.summary?.totalTaxable),
+                  tone: "green",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pr-total",
+                  label: "Total Debit Note Amount",
+                  value: formatReportInr(reportData.summary?.grandTotal),
+                  tone: "amber",
+                  icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
+
+            {(() => {
+              const rawReturns = reportData.returns || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const returns = rawReturns.filter((r: any) => {
+                if (!q) return true;
+                const dn = (r.debitNoteNumber || r.returnNumber || "").toLowerCase();
+                const party = (r.partyName || r.party?.name || "").toLowerCase();
+                const reason = (r.reason || "").toLowerCase();
+                return dn.includes(q) || party.includes(q) || reason.includes(q);
+              });
+
+              const sortedReturns = sortRowsWithConfig(returns, sortConfig, (r: any, key: string) => {
+                switch (key) {
+                  case "doc":
+                    return r.debitNoteNumber || r.returnNumber || "";
+                  case "date":
+                    return r.returnDate || "";
+                  case "supplier":
+                    return r.partyName || r.party?.name || "";
+                  case "taxable":
+                    return Number(r.taxableAmount || 0);
+                  case "total":
+                    return Number(r.grandTotal || 0);
+                  default:
+                    return "";
+                }
+              });
+
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedReturns);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-18">
+                      <table className="w-full min-w-[700px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Debit Note #" sortKey="doc" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Supplier Name" sortKey="supplier" sortConfig={sortConfig} onSort={handleSort} />
+                            <th>Reason</th>
+                            <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Debit Amount (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
+                            <tr>
+                              <td colSpan={6} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ ડેબિટ નોટ મળી નથી" : "No returns found matching search"}
+                              </td>
+                            </tr>
+                          ) : (
+                            paginatedList.map((r: any, idx: number) => (
+                              <tr key={r.id || `debit-note-${idx}`}>
+                                <td className="tabular-nums font-medium text-[#397DBB]">{r.debitNoteNumber || r.returnNumber}</td>
+                                <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(r.returnDate)}</td>
+                                <td className="font-medium text-[#243247]">{r.partyName || r.party?.name}</td>
+                                <td className="text-[#66758A]">{r.reason || "—"}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(r.taxableAmount)}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(r.grandTotal)}</td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "stock-summary" ? (
+          /* Stock Summary */
+          <div className="space-y-4">
+            {(() => {
+              const rawItems = reportData.items || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const items = rawItems.filter((it: any) => {
+                if (!q) return true;
+                const name = (it.name || it.itemName || "").toLowerCase();
+                const batch = (it.batchNumber || "").toLowerCase();
+                const sku = (it.sku || it.barcode || it.itemCode || "").toLowerCase();
+                const cat = (it.category || it.categoryName || "").toLowerCase();
+                return name.includes(q) || batch.includes(q) || sku.includes(q) || cat.includes(q);
+              });
+
+              const displayValuation = q
+                ? items.reduce((sum: number, it: any) => sum + Number(it.totalValuation ?? it.valuation ?? 0), 0)
+                : Number(reportData.totals?.grandStockValuation ?? reportData.summary?.totalValuation ?? 0);
+              const displayQuantity = q
+                ? items.reduce((sum: number, it: any) => sum + Number(it.currentStockQuantity ?? it.currentStock ?? 0), 0)
+                : Number(reportData.totals?.grandStockQuantity ?? reportData.summary?.totalQuantity ?? 0);
+
+              const sortedItems = sortRowsWithConfig(items, sortConfig, (it: any, key: string) => {
+                switch (key) {
+                  case "name":
+                    return it.name || it.itemName || "";
+                  case "batch":
+                    return it.batchNumber || "";
+                  case "code":
+                    return it.sku || it.barcode || it.itemCode || "";
+                  case "purchaseRate":
+                    return Number(it.purchaseRate || 0);
+                  case "salePrice":
+                    return Number(it.retailPrice || it.salePrice || 0);
+                  case "qty":
+                    return Number(it.currentStockQuantity ?? it.currentStock ?? 0);
+                  case "valuation":
+                    return Number(it.totalValuation ?? it.valuation ?? 0);
+                  default:
+                    return "";
+                }
+              });
+
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
+
+              return (
+                <>
+                  <ReportSummaryCards
+                    metrics={[
+                      {
+                        id: "ss-items",
+                        label: "Total Items",
+                        value: items.length,
+                        tone: "blue",
+                        icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
+                      },
+                      {
+                        id: "ss-qty",
+                        label: "Total Stock Quantity",
+                        value: Math.round(Number(displayQuantity)).toLocaleString("en-IN"),
+                        tone: "purple",
+                        icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+                      },
+                      {
+                        id: "ss-val",
+                        label: "Total Stock Value",
+                        value: formatReportInr(displayValuation),
+                        tone: "green",
+                        icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                      },
+                    ]}
+                  />
+
+                  <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                    <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                      <DraggableReportTable storageKey="main-reports-19">
+                        <table className="w-full min-w-[750px] text-left border-collapse">
                           <thead>
                             <tr>
                               <SortableTh label="Item Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Code" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Category</th>
-                              <th>UOM</th>
-                              <SortableTh label="Qty Purchased" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Avg Rate (₹)" sortKey="avgRate" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Total Purchases (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Batch Number" sortKey="batch" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Item Code" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label="Purchase Price" sortKey="purchaseRate" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Selling Price" sortKey="salePrice" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Stock Quantity" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label="Stock Value" sortKey="valuation" sortConfig={sortConfig} onSort={handleSort} align="right" />
                             </tr>
                           </thead>
                           <tbody>
@@ -3290,2698 +3653,2118 @@ export default function ReportsPage({
                               </tr>
                             ) : (
                               paginatedList.map((it: any, idx: number) => (
-                                <tr key={it.itemId || it.id || `item-purch-${idx}`}>
-                                  <td className="font-medium text-[#243247]">{it.itemName || it.name}</td>
-                                  <td className="tabular-nums text-[#66758A]">{it.itemCode || it.sku}</td>
-                                  <td className="text-[#66758A]">{it.category || "—"}</td>
-                                  <td className="tabular-nums text-[#66758A]">{it.uom || "PCS"}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{it.totalQuantity}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(it.avgRate)}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(it.totalPurchases)}</td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "party-purchase-report" ? (
-              /* Party Wise Purchase */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "pp-suppliers",
-                      label: "Total Suppliers",
-                      value: reportData.summary?.totalSuppliers || 0,
-                      tone: "blue",
-                      icon: <Users className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pp-total",
-                      label: "Total Purchases",
-                      value: formatReportInr(reportData.summary?.totalPurchases),
-                      tone: "green",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pp-paid",
-                      label: "Total Paid",
-                      value: formatReportInr(reportData.summary?.totalPaid),
-                      tone: "purple",
-                      icon: <CheckCircle2 className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pp-payable",
-                      label: "Balance Payable",
-                      value: formatReportInr(reportData.summary?.totalPayable),
-                      tone: "amber",
-                      icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
-
-                {(() => {
-                  const rawParties = reportData.parties || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const parties = rawParties.filter((p: any) => {
-                    if (!q) return true;
-                    const name = (p.partyName || p.name || "").toLowerCase();
-                    const phone = (p.phone || "").toLowerCase();
-                    const gstin = (p.gstin || "").toLowerCase();
-                    return name.includes(q) || phone.includes(q) || gstin.includes(q);
-                  });
-
-                  const sortedParties = sortRowsWithConfig(parties, sortConfig, (p: any, key: string) => {
-                    switch (key) {
-                      case "name":
-                        return p.partyName || p.name || "";
-                      case "bills":
-                        return Number(p.billCount || 0);
-                      case "purchases":
-                        return Number(p.totalPurchases || 0);
-                      case "paid":
-                        return Number(p.totalPaid || 0);
-                      case "payable":
-                        return Number(p.balancePayable || 0);
-                      default:
-                        return "";
-                    }
-                  });
-
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedParties);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-17">
-<table className="w-full min-w-[800px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Supplier Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Phone</th>
-                              <th>GSTIN</th>
-                              <SortableTh label="Bills Count" sortKey="bills" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Purchases (₹)" sortKey="purchases" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Paid (₹)" sortKey="paid" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Balance Payable (₹)" sortKey="payable" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ વેપારી મળ્યા નથી" : "No suppliers match your search"}
-                                </td>
-                              </tr>
-                            ) : (
-                              paginatedList.map((p: any, idx: number) => (
-                                <tr key={p.partyId || p.id || `party-purch-${idx}`}>
-                                  <td className="font-medium text-[#243247]">{p.partyName || p.name}</td>
-                                  <td className="tabular-nums text-[#66758A]">{p.phone || "—"}</td>
-                                  <td className="tabular-nums text-[#66758A]">{p.gstin || "—"}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{p.billCount || 0}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.totalPurchases)}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.totalPaid)}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.balancePayable)}</td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "purchase-returns" ? (
-              /* Purchase Returns (Debit Notes) */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "pr-count",
-                      label: "Total Returns",
-                      value: reportData.summary?.totalReturns || 0,
-                      tone: "blue",
-                      icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pr-taxable",
-                      label: "Taxable Reversal",
-                      value: formatReportInr(reportData.summary?.totalTaxable),
-                      tone: "green",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pr-total",
-                      label: "Total Debit Note Amount",
-                      value: formatReportInr(reportData.summary?.grandTotal),
-                      tone: "amber",
-                      icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
-
-                {(() => {
-                  const rawReturns = reportData.returns || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const returns = rawReturns.filter((r: any) => {
-                    if (!q) return true;
-                    const dn = (r.debitNoteNumber || r.returnNumber || "").toLowerCase();
-                    const party = (r.partyName || r.party?.name || "").toLowerCase();
-                    const reason = (r.reason || "").toLowerCase();
-                    return dn.includes(q) || party.includes(q) || reason.includes(q);
-                  });
-
-                  const sortedReturns = sortRowsWithConfig(returns, sortConfig, (r: any, key: string) => {
-                    switch (key) {
-                      case "doc":
-                        return r.debitNoteNumber || r.returnNumber || "";
-                      case "date":
-                        return r.returnDate || "";
-                      case "supplier":
-                        return r.partyName || r.party?.name || "";
-                      case "taxable":
-                        return Number(r.taxableAmount || 0);
-                      case "total":
-                        return Number(r.grandTotal || 0);
-                      default:
-                        return "";
-                    }
-                  });
-
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedReturns);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-18">
-<table className="w-full min-w-[700px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Debit Note #" sortKey="doc" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Supplier Name" sortKey="supplier" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Reason</th>
-                              <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Debit Amount (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={6} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ ડેબિટ નોટ મળી નથી" : "No returns found matching search"}
-                                </td>
-                              </tr>
-                            ) : (
-                              paginatedList.map((r: any, idx: number) => (
-                                <tr key={r.id || `debit-note-${idx}`}>
-                                  <td className="tabular-nums font-medium text-[#397DBB]">{r.debitNoteNumber || r.returnNumber}</td>
-                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(r.returnDate)}</td>
-                                  <td className="font-medium text-[#243247]">{r.partyName || r.party?.name}</td>
-                                  <td className="text-[#66758A]">{r.reason || "—"}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(r.taxableAmount)}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(r.grandTotal)}</td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "stock-summary" ? (
-              /* Stock Summary */
-              <div className="space-y-4">
-                {(() => {
-                  const rawItems = reportData.items || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const items = rawItems.filter((it: any) => {
-                    if (!q) return true;
-                    const name = (it.name || it.itemName || "").toLowerCase();
-                    const batch = (it.batchNumber || "").toLowerCase();
-                    const sku = (it.sku || it.barcode || it.itemCode || "").toLowerCase();
-                    const cat = (it.category || it.categoryName || "").toLowerCase();
-                    return name.includes(q) || batch.includes(q) || sku.includes(q) || cat.includes(q);
-                  });
-
-                  const displayValuation = q
-                    ? items.reduce((sum: number, it: any) => sum + Number(it.totalValuation ?? it.valuation ?? 0), 0)
-                    : Number(reportData.totals?.grandStockValuation ?? reportData.summary?.totalValuation ?? 0);
-                  const displayQuantity = q
-                    ? items.reduce((sum: number, it: any) => sum + Number(it.currentStockQuantity ?? it.currentStock ?? 0), 0)
-                    : Number(reportData.totals?.grandStockQuantity ?? reportData.summary?.totalQuantity ?? 0);
-
-                  const sortedItems = sortRowsWithConfig(items, sortConfig, (it: any, key: string) => {
-                    switch (key) {
-                      case "name":
-                        return it.name || it.itemName || "";
-                      case "batch":
-                        return it.batchNumber || "";
-                      case "code":
-                        return it.sku || it.barcode || it.itemCode || "";
-                      case "purchaseRate":
-                        return Number(it.purchaseRate || 0);
-                      case "salePrice":
-                        return Number(it.retailPrice || it.salePrice || 0);
-                      case "qty":
-                        return Number(it.currentStockQuantity ?? it.currentStock ?? 0);
-                      case "valuation":
-                        return Number(it.totalValuation ?? it.valuation ?? 0);
-                      default:
-                        return "";
-                    }
-                  });
-
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
-
-                  return (
-                    <>
-                      <ReportSummaryCards
-                        metrics={[
-                          {
-                            id: "ss-items",
-                            label: "Total Items",
-                            value: items.length,
-                            tone: "blue",
-                            icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
-                          },
-                          {
-                            id: "ss-qty",
-                            label: "Total Stock Quantity",
-                            value: Math.round(Number(displayQuantity)).toLocaleString("en-IN"),
-                            tone: "purple",
-                            icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
-                          },
-                          {
-                            id: "ss-val",
-                            label: "Total Stock Value",
-                            value: formatReportInr(displayValuation),
-                            tone: "green",
-                            icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                          },
-                        ]}
-                      />
-
-                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                        <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <DraggableReportTable storageKey="main-reports-19">
-<table className="w-full min-w-[750px] text-left border-collapse">
-                            <thead>
-                              <tr>
-                                <SortableTh label="Item Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
-                                <SortableTh label="Batch Number" sortKey="batch" sortConfig={sortConfig} onSort={handleSort} />
-                                <SortableTh label="Item Code" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
-                                <SortableTh label="Purchase Price" sortKey="purchaseRate" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                                <SortableTh label="Selling Price" sortKey="salePrice" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                                <SortableTh label="Stock Quantity" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                                <SortableTh label="Stock Value" sortKey="valuation" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedList.length === 0 ? (
-                                <tr>
-                                  <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
-                                    {lang === "gu" ? "કોઈ આઇટમ મળી નથી" : "No items match your search"}
-                                  </td>
-                                </tr>
-                              ) : (
-                                paginatedList.map((it: any, idx: number) => (
-                                  <tr key={it.id || it.itemId || it.sku || `stock-item-${idx}`}>
-                                    <td className="font-medium text-[#243247]">{it.name || it.itemName}</td>
-                                    <td className="tabular-nums text-[#66758A]">{it.batchNumber || "—"}</td>
-                                    <td className="tabular-nums text-[#66758A]">{it.sku || it.barcode || it.itemCode || "—"}</td>
-                                    <td className="text-right tabular-nums text-[#243247]">
-                                      {Number(it.purchaseRate || 0) > 0 ? formatReportInr(it.purchaseRate) : "—"}
-                                    </td>
-                                    <td className="text-right tabular-nums text-[#243247]">
-                                      {Number(it.retailPrice || it.salePrice || 0) > 0 ? formatReportInr(it.retailPrice || it.salePrice) : "—"}
-                                    </td>
-                                    <td className="text-right tabular-nums font-medium text-[#243247]">
-                                      {Number(it.currentStockQuantity ?? it.currentStock ?? 0).toFixed(1)} {it.uomSymbol || it.uom || "PCS"}
-                                    </td>
-                                    <td className="text-right tabular-nums font-medium text-[#243247]">
-                                      {formatReportInr(it.totalValuation ?? it.valuation ?? 0)}
-                                    </td>
-                                  </tr>
-                                ))
-                              )}
-                            </tbody>
-                          </table>
-</DraggableReportTable>
-                        </div>
-                        <ReportPagination
-                          currentPage={safePage}
-                          pageSize={reportPageSize}
-                          totalEntries={totalEntries}
-                          onPageChange={setReportPage}
-                          onPageSizeChange={setReportPageSize}
-                          lang={lang}
-                        />
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "stock-movement" ? (
-              /* Stock Movement */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "sm-txns",
-                      label: "Total Transactions",
-                      value: (reportData.transactions || []).length,
-                      tone: "blue",
-                      icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "sm-in",
-                      label: "Total Inward Qty",
-                      value: reportData.totalInward || 0,
-                      tone: "green",
-                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "sm-out",
-                      label: "Total Outward Qty",
-                      value: reportData.totalOutward || 0,
-                      tone: "amber",
-                      icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
-
-                {(() => {
-                  const rawTxns = reportData.transactions || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const transactions = rawTxns.filter((t: any) => {
-                    if (!q) return true;
-                    const doc = (t.docType || "").toLowerCase();
-                    const it = (t.item || t.itemName || "").toLowerCase();
-                    const wh = (t.warehouse || "").toLowerCase();
-                    return doc.includes(q) || it.includes(q) || wh.includes(q);
-                  });
-
-                  const sortedTxns = sortRowsWithConfig(transactions, sortConfig, (t: any, key: string) => {
-                    switch (key) {
-                      case "date":
-                        return t.date ? String(t.date).slice(0, 10) : "";
-                      case "docType":
-                        return t.docType || "";
-                      case "item":
-                        return t.item || t.itemName || "";
-                      case "qty":
-                        return Number(t.quantity || 0);
-                      case "rate":
-                        return Number(t.rate || 0);
-                      case "valuation":
-                        return Number(t.valuation || 0);
-                      default:
-                        return "";
-                    }
-                  });
-
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedTxns);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-20">
-<table className="w-full min-w-[750px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Document Type" sortKey="docType" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Item Name" sortKey="item" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Godown / Warehouse</th>
-                              <SortableTh label="Quantity" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Rate (₹)" sortKey="rate" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Valuation (₹)" sortKey="valuation" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ વ્યવહાર મળ્યા નથી" : "No stock transactions match your search"}
-                                </td>
-                              </tr>
-                            ) : (
-                              paginatedList.map((t: any, idx: number) => (
-                                <tr key={t.id || `tx-${idx}`}>
-                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{t.date ? formatReportShortDate(String(t.date).slice(0, 10)) : "—"}</td>
-                                  <td className="font-medium text-[#243247]">{t.docType}</td>
-                                  <td className="font-medium text-[#243247]">{t.item || t.itemName}</td>
-                                  <td className="text-[#66758A]">{t.warehouse || "Default"}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{t.quantity}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(t.rate)}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(t.valuation)}</td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "item-batch-report" ? (
-              /* Item Batch & Expiry */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "ib-total",
-                      label: "Total Batches",
-                      value: reportData.summary?.totalBatches || 0,
-                      tone: "blue",
-                      icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "ib-soon",
-                      label: "Expiring Soon (30d)",
-                      value: reportData.summary?.expiringSoonCount || 0,
-                      tone: "amber",
-                      icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "ib-expired",
-                      label: "Expired Batches",
-                      value: reportData.summary?.expiredCount || 0,
-                      tone: "rose",
-                      icon: <AlertTriangle className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
-
-                {(() => {
-                  const rawBatches = reportData.batches || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const batches = rawBatches.filter((b: any) => {
-                    if (!q) return true;
-                    const it = (b.itemName || "").toLowerCase();
-                    const batch = (b.batchNumber || "").toLowerCase();
-                    return it.includes(q) || batch.includes(q);
-                  });
-
-                  const sortedBatches = sortRowsWithConfig(batches, sortConfig, (b: any, key: string) => {
-                    switch (key) {
-                      case "item":
-                        return b.itemName || "";
-                      case "batch":
-                        return b.batchNumber || "";
-                      case "expiry":
-                        return b.expiryDate || "";
-                      case "days":
-                        return b.daysToExpiry ?? 999999;
-                      case "stock":
-                        return Number(b.currentStock || 0);
-                      case "valuation":
-                        return Number(b.valuation || 0);
-                      default:
-                        return "";
-                    }
-                  });
-
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedBatches);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-21">
-<table className="w-full min-w-[800px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Item Name" sortKey="item" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Batch Number" sortKey="batch" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Mfg Date</th>
-                              <SortableTh label="Expiry Date" sortKey="expiry" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Days Left" sortKey="days" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Stock Qty" sortKey="stock" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Valuation (₹)" sortKey="valuation" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <th className="text-center">Status</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={8} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ બેચ મળ્યા નથી" : "No batches match your search"}
-                                </td>
-                              </tr>
-                            ) : (
-                              paginatedList.map((b: any, idx: number) => (
-                                <tr key={b.id || `batch-${idx}`}>
-                                  <td className="font-medium text-[#243247]">{b.itemName}</td>
-                                  <td className="tabular-nums font-medium text-[#243247]">{b.batchNumber}</td>
-                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(b.mfgDate)}</td>
-                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(b.expiryDate)}</td>
+                                <tr key={it.id || it.itemId || it.sku || `stock-item-${idx}`}>
+                                  <td className="font-medium text-[#243247]">{it.name || it.itemName}</td>
+                                  <td className="tabular-nums text-[#66758A]">{it.batchNumber || "—"}</td>
+                                  <td className="tabular-nums text-[#66758A]">{it.sku || it.barcode || it.itemCode || "—"}</td>
                                   <td className="text-right tabular-nums text-[#243247]">
-                                    {b.daysToExpiry !== null ? `${b.daysToExpiry}d` : "—"}
+                                    {Number(it.purchaseRate || 0) > 0 ? formatReportInr(it.purchaseRate) : "—"}
                                   </td>
-                                  <td className="text-right tabular-nums text-[#243247]">{b.currentStock} {b.uom}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(b.valuation)}</td>
-                                  <td className="text-center">
-                                    <ReportStatusBadge
-                                      status={b.status}
-                                      tone={b.status === "EXPIRED" ? "overdue" : b.status === "EXPIRING_SOON" ? "partially_paid" : "paid"}
-                                    />
+                                  <td className="text-right tabular-nums text-[#243247]">
+                                    {Number(it.retailPrice || it.salePrice || 0) > 0 ? formatReportInr(it.retailPrice || it.salePrice) : "—"}
                                   </td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "low-stock-alert" ? (
-              /* Low Stock Alert */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "ls-count",
-                      label: "Items Below Reorder Level",
-                      value: reportData.summary?.totalLowStockCount || 0,
-                      tone: "amber",
-                      icon: <AlertTriangle className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
-
-                {(() => {
-                  const rawItems = reportData.items || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const items = rawItems.filter((it: any) => {
-                    if (!q) return true;
-                    const name = (it.name || it.itemName || "").toLowerCase();
-                    const cat = (it.category || "").toLowerCase();
-                    return name.includes(q) || cat.includes(q);
-                  });
-
-                  const sortedItems = sortRowsWithConfig(items, sortConfig, (it: any, key: string) => {
-                    switch (key) {
-                      case "name":
-                        return it.name || it.itemName || "";
-                      case "stock":
-                        return Number(it.currentStock || 0);
-                      case "min":
-                        return Number(it.minStockLevel || 0);
-                      case "deficit":
-                        return Number(it.deficit || 0);
-                      case "reorder":
-                        return Number(it.reorderQuantity || 0);
-                      case "rate":
-                        return Number(it.purchaseRate || 0);
-                      default:
-                        return "";
-                    }
-                  });
-
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-22">
-<table className="w-full min-w-[750px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Item Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Category</th>
-                              <SortableTh label="Current Stock" sortKey="stock" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Min Level" sortKey="min" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Deficit" sortKey="deficit" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Suggested Reorder" sortKey="reorder" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Purchase Rate (₹)" sortKey="rate" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ આઇટમ મળી નથી" : "No low stock items match your search"}
-                                </td>
-                              </tr>
-                            ) : (
-                              paginatedList.map((it: any, idx: number) => (
-                                <tr key={it.id || it.itemId || `low-${idx}`}>
-                                  <td className="font-medium text-[#243247]">{it.name}</td>
-                                  <td className="text-[#66758A]">{it.category || "—"}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{it.currentStock} {it.uom}</td>
-                                  <td className="text-right tabular-nums text-[#66758A]">{it.minStockLevel}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#C75B5B]">{it.deficit}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{it.reorderQuantity}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(it.purchaseRate)}</td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "party-ledger" ? (
-              /* Party Statement (Ledger) */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "pl-closing",
-                      label:
-                        reportData?.closingBalance?.type === "CR"
-                          ? "Total Payable (Cr)"
-                          : "Total Receivable (Dr)",
-                      value: selectedPartyId
-                        ? `${formatReportInr(
-                            Math.abs(
-                              Number(
-                                reportData?.closingBalance?.amount ??
-                                  reportData?.summary?.closingBalance ??
-                                  reportData?.summary?.totalReceivable ??
-                                  0
-                              )
-                            )
-                          )} ${reportData?.closingBalance?.type || "DR"}`
-                        : "—",
-                      subtext: selectedPartyId
-                        ? `Opening: ${formatReportInr(
-                            Math.abs(
-                              Number(
-                                reportData?.openingBalance?.amount ??
-                                  reportData?.summary?.openingBalance ??
-                                  0
-                              )
-                            )
-                          )} ${reportData?.openingBalance?.type || "DR"}`
-                        : undefined,
-                      tone: "blue",
-                      icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pl-overdue",
-                      label: "Overdue Amount",
-                      value: selectedPartyId
-                        ? formatReportInr(
-                            Number(
-                              reportData?.summary?.overdueAmount ??
-                                (reportData?.closingBalance?.type === "DR" ? reportData?.closingBalance?.amount : 0) ??
-                                0
-                            )
-                          )
-                        : "—",
-                      tone: "amber",
-                      icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pl-sales",
-                      label: "Total Debit",
-                      value: selectedPartyId
-                        ? formatReportInr(
-                            Number(
-                              reportData?.summary?.totalSales ??
-                                reportData?.summary?.totalDebits ??
-                                reportData?.totalDebit ??
-                                0
-                            )
-                          )
-                        : "—",
-                      tone: "purple",
-                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pl-received",
-                      label: "Total Credit",
-                      value: selectedPartyId
-                        ? formatReportInr(
-                            Number(
-                              reportData?.summary?.totalReceived ??
-                                reportData?.summary?.totalCredits ??
-                                reportData?.totalCredit ??
-                                0
-                            )
-                          )
-                        : "—",
-                      tone: "green",
-                      icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
-
-                {!selectedPartyId ? (
-                  <div className="py-20 text-center space-y-3 bg-white border border-[#DCE3EC] rounded-[10px] shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
-                    <div className="w-12 h-12 mx-auto rounded-full bg-[#EAF2FA] border border-[#DCE3EC] flex items-center justify-center text-[#397DBB]">
-                      <Search className="w-5 h-5" />
-                    </div>
-                    <p className="text-[13px] font-medium text-[#66758A]">
-                      {lang === "gu" ? "રિપોર્ટ જોવા માટે પ્રથમ પાર્ટી પસંદ કરો" : "Select a Party first to see the ledger statement"}
-                    </p>
-                  </div>
-                ) : (() => {
-                  const rawTxns = reportData?.transactions || reportData?.entries || [];
-                  const openingAmt = Number(
-                    reportData?.openingBalance?.amount ??
-                      reportData?.summary?.openingBalance ??
-                      0
-                  );
-                  const openingType = reportData?.openingBalance?.type || "DR";
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const txns = rawTxns.filter((t: any) => {
-                    if (!q) return true;
-                    const narr = formatPartyLedgerNarration(t).toLowerCase();
-                    const vType = (t.voucherType || t.type || "").toLowerCase();
-                    const vNo = (t.refNo || t.voucherNumber || "").toLowerCase();
-                    return narr.includes(q) || vType.includes(q) || vNo.includes(q);
-                  });
-
-                  if (txns.length === 0 && openingAmt <= 0) {
-                    return (
-                      <div className="py-14 text-center text-[13px] text-[#8A96A8] bg-white border border-[#DCE3EC] rounded-[10px] shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
-                        {rawTxns.length === 0
-                          ? (lang === "gu" ? "આ સમયગાળા માટે કોઈ વ્યવહાર મળ્યા નથી." : "No transactions recorded for this party in the selected date range.")
-                          : (lang === "gu" ? "કોઈ વ્યવહાર ફિલ્ટર સાથે મેળ ખાતો નથી." : "No transactions match your search filter.")}
-                      </div>
-                    );
-                  }
-                  const { paginatedList, safePage, totalEntries } = paginateList(txns);
-                  const showOpeningRow = safePage === 1 && !q;
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-23">
-<table className="w-full min-w-[780px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <th className="whitespace-nowrap">Date</th>
-                              <th className="whitespace-nowrap">Voucher Type</th>
-                              <th className="whitespace-nowrap">Voucher No</th>
-                              <th className="whitespace-nowrap">Narration</th>
-                              <th className="text-right whitespace-nowrap">Debit (Dr)</th>
-                              <th className="text-right whitespace-nowrap">Credit (Cr)</th>
-                              <th className="text-right whitespace-nowrap">Balance Amount</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {showOpeningRow && (
-                              <tr className="bg-[#FFFBEB]/60">
-                                <td className="tabular-nums text-[#66758A] whitespace-nowrap">
-                                  {reportData?.period?.fromDate ? formatReportShortDate(reportData.period.fromDate) : "—"}
-                                </td>
-                                <td className="font-medium text-[#B47B27] whitespace-nowrap">
-                                  OPENING
-                                </td>
-                                <td className="tabular-nums text-[#8A96A8] whitespace-nowrap">—</td>
-                                <td className="text-[#43536A] whitespace-nowrap">
-                                  {lang === "gu"
-                                    ? "શરૂઆતની બાકી (ગયા વર્ષની બાકી)"
-                                    : "Opening Balance (Carried forward from previous year)"}
-                                </td>
-                                <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">
-                                  {openingType === "DR"
-                                    ? formatReportInr(Math.abs(openingAmt))
-                                    : "—"}
-                                </td>
-                                <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">
-                                  {openingType === "CR"
-                                    ? formatReportInr(Math.abs(openingAmt))
-                                    : "—"}
-                                </td>
-                                <td className="text-right tabular-nums font-medium text-[#243247] whitespace-nowrap">
-                                  {formatReportInr(Math.abs(openingAmt))} {openingType}
-                                </td>
-                              </tr>
-                            )}
-                            {paginatedList.map((t: any, idx: number) => (
-                              <tr key={t.id || `txn-${idx}`}>
-                                <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(t.date || t.voucherDate)}</td>
-                                <td className="font-medium text-[#243247] whitespace-nowrap">{t.voucherType || t.type}</td>
-                                <td className="tabular-nums font-medium text-[#397DBB] whitespace-nowrap">{t.refNo || t.voucherNumber}</td>
-                                <td className="text-[#66758A] whitespace-nowrap">{formatPartyLedgerNarration(t) || "—"}</td>
-                                <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">{t.debit ? formatReportInr(t.debit) : "—"}</td>
-                                <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">{t.credit ? formatReportInr(t.credit) : "—"}</td>
-                                <td className="text-right tabular-nums font-medium text-[#243247] whitespace-nowrap">
-                                  {formatReportInr(t.balance || t.runningBalance || 0)}
-                                  {t.balanceType ? (
-                                    <span className={`ml-1 text-[10px] font-medium ${t.balanceType === "CR" ? "text-[#27966A]" : "text-[#66758A]"}`}>
-                                      {t.balanceType}
-                                    </span>
-                                  ) : null}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "party-aging" ? (
-              /* Party Aging */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "pa-total",
-                      label: "Total Receivables",
-                      value: formatReportInr(reportData.summary?.totalReceivable),
-                      tone: "blue",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pa-notdue",
-                      label: "Not Due",
-                      value: formatReportInr(reportData.summary?.notDue),
-                      tone: "green",
-                      icon: <CheckCircle2 className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pa-30",
-                      label: "0 - 30 Days Overdue",
-                      value: formatReportInr(reportData.summary?.overdue0to30),
-                      tone: "amber",
-                      icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pa-90",
-                      label: "90+ Days Overdue",
-                      value: formatReportInr(reportData.summary?.overdue90Plus),
-                      tone: "rose",
-                      icon: <AlertTriangle className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
-
-                {(() => {
-                  const rawParties = reportData.parties || reportData.aging || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const parties = rawParties.filter((p: any) => {
-                    if (!q) return true;
-                    const name = (p.partyName || "").toLowerCase();
-                    const phone = (p.phone || "").toLowerCase();
-                    return name.includes(q) || phone.includes(q);
-                  });
-
-                  const sortedParties = sortRowsWithConfig(parties, sortConfig, (p: any, key: string) => {
-                    switch (key) {
-                      case "name":
-                        return p.partyName || "";
-                      case "creditDays":
-                        return Number(p.creditDays || 0);
-                      case "notDue":
-                        return Number(p.notDue || 0);
-                      case "d30":
-                        return Number(p.overdue0to30 || 0);
-                      case "d60":
-                        return Number(p.overdue31to60 || 0);
-                      case "d90":
-                        return Number(p.overdue61to90 || 0);
-                      case "d90p":
-                        return Number(p.overdue90Plus || 0);
-                      case "totalDue":
-                        return Number(p.totalDue || 0);
-                      default:
-                        return "";
-                    }
-                  });
-
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedParties);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-24">
-<table className="w-full min-w-[850px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Customer Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Phone</th>
-                              <SortableTh label="Credit Days" sortKey="creditDays" sortConfig={sortConfig} onSort={handleSort} align="center" />
-                              <SortableTh label="Not Due (₹)" sortKey="notDue" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="0 - 30 Days (₹)" sortKey="d30" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="31 - 60 Days (₹)" sortKey="d60" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="61 - 90 Days (₹)" sortKey="d90" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="90+ Days (₹)" sortKey="d90p" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Total Due (₹)" sortKey="totalDue" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={9} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ ગ્રાહક મળ્યા નથી" : "No customer aging records match your search"}
-                                </td>
-                              </tr>
-                            ) : (
-                              paginatedList.map((p: any, idx: number) => (
-                                <tr key={p.partyId || p.id || `party-aging-${idx}`}>
-                                  <td className="font-medium text-[#243247]">{p.partyName}</td>
-                                  <td className="tabular-nums text-[#66758A]">{p.phone || "—"}</td>
-                                  <td className="text-center tabular-nums text-[#66758A]">{p.creditDays || 0}</td>
-                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(p.notDue)}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.overdue0to30)}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.overdue31to60)}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.overdue61to90)}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#C75B5B]">{formatReportInr(p.overdue90Plus)}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.totalDue)}</td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "outstanding" ? (
-              /* Outstanding Balances */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "out-parties",
-                      label: "Total Parties",
-                      value: reportData.summary?.totalParties || 0,
-                      tone: "blue",
-                      icon: <Users className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "out-recv",
-                      label: "Total Receivables (Debtors)",
-                      value: formatReportInr(reportData.summary?.totalReceivables),
-                      tone: "green",
-                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "out-pay",
-                      label: "Total Payables (Creditors)",
-                      value: formatReportInr(reportData.summary?.totalPayables),
-                      tone: "amber",
-                      icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "out-net",
-                      label: "Net Outstanding",
-                      value: formatReportInr(reportData.summary?.netOutstanding),
-                      tone: "purple",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
-
-                {(() => {
-                  // The Outstanding Balances endpoint has returned `balances`
-                  // (and older deployments return `parties`) while the summary
-                  // is always at the top level. Reading only `items` made the
-                  // cards show data but left the table empty.
-                  const rowSources = [
-                    reportData?.items,
-                    reportData?.balances,
-                    reportData?.parties,
-                    reportData?.data,
-                    Array.isArray(reportData) ? reportData : undefined,
-                  ];
-                  const rawItems = rowSources.find((rows) => Array.isArray(rows) && rows.length > 0)
-                    || rowSources.find((rows) => Array.isArray(rows))
-                    || [];
-                  const normalizedItems = rawItems.map((row: any) => {
-                    const party = row.party || {};
-                    return {
-                      ...row,
-                      partyId: row.partyId || party.id,
-                      name: row.name || row.partyName || party.name || "—",
-                      partyType: row.partyType || row.type || party.partyType || party.type || "PARTY",
-                      phone: row.phone || row.mobile || party.phone || party.mobile || "",
-                      gstin: row.gstin || row.gstNumber || party.gstin || "",
-                      unpaidInvoicesCount: Number(row.unpaidInvoicesCount ?? row.unpaidBills ?? row.unpaidBillCount ?? 0),
-                      salesOutstanding: Number(row.salesOutstanding ?? row.receivable ?? row.receivables ?? 0),
-                      purchaseOutstanding: Number(row.purchaseOutstanding ?? row.payable ?? row.payables ?? 0),
-                      ledgerBalance: Number(row.ledgerBalance ?? row.outstandingBalance ?? row.balance ?? row.netOutstanding ?? row.outstanding ?? 0),
-                      balanceType: row.balanceType || (row.type === "CREDIT" ? "CR" : "DR"),
-                    };
-                  });
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const items = normalizedItems.filter((b: any) => {
-                    if (outstandingPartyFilter !== "ALL" && b.partyType !== outstandingPartyFilter) return false;
-                    if (!q) return true;
-                    const name = (b.name || "").toLowerCase();
-                    const phone = (b.phone || "").toLowerCase();
-                    const gstin = (b.gstin || "").toLowerCase();
-                    return name.includes(q) || phone.includes(q) || gstin.includes(q);
-                  });
-
-                  const sortedItems = sortRowsWithConfig(items, sortConfig, (b: any, key: string) => {
-                    switch (key) {
-                      case "name":
-                        return b.name || "";
-                      case "type":
-                        return b.partyType || "";
-                      case "unpaid":
-                        return Number(b.unpaidInvoicesCount || 0);
-                      case "salesOut":
-                        return Number(b.salesOutstanding || 0);
-                      case "purchOut":
-                        return Number(b.purchaseOutstanding || 0);
-                      case "ledgerBal":
-                        return Number(b.ledgerBalance || 0);
-                      default:
-                        return "";
-                    }
-                  });
-
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-25">
-<table className="w-full min-w-[850px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Party Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Type" sortKey="type" sortConfig={sortConfig} onSort={handleSort} align="center" />
-                              <th>Phone</th>
-                              <th>GSTIN</th>
-                              <SortableTh label="Unpaid Bills" sortKey="unpaid" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Sales Outstanding (₹)" sortKey="salesOut" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Purchase Outstanding (₹)" sortKey="purchOut" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Ledger Balance (₹)" sortKey="ledgerBal" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={8} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ પાર્ટી મળી નથી" : "No outstanding parties match your search"}
-                                </td>
-                              </tr>
-                            ) : (
-                              paginatedList.map((b: any, idx: number) => (
-                                <tr key={b.partyId || b.id || `outst-${idx}`}>
-                                  <td className="font-medium text-[#243247]">{b.name}</td>
-                                  <td className="text-center">
-                                    <ReportStatusBadge
-                                      status={b.partyType || "PARTY"}
-                                      tone={b.partyType === "SUPPLIER" || b.partyType === "VENDOR" ? "partially_paid" : "issued"}
-                                    />
-                                  </td>
-                                  <td className="tabular-nums text-[#66758A]">{b.phone || "—"}</td>
-                                  <td className="tabular-nums text-[#66758A]">{b.gstin || "—"}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{b.unpaidInvoicesCount}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(b.salesOutstanding)}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(b.purchaseOutstanding)}</td>
                                   <td className="text-right tabular-nums font-medium text-[#243247]">
-                                    {formatReportInr(b.ledgerBalance)} <span className="text-[10px] font-normal text-[#66758A]">{b.balanceType}</span>
+                                    {Number(it.currentStockQuantity ?? it.currentStock ?? 0).toFixed(1)} {it.uomSymbol || it.uom || "PCS"}
+                                  </td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">
+                                    {formatReportInr(it.totalValuation ?? it.valuation ?? 0)}
                                   </td>
                                 </tr>
                               ))
                             )}
                           </tbody>
                         </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
+                      </DraggableReportTable>
                     </div>
-                  );
-                })()}
+                    <ReportPagination
+                      currentPage={safePage}
+                      pageSize={reportPageSize}
+                      totalEntries={totalEntries}
+                      onPageChange={setReportPage}
+                      onPageSizeChange={setReportPageSize}
+                      lang={lang}
+                    />
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+          ) : activeTab === "stock-movement" ? (
+          /* Stock Movement */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "sm-txns",
+                  label: "Total Transactions",
+                  value: (reportData.transactions || []).length,
+                  tone: "blue",
+                  icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "sm-in",
+                  label: "Total Inward Qty",
+                  value: reportData.totalInward || 0,
+                  tone: "green",
+                  icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "sm-out",
+                  label: "Total Outward Qty",
+                  value: reportData.totalOutward || 0,
+                  tone: "amber",
+                  icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
+
+            {(() => {
+              const rawTxns = reportData.transactions || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const transactions = rawTxns.filter((t: any) => {
+                if (!q) return true;
+                const doc = (t.docType || "").toLowerCase();
+                const it = (t.item || t.itemName || "").toLowerCase();
+                const wh = (t.warehouse || "").toLowerCase();
+                return doc.includes(q) || it.includes(q) || wh.includes(q);
+              });
+
+              const sortedTxns = sortRowsWithConfig(transactions, sortConfig, (t: any, key: string) => {
+                switch (key) {
+                  case "date":
+                    return t.date ? String(t.date).slice(0, 10) : "";
+                  case "docType":
+                    return t.docType || "";
+                  case "item":
+                    return t.item || t.itemName || "";
+                  case "qty":
+                    return Number(t.quantity || 0);
+                  case "rate":
+                    return Number(t.rate || 0);
+                  case "valuation":
+                    return Number(t.valuation || 0);
+                  default:
+                    return "";
+                }
+              });
+
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedTxns);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-20">
+                      <table className="w-full min-w-[750px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Document Type" sortKey="docType" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Item Name" sortKey="item" sortConfig={sortConfig} onSort={handleSort} />
+                            <th>Godown / Warehouse</th>
+                            <SortableTh label="Quantity" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Rate (₹)" sortKey="rate" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Valuation (₹)" sortKey="valuation" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
+                            <tr>
+                              <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ વ્યવહાર મળ્યા નથી" : "No stock transactions match your search"}
+                              </td>
+                            </tr>
+                          ) : (
+                            paginatedList.map((t: any, idx: number) => (
+                              <tr key={t.id || `tx-${idx}`}>
+                                <td className="tabular-nums text-[#66758A] whitespace-nowrap">{t.date ? formatReportShortDate(String(t.date).slice(0, 10)) : "—"}</td>
+                                <td className="font-medium text-[#243247]">{t.docType}</td>
+                                <td className="font-medium text-[#243247]">{t.item || t.itemName}</td>
+                                <td className="text-[#66758A]">{t.warehouse || "Default"}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{t.quantity}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(t.rate)}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(t.valuation)}</td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "item-batch-report" ? (
+          /* Item Batch & Expiry */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "ib-total",
+                  label: "Total Batches",
+                  value: reportData.summary?.totalBatches || 0,
+                  tone: "blue",
+                  icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "ib-soon",
+                  label: "Expiring Soon (30d)",
+                  value: reportData.summary?.expiringSoonCount || 0,
+                  tone: "amber",
+                  icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "ib-expired",
+                  label: "Expired Batches",
+                  value: reportData.summary?.expiredCount || 0,
+                  tone: "rose",
+                  icon: <AlertTriangle className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
+
+            {(() => {
+              const rawBatches = reportData.batches || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const batches = rawBatches.filter((b: any) => {
+                if (!q) return true;
+                const it = (b.itemName || "").toLowerCase();
+                const batch = (b.batchNumber || "").toLowerCase();
+                return it.includes(q) || batch.includes(q);
+              });
+
+              const sortedBatches = sortRowsWithConfig(batches, sortConfig, (b: any, key: string) => {
+                switch (key) {
+                  case "item":
+                    return b.itemName || "";
+                  case "batch":
+                    return b.batchNumber || "";
+                  case "expiry":
+                    return b.expiryDate || "";
+                  case "days":
+                    return b.daysToExpiry ?? 999999;
+                  case "stock":
+                    return Number(b.currentStock || 0);
+                  case "valuation":
+                    return Number(b.valuation || 0);
+                  default:
+                    return "";
+                }
+              });
+
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedBatches);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-21">
+                      <table className="w-full min-w-[800px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Item Name" sortKey="item" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Batch Number" sortKey="batch" sortConfig={sortConfig} onSort={handleSort} />
+                            <th>Mfg Date</th>
+                            <SortableTh label="Expiry Date" sortKey="expiry" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Days Left" sortKey="days" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Stock Qty" sortKey="stock" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Valuation (₹)" sortKey="valuation" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <th className="text-center">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
+                            <tr>
+                              <td colSpan={8} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ બેચ મળ્યા નથી" : "No batches match your search"}
+                              </td>
+                            </tr>
+                          ) : (
+                            paginatedList.map((b: any, idx: number) => (
+                              <tr key={b.id || `batch-${idx}`}>
+                                <td className="font-medium text-[#243247]">{b.itemName}</td>
+                                <td className="tabular-nums font-medium text-[#243247]">{b.batchNumber}</td>
+                                <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(b.mfgDate)}</td>
+                                <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(b.expiryDate)}</td>
+                                <td className="text-right tabular-nums text-[#243247]">
+                                  {b.daysToExpiry !== null ? `${b.daysToExpiry}d` : "—"}
+                                </td>
+                                <td className="text-right tabular-nums text-[#243247]">{b.currentStock} {b.uom}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(b.valuation)}</td>
+                                <td className="text-center">
+                                  <ReportStatusBadge
+                                    status={b.status}
+                                    tone={b.status === "EXPIRED" ? "overdue" : b.status === "EXPIRING_SOON" ? "partially_paid" : "paid"}
+                                  />
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "low-stock-alert" ? (
+          /* Low Stock Alert */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "ls-count",
+                  label: "Items Below Reorder Level",
+                  value: reportData.summary?.totalLowStockCount || 0,
+                  tone: "amber",
+                  icon: <AlertTriangle className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
+
+            {(() => {
+              const rawItems = reportData.items || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const items = rawItems.filter((it: any) => {
+                if (!q) return true;
+                const name = (it.name || it.itemName || "").toLowerCase();
+                const cat = (it.category || "").toLowerCase();
+                return name.includes(q) || cat.includes(q);
+              });
+
+              const sortedItems = sortRowsWithConfig(items, sortConfig, (it: any, key: string) => {
+                switch (key) {
+                  case "name":
+                    return it.name || it.itemName || "";
+                  case "stock":
+                    return Number(it.currentStock || 0);
+                  case "min":
+                    return Number(it.minStockLevel || 0);
+                  case "deficit":
+                    return Number(it.deficit || 0);
+                  case "reorder":
+                    return Number(it.reorderQuantity || 0);
+                  case "rate":
+                    return Number(it.purchaseRate || 0);
+                  default:
+                    return "";
+                }
+              });
+
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-22">
+                      <table className="w-full min-w-[750px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Item Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                            <th>Category</th>
+                            <SortableTh label="Current Stock" sortKey="stock" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Min Level" sortKey="min" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Deficit" sortKey="deficit" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Suggested Reorder" sortKey="reorder" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Purchase Rate (₹)" sortKey="rate" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
+                            <tr>
+                              <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ આઇટમ મળી નથી" : "No low stock items match your search"}
+                              </td>
+                            </tr>
+                          ) : (
+                            paginatedList.map((it: any, idx: number) => (
+                              <tr key={it.id || it.itemId || `low-${idx}`}>
+                                <td className="font-medium text-[#243247]">{it.name}</td>
+                                <td className="text-[#66758A]">{it.category || "—"}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{it.currentStock} {it.uom}</td>
+                                <td className="text-right tabular-nums text-[#66758A]">{it.minStockLevel}</td>
+                                <td className="text-right tabular-nums font-medium text-[#C75B5B]">{it.deficit}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{it.reorderQuantity}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(it.purchaseRate)}</td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "party-ledger" ? (
+          /* Party Statement (Ledger) */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "pl-closing",
+                  label:
+                    reportData?.closingBalance?.type === "CR"
+                      ? "Total Payable (Cr)"
+                      : "Total Receivable (Dr)",
+                  value: selectedPartyId
+                    ? `${formatReportInr(
+                      Math.abs(
+                        Number(
+                          reportData?.closingBalance?.amount ??
+                          reportData?.summary?.closingBalance ??
+                          reportData?.summary?.totalReceivable ??
+                          0
+                        )
+                      )
+                    )} ${reportData?.closingBalance?.type || "DR"}`
+                    : "—",
+                  subtext: selectedPartyId
+                    ? `Opening: ${formatReportInr(
+                      Math.abs(
+                        Number(
+                          reportData?.openingBalance?.amount ??
+                          reportData?.summary?.openingBalance ??
+                          0
+                        )
+                      )
+                    )} ${reportData?.openingBalance?.type || "DR"}`
+                    : undefined,
+                  tone: "blue",
+                  icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pl-overdue",
+                  label: "Overdue Amount",
+                  value: selectedPartyId
+                    ? formatReportInr(
+                      Number(
+                        reportData?.summary?.overdueAmount ??
+                        (reportData?.closingBalance?.type === "DR" ? reportData?.closingBalance?.amount : 0) ??
+                        0
+                      )
+                    )
+                    : "—",
+                  tone: "amber",
+                  icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pl-sales",
+                  label: "Total Debit",
+                  value: selectedPartyId
+                    ? formatReportInr(
+                      Number(
+                        reportData?.summary?.totalSales ??
+                        reportData?.summary?.totalDebits ??
+                        reportData?.totalDebit ??
+                        0
+                      )
+                    )
+                    : "—",
+                  tone: "purple",
+                  icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pl-received",
+                  label: "Total Credit",
+                  value: selectedPartyId
+                    ? formatReportInr(
+                      Number(
+                        reportData?.summary?.totalReceived ??
+                        reportData?.summary?.totalCredits ??
+                        reportData?.totalCredit ??
+                        0
+                      )
+                    )
+                    : "—",
+                  tone: "green",
+                  icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
+
+            {!selectedPartyId ? (
+              <div className="py-20 text-center space-y-3 bg-white border border-[#DCE3EC] rounded-[10px] shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
+                <div className="w-12 h-12 mx-auto rounded-full bg-[#EAF2FA] border border-[#DCE3EC] flex items-center justify-center text-[#397DBB]">
+                  <Search className="w-5 h-5" />
+                </div>
+                <p className="text-[13px] font-medium text-[#66758A]">
+                  {lang === "gu" ? "રિપોર્ટ જોવા માટે પ્રથમ પાર્ટી પસંદ કરો" : "Select a Party first to see the ledger statement"}
+                </p>
               </div>
-            ) : activeTab === "profit-loss" ? (
-              /* Profit & Loss */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "pnl-gross",
-                      label: "Gross Profit",
-                      value: formatReportInr(reportData.tradingAccount?.tradingGrossProfit ?? reportData.grossProfit ?? reportData.summary?.grossProfit ?? 0),
-                      tone: "blue",
-                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pnl-net",
-                      label: "Net Profit",
-                      value: formatReportInr(reportData.tradingAccount?.tradingNetProfit ?? reportData.netProfit ?? reportData.summary?.netProfit ?? 0),
-                      tone: "green",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pnl-cogs",
-                      label: "Cost of Goods Sold",
-                      value: formatReportInr(reportData.tradingAccount?.costOfGoodsSold ?? reportData.costOfGoodsSold ?? 0),
-                      tone: "amber",
-                      icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "pnl-stock",
-                      label: "Closing Stock Valuation",
-                      value: formatReportInr(reportData.tradingAccount?.closingStockValuation ?? reportData.closingStockValuation ?? 0),
-                      tone: "purple",
-                      icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
+            ) : (() => {
+              const rawTxns = reportData?.transactions || reportData?.entries || [];
+              const openingAmt = Number(
+                reportData?.openingBalance?.amount ??
+                reportData?.summary?.openingBalance ??
+                0
+              );
+              const openingType = reportData?.openingBalance?.type || "DR";
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const txns = rawTxns.filter((t: any) => {
+                if (!q) return true;
+                const narr = formatPartyLedgerNarration(t).toLowerCase();
+                const vType = (t.voucherType || t.type || "").toLowerCase();
+                const vNo = (t.refNo || t.voucherNumber || "").toLowerCase();
+                return narr.includes(q) || vType.includes(q) || vNo.includes(q);
+              });
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  <div className="border border-[#CCD6E2] rounded-[9px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
-                    <div className="flex justify-between items-center px-4 py-2.5 bg-[#F1F4F8] border-b border-[#DCE3EC] font-medium text-[#43536A] text-[12px]">
-                      <span className="tracking-wide uppercase">EXPENSES (DEBIT)</span>
-                      <span className="tabular-nums text-[#243247]">{formatReportInr(reportData.summary?.totalExpenses ?? reportData.totalExpenses ?? 0)}</span>
-                    </div>
-                    <div className="p-4 space-y-3.5 text-[13px]">
-                      <div>
-                        <div className="flex justify-between font-medium text-[#243247]">
-                          <span>Direct Expenses</span>
-                          <span className="tabular-nums text-[#243247]">
-                            {formatReportInr(reportData.directExpenses?.total ?? reportData.summary?.directExpenses ?? (typeof reportData.directExpenses === "number" ? reportData.directExpenses : 0))}
-                          </span>
-                        </div>
-                        {Array.isArray(reportData.directExpenses?.accounts) && reportData.directExpenses.accounts.length > 0 && (
-                          <div className="pl-3 mt-1.5 space-y-1 border-l border-[#DCE3EC]">
-                            {reportData.directExpenses.accounts.map((acc: any) => (
-                              <div key={acc.id || acc.name} className="flex justify-between text-[12px] text-[#66758A]">
-                                <span>{acc.name}</span>
-                                <span className="tabular-nums">{formatReportInr(acc.amount || 0)}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+              if (txns.length === 0 && openingAmt <= 0) {
+                return (
+                  <div className="py-14 text-center text-[13px] text-[#8A96A8] bg-white border border-[#DCE3EC] rounded-[10px] shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
+                    {rawTxns.length === 0
+                      ? (lang === "gu" ? "આ સમયગાળા માટે કોઈ વ્યવહાર મળ્યા નથી." : "No transactions recorded for this party in the selected date range.")
+                      : (lang === "gu" ? "કોઈ વ્યવહાર ફિલ્ટર સાથે મેળ ખાતો નથી." : "No transactions match your search filter.")}
+                  </div>
+                );
+              }
+              const { paginatedList, safePage, totalEntries } = paginateList(txns);
+              const showOpeningRow = safePage === 1 && !q;
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-23">
+                      <table className="w-full min-w-[780px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <th className="whitespace-nowrap">Date</th>
+                            <th className="whitespace-nowrap">Voucher Type</th>
+                            <th className="whitespace-nowrap">Voucher No</th>
+                            <th className="whitespace-nowrap">Narration</th>
+                            <th className="text-right whitespace-nowrap">Debit (Dr)</th>
+                            <th className="text-right whitespace-nowrap">Credit (Cr)</th>
+                            <th className="text-right whitespace-nowrap">Balance Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {showOpeningRow && (
+                            <tr className="bg-[#FFFBEB]/60">
+                              <td className="tabular-nums text-[#66758A] whitespace-nowrap">
+                                {reportData?.period?.fromDate ? formatReportShortDate(reportData.period.fromDate) : "—"}
+                              </td>
+                              <td className="font-medium text-[#B47B27] whitespace-nowrap">
+                                OPENING
+                              </td>
+                              <td className="tabular-nums text-[#8A96A8] whitespace-nowrap">—</td>
+                              <td className="text-[#43536A] whitespace-nowrap">
+                                {lang === "gu"
+                                  ? "શરૂઆતની બાકી (ગયા વર્ષની બાકી)"
+                                  : "Opening Balance (Carried forward from previous year)"}
+                              </td>
+                              <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">
+                                {openingType === "DR"
+                                  ? formatReportInr(Math.abs(openingAmt))
+                                  : "—"}
+                              </td>
+                              <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">
+                                {openingType === "CR"
+                                  ? formatReportInr(Math.abs(openingAmt))
+                                  : "—"}
+                              </td>
+                              <td className="text-right tabular-nums font-medium text-[#243247] whitespace-nowrap">
+                                {formatReportInr(Math.abs(openingAmt))} {openingType}
+                              </td>
+                            </tr>
+                          )}
+                          {paginatedList.map((t: any, idx: number) => (
+                            <tr key={t.id || `txn-${idx}`}>
+                              <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(t.date || t.voucherDate)}</td>
+                              <td className="font-medium text-[#243247] whitespace-nowrap">{t.voucherType || t.type}</td>
+                              <td className="tabular-nums font-medium text-[#397DBB] whitespace-nowrap">{t.refNo || t.voucherNumber}</td>
+                              <td className="text-[#66758A] whitespace-nowrap">{formatPartyLedgerNarration(t) || "—"}</td>
+                              <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">{t.debit ? formatReportInr(t.debit) : "—"}</td>
+                              <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">{t.credit ? formatReportInr(t.credit) : "—"}</td>
+                              <td className="text-right tabular-nums font-medium text-[#243247] whitespace-nowrap">
+                                {formatReportInr(t.balance || t.runningBalance || 0)}
+                                {t.balanceType ? (
+                                  <span className={`ml-1 text-[10px] font-medium ${t.balanceType === "CR" ? "text-[#27966A]" : "text-[#66758A]"}`}>
+                                    {t.balanceType}
+                                  </span>
+                                ) : null}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "party-aging" ? (
+          /* Party Aging */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "pa-total",
+                  label: "Total Receivables",
+                  value: formatReportInr(reportData.summary?.totalReceivable),
+                  tone: "blue",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pa-notdue",
+                  label: "Not Due",
+                  value: formatReportInr(reportData.summary?.notDue),
+                  tone: "green",
+                  icon: <CheckCircle2 className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pa-30",
+                  label: "0 - 30 Days Overdue",
+                  value: formatReportInr(reportData.summary?.overdue0to30),
+                  tone: "amber",
+                  icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pa-90",
+                  label: "90+ Days Overdue",
+                  value: formatReportInr(reportData.summary?.overdue90Plus),
+                  tone: "rose",
+                  icon: <AlertTriangle className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
 
-                      <div>
-                        <div className="flex justify-between font-medium text-[#243247]">
-                          <span>Indirect Expenses</span>
-                          <span className="tabular-nums text-[#243247]">
-                            {formatReportInr(reportData.indirectExpenses?.total ?? reportData.summary?.indirectExpenses ?? (typeof reportData.indirectExpenses === "number" ? reportData.indirectExpenses : 0))}
-                          </span>
-                        </div>
-                        {Array.isArray(reportData.indirectExpenses?.accounts) && reportData.indirectExpenses.accounts.length > 0 && (
-                          <div className="pl-3 mt-1.5 space-y-1 border-l border-[#DCE3EC]">
-                            {reportData.indirectExpenses.accounts.map((acc: any) => (
-                              <div key={acc.id || acc.name} className="flex justify-between text-[12px] text-[#66758A]">
-                                <span>{acc.name}</span>
-                                <span className="tabular-nums">{formatReportInr(acc.amount || 0)}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+            {(() => {
+              const rawParties = reportData.parties || reportData.aging || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const parties = rawParties.filter((p: any) => {
+                if (!q) return true;
+                const name = (p.partyName || "").toLowerCase();
+                const phone = (p.phone || "").toLowerCase();
+                return name.includes(q) || phone.includes(q);
+              });
+
+              const sortedParties = sortRowsWithConfig(parties, sortConfig, (p: any, key: string) => {
+                switch (key) {
+                  case "name":
+                    return p.partyName || "";
+                  case "creditDays":
+                    return Number(p.creditDays || 0);
+                  case "notDue":
+                    return Number(p.notDue || 0);
+                  case "d30":
+                    return Number(p.overdue0to30 || 0);
+                  case "d60":
+                    return Number(p.overdue31to60 || 0);
+                  case "d90":
+                    return Number(p.overdue61to90 || 0);
+                  case "d90p":
+                    return Number(p.overdue90Plus || 0);
+                  case "totalDue":
+                    return Number(p.totalDue || 0);
+                  default:
+                    return "";
+                }
+              });
+
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedParties);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-24">
+                      <table className="w-full min-w-[850px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Customer Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                            <th>Phone</th>
+                            <SortableTh label="Credit Days" sortKey="creditDays" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                            <SortableTh label="Not Due (₹)" sortKey="notDue" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="0 - 30 Days (₹)" sortKey="d30" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="31 - 60 Days (₹)" sortKey="d60" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="61 - 90 Days (₹)" sortKey="d90" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="90+ Days (₹)" sortKey="d90p" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Total Due (₹)" sortKey="totalDue" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
+                            <tr>
+                              <td colSpan={9} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ ગ્રાહક મળ્યા નથી" : "No customer aging records match your search"}
+                              </td>
+                            </tr>
+                          ) : (
+                            paginatedList.map((p: any, idx: number) => (
+                              <tr key={p.partyId || p.id || `party-aging-${idx}`}>
+                                <td className="font-medium text-[#243247]">{p.partyName}</td>
+                                <td className="tabular-nums text-[#66758A]">{p.phone || "—"}</td>
+                                <td className="text-center tabular-nums text-[#66758A]">{p.creditDays || 0}</td>
+                                <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(p.notDue)}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.overdue0to30)}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.overdue31to60)}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(p.overdue61to90)}</td>
+                                <td className="text-right tabular-nums font-medium text-[#C75B5B]">{formatReportInr(p.overdue90Plus)}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(p.totalDue)}</td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "outstanding" ? (
+          /* Outstanding Balances */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "out-parties",
+                  label: "Total Parties",
+                  value: reportData.summary?.totalParties || 0,
+                  tone: "blue",
+                  icon: <Users className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "out-recv",
+                  label: "Total Receivables (Debtors)",
+                  value: formatReportInr(reportData.summary?.totalReceivables),
+                  tone: "green",
+                  icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "out-pay",
+                  label: "Total Payables (Creditors)",
+                  value: formatReportInr(reportData.summary?.totalPayables),
+                  tone: "amber",
+                  icon: <Clock className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "out-net",
+                  label: "Net Outstanding",
+                  value: formatReportInr(reportData.summary?.netOutstanding),
+                  tone: "purple",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
+
+            {(() => {
+              // The Outstanding Balances endpoint has returned `balances`
+              // (and older deployments return `parties`) while the summary
+              // is always at the top level. Reading only `items` made the
+              // cards show data but left the table empty.
+              const rowSources = [
+                reportData?.items,
+                reportData?.balances,
+                reportData?.parties,
+                reportData?.data,
+                Array.isArray(reportData) ? reportData : undefined,
+              ];
+              const rawItems = rowSources.find((rows) => Array.isArray(rows) && rows.length > 0)
+                || rowSources.find((rows) => Array.isArray(rows))
+                || [];
+              const normalizedItems = rawItems.map((row: any) => {
+                const party = row.party || {};
+                return {
+                  ...row,
+                  partyId: row.partyId || party.id,
+                  name: row.name || row.partyName || party.name || "—",
+                  partyType: row.partyType || row.type || party.partyType || party.type || "PARTY",
+                  phone: row.phone || row.mobile || party.phone || party.mobile || "",
+                  gstin: row.gstin || row.gstNumber || party.gstin || "",
+                  unpaidInvoicesCount: Number(row.unpaidInvoicesCount ?? row.unpaidBills ?? row.unpaidBillCount ?? 0),
+                  salesOutstanding: Number(row.salesOutstanding ?? row.receivable ?? row.receivables ?? 0),
+                  purchaseOutstanding: Number(row.purchaseOutstanding ?? row.payable ?? row.payables ?? 0),
+                  ledgerBalance: Number(row.ledgerBalance ?? row.outstandingBalance ?? row.balance ?? row.netOutstanding ?? row.outstanding ?? 0),
+                  balanceType: row.balanceType || (row.type === "CREDIT" ? "CR" : "DR"),
+                };
+              });
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const items = normalizedItems.filter((b: any) => {
+                if (outstandingPartyFilter !== "ALL" && b.partyType !== outstandingPartyFilter) return false;
+                if (!q) return true;
+                const name = (b.name || "").toLowerCase();
+                const phone = (b.phone || "").toLowerCase();
+                const gstin = (b.gstin || "").toLowerCase();
+                return name.includes(q) || phone.includes(q) || gstin.includes(q);
+              });
+
+              const sortedItems = sortRowsWithConfig(items, sortConfig, (b: any, key: string) => {
+                switch (key) {
+                  case "name":
+                    return b.name || "";
+                  case "type":
+                    return b.partyType || "";
+                  case "unpaid":
+                    return Number(b.unpaidInvoicesCount || 0);
+                  case "salesOut":
+                    return Number(b.salesOutstanding || 0);
+                  case "purchOut":
+                    return Number(b.purchaseOutstanding || 0);
+                  case "ledgerBal":
+                    return Number(b.ledgerBalance || 0);
+                  default:
+                    return "";
+                }
+              });
+
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-25">
+                      <table className="w-full min-w-[850px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Party Name" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Type" sortKey="type" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                            <th>Phone</th>
+                            <th>GSTIN</th>
+                            <SortableTh label="Unpaid Bills" sortKey="unpaid" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Sales Outstanding (₹)" sortKey="salesOut" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Purchase Outstanding (₹)" sortKey="purchOut" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Ledger Balance (₹)" sortKey="ledgerBal" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
+                            <tr>
+                              <td colSpan={8} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ પાર્ટી મળી નથી" : "No outstanding parties match your search"}
+                              </td>
+                            </tr>
+                          ) : (
+                            paginatedList.map((b: any, idx: number) => (
+                              <tr key={b.partyId || b.id || `outst-${idx}`}>
+                                <td className="font-medium text-[#243247]">{b.name}</td>
+                                <td className="text-center">
+                                  <ReportStatusBadge
+                                    status={b.partyType || "PARTY"}
+                                    tone={b.partyType === "SUPPLIER" || b.partyType === "VENDOR" ? "partially_paid" : "issued"}
+                                  />
+                                </td>
+                                <td className="tabular-nums text-[#66758A]">{b.phone || "—"}</td>
+                                <td className="tabular-nums text-[#66758A]">{b.gstin || "—"}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{b.unpaidInvoicesCount}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(b.salesOutstanding)}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(b.purchaseOutstanding)}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">
+                                  {formatReportInr(b.ledgerBalance)} <span className="text-[10px] font-normal text-[#66758A]">{b.balanceType}</span>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "profit-loss" ? (
+          /* Profit & Loss */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "pnl-gross",
+                  label: "Gross Profit",
+                  value: formatReportInr(reportData.tradingAccount?.tradingGrossProfit ?? reportData.grossProfit ?? reportData.summary?.grossProfit ?? 0),
+                  tone: "blue",
+                  icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pnl-net",
+                  label: "Net Profit",
+                  value: formatReportInr(reportData.tradingAccount?.tradingNetProfit ?? reportData.netProfit ?? reportData.summary?.netProfit ?? 0),
+                  tone: "green",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pnl-cogs",
+                  label: "Cost of Goods Sold",
+                  value: formatReportInr(reportData.tradingAccount?.costOfGoodsSold ?? reportData.costOfGoodsSold ?? 0),
+                  tone: "amber",
+                  icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "pnl-stock",
+                  label: "Closing Stock Valuation",
+                  value: formatReportInr(reportData.tradingAccount?.closingStockValuation ?? reportData.closingStockValuation ?? 0),
+                  tone: "purple",
+                  icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className="border border-[#CCD6E2] rounded-[9px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
+                <div className="flex justify-between items-center px-4 py-2.5 bg-[#F1F4F8] border-b border-[#DCE3EC] font-medium text-[#43536A] text-[12px]">
+                  <span className="tracking-wide uppercase">EXPENSES (DEBIT)</span>
+                  <span className="tabular-nums text-[#243247]">{formatReportInr(reportData.summary?.totalExpenses ?? reportData.totalExpenses ?? 0)}</span>
+                </div>
+                <div className="p-4 space-y-3.5 text-[13px]">
+                  <div>
+                    <div className="flex justify-between font-medium text-[#243247]">
+                      <span>Direct Expenses</span>
+                      <span className="tabular-nums text-[#243247]">
+                        {formatReportInr(reportData.directExpenses?.total ?? reportData.summary?.directExpenses ?? (typeof reportData.directExpenses === "number" ? reportData.directExpenses : 0))}
+                      </span>
                     </div>
+                    {Array.isArray(reportData.directExpenses?.accounts) && reportData.directExpenses.accounts.length > 0 && (
+                      <div className="pl-3 mt-1.5 space-y-1 border-l border-[#DCE3EC]">
+                        {reportData.directExpenses.accounts.map((acc: any) => (
+                          <div key={acc.id || acc.name} className="flex justify-between text-[12px] text-[#66758A]">
+                            <span>{acc.name}</span>
+                            <span className="tabular-nums">{formatReportInr(acc.amount || 0)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="border border-[#CCD6E2] rounded-[9px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
-                    <div className="flex justify-between items-center px-4 py-2.5 bg-[#F1F4F8] border-b border-[#DCE3EC] font-medium text-[#43536A] text-[12px]">
-                      <span className="tracking-wide uppercase">INCOME (CREDIT)</span>
-                      <span className="tabular-nums text-[#243247]">{formatReportInr(reportData.summary?.totalIncome ?? reportData.totalIncome ?? 0)}</span>
+                  <div>
+                    <div className="flex justify-between font-medium text-[#243247]">
+                      <span>Indirect Expenses</span>
+                      <span className="tabular-nums text-[#243247]">
+                        {formatReportInr(reportData.indirectExpenses?.total ?? reportData.summary?.indirectExpenses ?? (typeof reportData.indirectExpenses === "number" ? reportData.indirectExpenses : 0))}
+                      </span>
                     </div>
-                    <div className="p-4 space-y-3.5 text-[13px]">
-                      <div>
-                        <div className="flex justify-between font-medium text-[#243247]">
-                          <span>Direct Income / Sales</span>
-                          <span className="tabular-nums text-[#243247]">
-                            {formatReportInr(reportData.directIncome?.total ?? reportData.summary?.directIncome ?? (typeof reportData.directIncome === "number" ? reportData.directIncome : 0))}
-                          </span>
-                        </div>
-                        {Array.isArray(reportData.directIncome?.accounts) && reportData.directIncome.accounts.length > 0 && (
-                          <div className="pl-3 mt-1.5 space-y-1 border-l border-[#DCE3EC]">
-                            {reportData.directIncome.accounts.map((acc: any) => (
-                              <div key={acc.id || acc.name} className="flex justify-between text-[12px] text-[#66758A]">
-                                <span>{acc.name}</span>
-                                <span className="tabular-nums">{formatReportInr(acc.amount || 0)}</span>
-                              </div>
-                            ))}
+                    {Array.isArray(reportData.indirectExpenses?.accounts) && reportData.indirectExpenses.accounts.length > 0 && (
+                      <div className="pl-3 mt-1.5 space-y-1 border-l border-[#DCE3EC]">
+                        {reportData.indirectExpenses.accounts.map((acc: any) => (
+                          <div key={acc.id || acc.name} className="flex justify-between text-[12px] text-[#66758A]">
+                            <span>{acc.name}</span>
+                            <span className="tabular-nums">{formatReportInr(acc.amount || 0)}</span>
                           </div>
-                        )}
+                        ))}
                       </div>
-
-                      <div>
-                        <div className="flex justify-between font-medium text-[#243247]">
-                          <span>Indirect Income</span>
-                          <span className="tabular-nums text-[#243247]">
-                            {formatReportInr(reportData.indirectIncome?.total ?? reportData.summary?.indirectIncome ?? (typeof reportData.indirectIncome === "number" ? reportData.indirectIncome : 0))}
-                          </span>
-                        </div>
-                        {Array.isArray(reportData.indirectIncome?.accounts) && reportData.indirectIncome.accounts.length > 0 && (
-                          <div className="pl-3 mt-1.5 space-y-1 border-l border-[#DCE3EC]">
-                            {reportData.indirectIncome.accounts.map((acc: any) => (
-                              <div key={acc.id || acc.name} className="flex justify-between text-[12px] text-[#66758A]">
-                                <span>{acc.name}</span>
-                                <span className="tabular-nums">{formatReportInr(acc.amount || 0)}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
+                    )}
                   </div>
                 </div>
               </div>
-            ) : activeTab === "balance-sheet" ? (
+
+              <div className="border border-[#CCD6E2] rounded-[9px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
+                <div className="flex justify-between items-center px-4 py-2.5 bg-[#F1F4F8] border-b border-[#DCE3EC] font-medium text-[#43536A] text-[12px]">
+                  <span className="tracking-wide uppercase">INCOME (CREDIT)</span>
+                  <span className="tabular-nums text-[#243247]">{formatReportInr(reportData.summary?.totalIncome ?? reportData.totalIncome ?? 0)}</span>
+                </div>
+                <div className="p-4 space-y-3.5 text-[13px]">
+                  <div>
+                    <div className="flex justify-between font-medium text-[#243247]">
+                      <span>Direct Income / Sales</span>
+                      <span className="tabular-nums text-[#243247]">
+                        {formatReportInr(reportData.directIncome?.total ?? reportData.summary?.directIncome ?? (typeof reportData.directIncome === "number" ? reportData.directIncome : 0))}
+                      </span>
+                    </div>
+                    {Array.isArray(reportData.directIncome?.accounts) && reportData.directIncome.accounts.length > 0 && (
+                      <div className="pl-3 mt-1.5 space-y-1 border-l border-[#DCE3EC]">
+                        {reportData.directIncome.accounts.map((acc: any) => (
+                          <div key={acc.id || acc.name} className="flex justify-between text-[12px] text-[#66758A]">
+                            <span>{acc.name}</span>
+                            <span className="tabular-nums">{formatReportInr(acc.amount || 0)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="flex justify-between font-medium text-[#243247]">
+                      <span>Indirect Income</span>
+                      <span className="tabular-nums text-[#243247]">
+                        {formatReportInr(reportData.indirectIncome?.total ?? reportData.summary?.indirectIncome ?? (typeof reportData.indirectIncome === "number" ? reportData.indirectIncome : 0))}
+                      </span>
+                    </div>
+                    {Array.isArray(reportData.indirectIncome?.accounts) && reportData.indirectIncome.accounts.length > 0 && (
+                      <div className="pl-3 mt-1.5 space-y-1 border-l border-[#DCE3EC]">
+                        {reportData.indirectIncome.accounts.map((acc: any) => (
+                          <div key={acc.id || acc.name} className="flex justify-between text-[12px] text-[#66758A]">
+                            <span>{acc.name}</span>
+                            <span className="tabular-nums">{formatReportInr(acc.amount || 0)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          ) : activeTab === "balance-sheet" ? (
               /* Balance Sheet matching MyBillBook exact layout with live dynamic accounting data */
               (() => {
                 const equityAccs = Array.isArray(reportData.equity?.accounts)
-                  ? reportData.equity.accounts
-                  : [];
-                const liabilityAccs = Array.isArray(reportData.liabilities?.accounts)
-                  ? reportData.liabilities.accounts
-                  : [];
-                const assetAccs = Array.isArray(reportData.assets?.accounts)
-                  ? reportData.assets.accounts
-                  : [];
+          ? reportData.equity.accounts
+          : [];
+          const liabilityAccs = Array.isArray(reportData.liabilities?.accounts)
+          ? reportData.liabilities.accounts
+          : [];
+          const assetAccs = Array.isArray(reportData.assets?.accounts)
+          ? reportData.assets.accounts
+          : [];
 
                 // Liabilities & Equity mapping
                 const capitalAccounts = equityAccs.filter((a: any) =>
-                  (a.groupName || "").toLowerCase().includes("capital") ||
-                  (a.name || "").toLowerCase().includes("capital")
-                );
-                const capitalTotal = capitalAccounts.reduce(
+          (a.groupName || "").toLowerCase().includes("capital") ||
+          (a.name || "").toLowerCase().includes("capital")
+          );
+          const capitalTotal = capitalAccounts.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
                 const creditorsAccounts = liabilityAccs.filter((a: any) =>
-                  (a.groupName || "").toLowerCase().includes("creditor") ||
-                  (a.groupName || "").toLowerCase().includes("payable")
-                );
-                const creditorsTotal = creditorsAccounts.reduce(
+          (a.groupName || "").toLowerCase().includes("creditor") ||
+          (a.groupName || "").toLowerCase().includes("payable")
+          );
+          const creditorsTotal = creditorsAccounts.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
                 const taxPayableAccounts = liabilityAccs.filter((a: any) =>
-                  (a.groupName || "").toLowerCase().includes("tax") ||
-                  (a.groupName || "").toLowerCase().includes("duties")
-                );
-                const taxPayableTotal = taxPayableAccounts.reduce(
+          (a.groupName || "").toLowerCase().includes("tax") ||
+          (a.groupName || "").toLowerCase().includes("duties")
+          );
+          const taxPayableTotal = taxPayableAccounts.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
                 const loanAccounts = liabilityAccs.filter((a: any) =>
-                  (a.groupName || "").toLowerCase().includes("loan") ||
-                  (a.groupName || "").toLowerCase().includes("borrowing")
-                );
-                const loansTotal = loanAccounts.reduce(
+          (a.groupName || "").toLowerCase().includes("loan") ||
+          (a.groupName || "").toLowerCase().includes("borrowing")
+          );
+          const loansTotal = loanAccounts.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
-                const otherLiabilities = liabilityAccs.filter(
+          const otherLiabilities = liabilityAccs.filter(
                   (a: any) =>
-                    !creditorsAccounts.includes(a) &&
-                    !taxPayableAccounts.includes(a) &&
-                    !loanAccounts.includes(a)
-                );
-                const otherLiabilitiesTotal = otherLiabilities.reduce(
+          !creditorsAccounts.includes(a) &&
+          !taxPayableAccounts.includes(a) &&
+          !loanAccounts.includes(a)
+          );
+          const otherLiabilitiesTotal = otherLiabilities.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
-                const currentLiabilitiesTotal =
-                  creditorsTotal + taxPayableTotal + otherLiabilitiesTotal;
+          const currentLiabilitiesTotal =
+          creditorsTotal + taxPayableTotal + otherLiabilitiesTotal;
 
-                const netIncomeTotal = Number(
-                  reportData.equity?.netProfitOrLoss ??
-                  reportData.netIncome ??
-                  reportData.netProfit ??
-                  0
-                );
+          const netIncomeTotal = Number(
+          reportData.equity?.netProfitOrLoss ??
+          reportData.netIncome ??
+          reportData.netProfit ??
+          0
+          );
 
-                const totalLiabilitiesAndEquity = Number(
-                  reportData.totalLiabilitiesAndEquity ??
-                  (Number(reportData.liabilities?.total || 0) +
-                    Number(reportData.equity?.total || 0) +
-                    netIncomeTotal)
-                );
+          const totalLiabilitiesAndEquity = Number(
+          reportData.totalLiabilitiesAndEquity ??
+          (Number(reportData.liabilities?.total || 0) +
+          Number(reportData.equity?.total || 0) +
+          netIncomeTotal)
+          );
 
-                // Assets mapping
-                const cashInHandAccounts = assetAccs.filter(
+          // Assets mapping
+          const cashInHandAccounts = assetAccs.filter(
                   (a: any) =>
-                    (a.groupName || "").toLowerCase().includes("cash") ||
-                    (a.name || "").toLowerCase().includes("cash")
-                );
-                const cashInHandTotal = cashInHandAccounts.reduce(
+          (a.groupName || "").toLowerCase().includes("cash") ||
+          (a.name || "").toLowerCase().includes("cash")
+          );
+          const cashInHandTotal = cashInHandAccounts.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
-                const bankAccounts = assetAccs.filter(
+          const bankAccounts = assetAccs.filter(
                   (a: any) =>
-                    ((a.groupName || "").toLowerCase().includes("bank") ||
-                     (a.name || "").toLowerCase().includes("bank")) &&
-                    !cashInHandAccounts.includes(a)
-                );
-                const bankTotal = bankAccounts.reduce(
+          ((a.groupName || "").toLowerCase().includes("bank") ||
+          (a.name || "").toLowerCase().includes("bank")) &&
+          !cashInHandAccounts.includes(a)
+          );
+          const bankTotal = bankAccounts.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
-                const debtorAccounts = assetAccs.filter(
+          const debtorAccounts = assetAccs.filter(
                   (a: any) =>
-                    (a.groupName || "").toLowerCase().includes("debtor") ||
-                    (a.groupName || "").toLowerCase().includes("receivable")
-                );
-                const debtorsTotal = debtorAccounts.reduce(
+          (a.groupName || "").toLowerCase().includes("debtor") ||
+          (a.groupName || "").toLowerCase().includes("receivable")
+          );
+          const debtorsTotal = debtorAccounts.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
-                const taxReceivableAccounts = assetAccs.filter(
+          const taxReceivableAccounts = assetAccs.filter(
                   (a: any) =>
-                    (a.groupName || "").toLowerCase().includes("tax") ||
-                    (a.groupName || "").toLowerCase().includes("duties") ||
-                    (a.groupName || "").toLowerCase().includes("itc")
-                );
-                const taxReceivableTotal = taxReceivableAccounts.reduce(
+          (a.groupName || "").toLowerCase().includes("tax") ||
+          (a.groupName || "").toLowerCase().includes("duties") ||
+          (a.groupName || "").toLowerCase().includes("itc")
+          );
+          const taxReceivableTotal = taxReceivableAccounts.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
                 const fixedAssetAccounts = assetAccs.filter((a: any) =>
-                  (a.groupName || "").toLowerCase().includes("fixed")
-                );
-                const fixedAssetsTotal = fixedAssetAccounts.reduce(
+          (a.groupName || "").toLowerCase().includes("fixed")
+          );
+          const fixedAssetsTotal = fixedAssetAccounts.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
                 const investmentAccounts = assetAccs.filter((a: any) =>
-                  (a.groupName || "").toLowerCase().includes("invest")
-                );
-                const investmentsTotal = investmentAccounts.reduce(
+          (a.groupName || "").toLowerCase().includes("invest")
+          );
+          const investmentsTotal = investmentAccounts.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
                 const loanAdvanceAccounts = assetAccs.filter((a: any) =>
-                  (a.groupName || "").toLowerCase().includes("advance")
-                );
-                const loanAdvancesTotal = loanAdvanceAccounts.reduce(
+          (a.groupName || "").toLowerCase().includes("advance")
+          );
+          const loanAdvancesTotal = loanAdvanceAccounts.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
-                const inventoryAccounts = assetAccs.filter(
+          const inventoryAccounts = assetAccs.filter(
                   (a: any) =>
-                    (a.groupName || "").toLowerCase().includes("stock") ||
-                    (a.groupName || "").toLowerCase().includes("inventory")
-                );
-                const inventoryInAssetsTotal = inventoryAccounts.reduce(
+          (a.groupName || "").toLowerCase().includes("stock") ||
+          (a.groupName || "").toLowerCase().includes("inventory")
+          );
+          const inventoryInAssetsTotal = inventoryAccounts.reduce(
                   (sum: number, a: any) => sum + Number(a.amount || 0),
-                  0
-                );
+          0
+          );
 
-                const totalAssets = Number(
-                  reportData.assets?.total ?? reportData.totalAssets ?? 0
-                );
+          const totalAssets = Number(
+          reportData.assets?.total ?? reportData.totalAssets ?? 0
+          );
 
-                const differenceAmount = Number(
-                  reportData.difference ??
-                  Math.abs(totalAssets - totalLiabilitiesAndEquity)
-                );
-                const isBalanced =
-                  reportData.isBalanced ?? (differenceAmount < 0.01);
+          const differenceAmount = Number(
+          reportData.difference ??
+          Math.abs(totalAssets - totalLiabilitiesAndEquity)
+          );
+          const isBalanced =
+          reportData.isBalanced ?? (differenceAmount < 0.01);
 
-                return (
-                  <div className="space-y-4">
-                    <ReportSummaryCards
-                      metrics={[
-                        {
-                          id: "bs-assets",
-                          label: "Total Assets",
-                          value: formatReportInr(totalAssets),
-                          tone: "blue",
-                          icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
-                        },
-                        {
-                          id: "bs-liab",
-                          label: "Total Liabilities & Equity",
-                          value: formatReportInr(totalLiabilitiesAndEquity),
-                          tone: "purple",
-                          icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
-                        },
-                        {
-                          id: "bs-net",
-                          label: "Net Profit / (Loss)",
-                          value: formatReportInr(netIncomeTotal),
-                          tone: netIncomeTotal >= 0 ? "green" : "rose",
-                          icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                        },
-                        {
-                          id: "bs-diff",
-                          label: "Books Status",
-                          value: isBalanced ? "Balanced" : formatReportInr(differenceAmount),
-                          subtext: isBalanced ? "Assets = Liabilities + Equity" : "Opening difference",
-                          tone: isBalanced ? "green" : "amber",
-                          icon: <CheckCircle2 className="w-4 h-4" strokeWidth={1.8} />,
-                        },
-                      ]}
-                    />
+          return (
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "bs-assets",
+                  label: "Total Assets",
+                  value: formatReportInr(totalAssets),
+                  tone: "blue",
+                  icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "bs-liab",
+                  label: "Total Liabilities & Equity",
+                  value: formatReportInr(totalLiabilitiesAndEquity),
+                  tone: "purple",
+                  icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "bs-net",
+                  label: "Net Profit / (Loss)",
+                  value: formatReportInr(netIncomeTotal),
+                  tone: netIncomeTotal >= 0 ? "green" : "rose",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "bs-diff",
+                  label: "Books Status",
+                  value: isBalanced ? "Balanced" : formatReportInr(differenceAmount),
+                  subtext: isBalanced ? "Assets = Liabilities + Equity" : "Opening difference",
+                  tone: isBalanced ? "green" : "amber",
+                  icon: <CheckCircle2 className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
 
-                    {!isBalanced && differenceAmount > 0.01 && (
-                      <div className="p-3 bg-[#FFF5E5] border border-[#E7D4B2] rounded-[9px] text-[#8A5A17] text-[12px] flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <AlertTriangle className="w-4 h-4 text-[#B47B27] shrink-0" />
-                          <span>
-                            <span className="font-medium">Unbalanced Books Notice:</span> There is an accounting difference of {formatReportInr(differenceAmount)} between Total Assets ({formatReportInr(totalAssets)}) and Total Liabilities &amp; Equity ({formatReportInr(totalLiabilitiesAndEquity)}). This difference originates from unbalanced opening balances in the General Ledger.
+            {!isBalanced && differenceAmount > 0.01 && (
+              <div className="p-3 bg-[#FFF5E5] border border-[#E7D4B2] rounded-[9px] text-[#8A5A17] text-[12px] flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-[#B47B27] shrink-0" />
+                  <span>
+                    <span className="font-medium">Unbalanced Books Notice:</span> There is an accounting difference of {formatReportInr(differenceAmount)} between Total Assets ({formatReportInr(totalAssets)}) and Total Liabilities &amp; Equity ({formatReportInr(totalLiabilitiesAndEquity)}). This difference originates from unbalanced opening balances in the General Ledger.
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#DCE3EC] border border-[#CCD6E2] rounded-[9px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
+              {/* LIABILITIES COLUMN */}
+              <div className="flex flex-col justify-between">
+                <div>
+                  <div className="bg-[#F1F4F8] px-4 py-2.5 border-b border-[#DCE3EC]">
+                    <span className="text-[11px] font-medium text-[#43536A] uppercase tracking-wider">
+                      LIABILITIES &amp; CAPITAL
+                    </span>
+                  </div>
+
+                  <div className="divide-y divide-[#E0E6ED] text-[13px]">
+                    {/* Capital */}
+                    <div className="p-3.5 space-y-1">
+                      <div className="flex items-center justify-between font-medium text-[#243247]">
+                        <span className="flex items-center gap-1.5">
+                          <span>Capital &amp; Owner Equity</span>
+                          <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
+                        </span>
+                        <span className="tabular-nums">
+                          {formatReportInr(capitalTotal)}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(
+                            "/accounting/vouchers/new?type=JOURNAL&accountName=Proprietor+Capital+Account&narration=Owner+Capital+Investment"
+                          )
+                        }
+                        className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
+                      >
+                        + Add New Entry
+                      </button>
+                    </div>
+
+                    {/* Current Liability */}
+                    <div className="p-3.5 space-y-2">
+                      <div className="flex items-center justify-between font-medium text-[#243247]">
+                        <span className="flex items-center gap-1.5">
+                          <span>Current Liabilities</span>
+                          <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
+                        </span>
+                        <span className="tabular-nums">
+                          {formatReportInr(currentLiabilitiesTotal)}
+                        </span>
+                      </div>
+                      <div className="pl-3 space-y-1.5 text-[#66758A] text-[12px]">
+                        <div className="flex justify-between">
+                          <span>Duties &amp; Taxes (Tax Payable)</span>
+                          <span className="tabular-nums">
+                            {formatReportInr(taxPayableTotal)}
                           </span>
                         </div>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-[#DCE3EC] border border-[#CCD6E2] rounded-[9px] overflow-hidden bg-white shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
-                      {/* LIABILITIES COLUMN */}
-                      <div className="flex flex-col justify-between">
-                        <div>
-                          <div className="bg-[#F1F4F8] px-4 py-2.5 border-b border-[#DCE3EC]">
-                            <span className="text-[11px] font-medium text-[#43536A] uppercase tracking-wider">
-                              LIABILITIES &amp; CAPITAL
+                        <div className="flex justify-between">
+                          <span>Accounts Payable (Sundry Creditors)</span>
+                          <span className="tabular-nums">
+                            {formatReportInr(creditorsTotal)}
+                          </span>
+                        </div>
+                        {otherLiabilitiesTotal !== 0 && (
+                          <div className="flex justify-between">
+                            <span>Other Current Liabilities</span>
+                            <span className="tabular-nums">
+                              {formatReportInr(otherLiabilitiesTotal)}
                             </span>
                           </div>
-
-                          <div className="divide-y divide-[#E0E6ED] text-[13px]">
-                            {/* Capital */}
-                            <div className="p-3.5 space-y-1">
-                              <div className="flex items-center justify-between font-medium text-[#243247]">
-                                <span className="flex items-center gap-1.5">
-                                  <span>Capital &amp; Owner Equity</span>
-                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
-                                </span>
-                                <span className="tabular-nums">
-                                  {formatReportInr(capitalTotal)}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  router.push(
-                                    "/accounting/vouchers/new?type=JOURNAL&accountName=Proprietor+Capital+Account&narration=Owner+Capital+Investment"
-                                  )
-                                }
-                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
-                              >
-                                + Add New Entry
-                              </button>
-                            </div>
-
-                            {/* Current Liability */}
-                            <div className="p-3.5 space-y-2">
-                              <div className="flex items-center justify-between font-medium text-[#243247]">
-                                <span className="flex items-center gap-1.5">
-                                  <span>Current Liabilities</span>
-                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
-                                </span>
-                                <span className="tabular-nums">
-                                  {formatReportInr(currentLiabilitiesTotal)}
-                                </span>
-                              </div>
-                              <div className="pl-3 space-y-1.5 text-[#66758A] text-[12px]">
-                                <div className="flex justify-between">
-                                  <span>Duties &amp; Taxes (Tax Payable)</span>
-                                  <span className="tabular-nums">
-                                    {formatReportInr(taxPayableTotal)}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Accounts Payable (Sundry Creditors)</span>
-                                  <span className="tabular-nums">
-                                    {formatReportInr(creditorsTotal)}
-                                  </span>
-                                </div>
-                                {otherLiabilitiesTotal !== 0 && (
-                                  <div className="flex justify-between">
-                                    <span>Other Current Liabilities</span>
-                                    <span className="tabular-nums">
-                                      {formatReportInr(otherLiabilitiesTotal)}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  router.push(
-                                    "/accounting/vouchers/new?type=JOURNAL&narration=Record+Current+Liability"
-                                  )
-                                }
-                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
-                              >
-                                + Add New Entry
-                              </button>
-                            </div>
-
-                            {/* Loans */}
-                            <div className="p-3.5 space-y-1">
-                              <div className="flex items-center justify-between font-medium text-[#243247]">
-                                <span className="flex items-center gap-1.5">
-                                  <span>Loans &amp; Borrowings</span>
-                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
-                                </span>
-                                <span className="tabular-nums">
-                                  {formatReportInr(loansTotal)}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  router.push(
-                                    "/accounting/vouchers/new?type=RECEIPT&narration=Bank+or+Director+Loan+Received"
-                                  )
-                                }
-                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
-                              >
-                                + Add New Entry
-                              </button>
-                            </div>
-
-                            {/* Net Income */}
-                            <div className="p-3.5 flex items-center justify-between font-medium text-[#243247] bg-[#F6F8FB]">
-                              <span className="flex items-center gap-1.5">
-                                <span>Net Profit / (Loss) for the Period</span>
-                              </span>
-                              <span
-                                className={`tabular-nums font-medium ${
-                                  netIncomeTotal >= 0 ? "text-[#243247]" : "text-[#C75B5B]"
-                                }`}
-                              >
-                                {formatReportInr(netIncomeTotal)}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Total Liabilities & Equity Footer */}
-                        <div className="bg-[#FAFBFD] px-4 py-3 border-t border-[#DCE3EC] flex items-center justify-between font-medium text-[#243247] text-[13px]">
-                          <span>Total Liabilities &amp; Equity</span>
-                          <span className="tabular-nums">
-                            {formatReportInr(totalLiabilitiesAndEquity)}
-                          </span>
-                        </div>
+                        )}
                       </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(
+                            "/accounting/vouchers/new?type=JOURNAL&narration=Record+Current+Liability"
+                          )
+                        }
+                        className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
+                      >
+                        + Add New Entry
+                      </button>
+                    </div>
 
-                      {/* ASSETS COLUMN */}
-                      <div className="flex flex-col justify-between">
-                        <div>
-                          <div className="bg-[#F1F4F8] px-4 py-2.5 border-b border-[#DCE3EC]">
-                            <span className="text-[11px] font-medium text-[#43536A] uppercase tracking-wider">
-                              ASSETS
-                            </span>
-                          </div>
-
-                          <div className="divide-y divide-[#E0E6ED] text-[13px]">
-                            {/* Current Assets */}
-                            <div className="p-3.5 space-y-2">
-                              <div className="flex items-center justify-between font-medium text-[#243247]">
-                                <span className="flex items-center gap-1.5">
-                                  <span>Current Assets</span>
-                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
-                                </span>
-                                <span className="tabular-nums">
-                                  {formatReportInr(cashInHandTotal + bankTotal + debtorsTotal + taxReceivableTotal + inventoryInAssetsTotal)}
-                                </span>
-                              </div>
-
-                              <div className="pl-3 space-y-1.5 text-[#66758A] text-[12px]">
-                                <div className="flex justify-between">
-                                  <span>Cash In Hand</span>
-                                  <span className="tabular-nums">
-                                    {formatReportInr(cashInHandTotal)}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Cash In Bank</span>
-                                  <span className="tabular-nums">
-                                    {formatReportInr(bankTotal)}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Accounts Receivables (Sundry Debtors)</span>
-                                  <span className="tabular-nums">
-                                    {formatReportInr(debtorsTotal)}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span>Duties &amp; Taxes (ITC Tax Receivable)</span>
-                                  <span className="tabular-nums">
-                                    {formatReportInr(taxReceivableTotal)}
-                                  </span>
-                                </div>
-                                <div className="flex justify-between">
-                                  <span title="In periodic inventory mode, physical stock valuation is maintained in Inventory/Stock module.">
-                                    Stock-in-hand (General Ledger Asset)
-                                  </span>
-                                  <span className="tabular-nums">
-                                    {formatReportInr(inventoryInAssetsTotal)}
-                                  </span>
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  router.push(
-                                    "/accounting/vouchers/new?type=JOURNAL&narration=Record+Current+Asset"
-                                  )
-                                }
-                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer block pt-0.5"
-                              >
-                                + Add New Entry
-                              </button>
-                            </div>
-
-                            {/* Fixed Assets */}
-                            <div className="p-3.5 space-y-1">
-                              <div className="flex items-center justify-between font-medium text-[#243247]">
-                                <span className="flex items-center gap-1.5">
-                                  <span>Fixed Assets</span>
-                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
-                                </span>
-                                <span className="tabular-nums">
-                                  {formatReportInr(fixedAssetsTotal)}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  router.push(
-                                    "/accounting/vouchers/new?type=PAYMENT&narration=Purchase+of+Fixed+Asset"
-                                  )
-                                }
-                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
-                              >
-                                + Add New Entry
-                              </button>
-                            </div>
-
-                            {/* Investments */}
-                            <div className="p-3.5 space-y-1">
-                              <div className="flex items-center justify-between font-medium text-[#243247]">
-                                <span className="flex items-center gap-1.5">
-                                  <span>Investments</span>
-                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
-                                </span>
-                                <span className="tabular-nums">
-                                  {formatReportInr(investmentsTotal)}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  router.push(
-                                    "/accounting/vouchers/new?type=PAYMENT&narration=Investment+Purchase"
-                                  )
-                                }
-                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
-                              >
-                                + Add New Entry
-                              </button>
-                            </div>
-
-                            {/* Loans Advance */}
-                            <div className="p-3.5 space-y-1">
-                              <div className="flex items-center justify-between font-medium text-[#243247]">
-                                <span className="flex items-center gap-1.5">
-                                  <span>Loans &amp; Advances</span>
-                                  <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
-                                </span>
-                                <span className="tabular-nums">
-                                  {formatReportInr(loanAdvancesTotal)}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  router.push(
-                                    "/accounting/vouchers/new?type=PAYMENT&narration=Staff+Advance+or+Security+Deposit"
-                                  )
-                                }
-                                className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
-                              >
-                                + Add New Entry
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Total Assets Footer */}
-                        <div className="bg-[#FAFBFD] px-4 py-3 border-t border-[#DCE3EC] flex items-center justify-between font-medium text-[#243247] text-[13px]">
-                          <span>Total Assets</span>
-                          <span className="tabular-nums">
-                            {formatReportInr(totalAssets)}
-                          </span>
-                        </div>
+                    {/* Loans */}
+                    <div className="p-3.5 space-y-1">
+                      <div className="flex items-center justify-between font-medium text-[#243247]">
+                        <span className="flex items-center gap-1.5">
+                          <span>Loans &amp; Borrowings</span>
+                          <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
+                        </span>
+                        <span className="tabular-nums">
+                          {formatReportInr(loansTotal)}
+                        </span>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(
+                            "/accounting/vouchers/new?type=RECEIPT&narration=Bank+or+Director+Loan+Received"
+                          )
+                        }
+                        className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
+                      >
+                        + Add New Entry
+                      </button>
+                    </div>
+
+                    {/* Net Income */}
+                    <div className="p-3.5 flex items-center justify-between font-medium text-[#243247] bg-[#F6F8FB]">
+                      <span className="flex items-center gap-1.5">
+                        <span>Net Profit / (Loss) for the Period</span>
+                      </span>
+                      <span
+                        className={`tabular-nums font-medium ${netIncomeTotal >= 0 ? "text-[#243247]" : "text-[#C75B5B]"
+                          }`}
+                      >
+                        {formatReportInr(netIncomeTotal)}
+                      </span>
                     </div>
                   </div>
-                );
+                </div>
+
+                {/* Total Liabilities & Equity Footer */}
+                <div className="bg-[#FAFBFD] px-4 py-3 border-t border-[#DCE3EC] flex items-center justify-between font-medium text-[#243247] text-[13px]">
+                  <span>Total Liabilities &amp; Equity</span>
+                  <span className="tabular-nums">
+                    {formatReportInr(totalLiabilitiesAndEquity)}
+                  </span>
+                </div>
+              </div>
+
+              {/* ASSETS COLUMN */}
+              <div className="flex flex-col justify-between">
+                <div>
+                  <div className="bg-[#F1F4F8] px-4 py-2.5 border-b border-[#DCE3EC]">
+                    <span className="text-[11px] font-medium text-[#43536A] uppercase tracking-wider">
+                      ASSETS
+                    </span>
+                  </div>
+
+                  <div className="divide-y divide-[#E0E6ED] text-[13px]">
+                    {/* Current Assets */}
+                    <div className="p-3.5 space-y-2">
+                      <div className="flex items-center justify-between font-medium text-[#243247]">
+                        <span className="flex items-center gap-1.5">
+                          <span>Current Assets</span>
+                          <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
+                        </span>
+                        <span className="tabular-nums">
+                          {formatReportInr(cashInHandTotal + bankTotal + debtorsTotal + taxReceivableTotal + inventoryInAssetsTotal)}
+                        </span>
+                      </div>
+
+                      <div className="pl-3 space-y-1.5 text-[#66758A] text-[12px]">
+                        <div className="flex justify-between">
+                          <span>Cash In Hand</span>
+                          <span className="tabular-nums">
+                            {formatReportInr(cashInHandTotal)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Cash In Bank</span>
+                          <span className="tabular-nums">
+                            {formatReportInr(bankTotal)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Accounts Receivables (Sundry Debtors)</span>
+                          <span className="tabular-nums">
+                            {formatReportInr(debtorsTotal)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Duties &amp; Taxes (ITC Tax Receivable)</span>
+                          <span className="tabular-nums">
+                            {formatReportInr(taxReceivableTotal)}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span title="In periodic inventory mode, physical stock valuation is maintained in Inventory/Stock module.">
+                            Stock-in-hand (General Ledger Asset)
+                          </span>
+                          <span className="tabular-nums">
+                            {formatReportInr(inventoryInAssetsTotal)}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(
+                            "/accounting/vouchers/new?type=JOURNAL&narration=Record+Current+Asset"
+                          )
+                        }
+                        className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer block pt-0.5"
+                      >
+                        + Add New Entry
+                      </button>
+                    </div>
+
+                    {/* Fixed Assets */}
+                    <div className="p-3.5 space-y-1">
+                      <div className="flex items-center justify-between font-medium text-[#243247]">
+                        <span className="flex items-center gap-1.5">
+                          <span>Fixed Assets</span>
+                          <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
+                        </span>
+                        <span className="tabular-nums">
+                          {formatReportInr(fixedAssetsTotal)}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(
+                            "/accounting/vouchers/new?type=PAYMENT&narration=Purchase+of+Fixed+Asset"
+                          )
+                        }
+                        className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
+                      >
+                        + Add New Entry
+                      </button>
+                    </div>
+
+                    {/* Investments */}
+                    <div className="p-3.5 space-y-1">
+                      <div className="flex items-center justify-between font-medium text-[#243247]">
+                        <span className="flex items-center gap-1.5">
+                          <span>Investments</span>
+                          <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
+                        </span>
+                        <span className="tabular-nums">
+                          {formatReportInr(investmentsTotal)}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(
+                            "/accounting/vouchers/new?type=PAYMENT&narration=Investment+Purchase"
+                          )
+                        }
+                        className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
+                      >
+                        + Add New Entry
+                      </button>
+                    </div>
+
+                    {/* Loans Advance */}
+                    <div className="p-3.5 space-y-1">
+                      <div className="flex items-center justify-between font-medium text-[#243247]">
+                        <span className="flex items-center gap-1.5">
+                          <span>Loans &amp; Advances</span>
+                          <span className="text-[#8A96A8] font-normal text-[11px]">i</span>
+                        </span>
+                        <span className="tabular-nums">
+                          {formatReportInr(loanAdvancesTotal)}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          router.push(
+                            "/accounting/vouchers/new?type=PAYMENT&narration=Staff+Advance+or+Security+Deposit"
+                          )
+                        }
+                        className="text-[12px] text-[#397DBB] hover:underline font-medium cursor-pointer"
+                      >
+                        + Add New Entry
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Total Assets Footer */}
+                <div className="bg-[#FAFBFD] px-4 py-3 border-t border-[#DCE3EC] flex items-center justify-between font-medium text-[#243247] text-[13px]">
+                  <span>Total Assets</span>
+                  <span className="tabular-nums">
+                    {formatReportInr(totalAssets)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          );
               })()
-            ) : activeTab === "expense-category" ? (
-              /* Expense Category Report */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "ec-cats",
-                      label: "Expense Categories",
-                      value: reportData.summary?.totalCategories || 0,
-                      tone: "blue",
-                      icon: <Tag className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "ec-total",
-                      label: "Total Expenses",
-                      value: formatReportInr(reportData.summary?.totalExpenseAmount),
-                      tone: "rose",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
+          ) : activeTab === "expense-category" ? (
+          /* Expense Category Report */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "ec-cats",
+                  label: "Expense Categories",
+                  value: reportData.summary?.totalCategories || 0,
+                  tone: "blue",
+                  icon: <Tag className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "ec-total",
+                  label: "Total Expenses",
+                  value: formatReportInr(reportData.summary?.totalExpenseAmount),
+                  tone: "rose",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
 
-                {(() => {
-                  const rawCategories = reportData.categories || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const categories = rawCategories.filter((c: any) => {
-                    if (!q) return true;
-                    const name = (c.categoryName || "").toLowerCase();
-                    const grp = (c.groupName || "").toLowerCase();
-                    return name.includes(q) || grp.includes(q);
-                  });
+            {(() => {
+              const rawCategories = reportData.categories || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const categories = rawCategories.filter((c: any) => {
+                if (!q) return true;
+                const name = (c.categoryName || "").toLowerCase();
+                const grp = (c.groupName || "").toLowerCase();
+                return name.includes(q) || grp.includes(q);
+              });
 
-                  const sortedCats = sortRowsWithConfig(categories, sortConfig, (c: any, key: string) => {
-                    switch (key) {
-                      case "name":
-                        return c.categoryName || "";
-                      case "group":
-                        return c.groupName || "";
-                      case "vouchers":
-                        return Number(c.voucherCount || 0);
-                      case "total":
-                        return Number(c.totalAmount || 0);
-                      default:
-                        return "";
-                    }
-                  });
+              const sortedCats = sortRowsWithConfig(categories, sortConfig, (c: any, key: string) => {
+                switch (key) {
+                  case "name":
+                    return c.categoryName || "";
+                  case "group":
+                    return c.groupName || "";
+                  case "vouchers":
+                    return Number(c.voucherCount || 0);
+                  case "total":
+                    return Number(c.totalAmount || 0);
+                  default:
+                    return "";
+                }
+              });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedCats);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-26">
-<table className="w-full min-w-[650px] text-left border-collapse">
-                          <thead>
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedCats);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-26">
+                      <table className="w-full min-w-[650px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Expense Category / Ledger" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Account Group" sortKey="group" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Voucher Entries" sortKey="vouchers" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Total Amount (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
                             <tr>
-                              <SortableTh label="Expense Category / Ledger" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Account Group" sortKey="group" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Voucher Entries" sortKey="vouchers" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Total Amount (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <td colSpan={4} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ કેટેગરી મળી નથી" : "No expense categories match your search"}
+                              </td>
                             </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={4} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ કેટેગરી મળી નથી" : "No expense categories match your search"}
-                                </td>
+                          ) : (
+                            paginatedList.map((c: any, idx: number) => (
+                              <tr key={c.id || `exp-cat-${idx}`}>
+                                <td className="font-medium text-[#243247]">{c.categoryName}</td>
+                                <td className="text-[#66758A]">{c.groupName}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{c.voucherCount}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(c.totalAmount)}</td>
                               </tr>
-                            ) : (
-                              paginatedList.map((c: any, idx: number) => (
-                                <tr key={c.id || `exp-cat-${idx}`}>
-                                  <td className="font-medium text-[#243247]">{c.categoryName}</td>
-                                  <td className="text-[#66758A]">{c.groupName}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{c.voucherCount}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(c.totalAmount)}</td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "hsn-sales-summary" ? (
-              /* HSN Summary */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "hsn-sum-codes",
-                      label: "Total HSN Codes",
-                      value: reportData.summary?.totalHsns || 0,
-                      tone: "blue",
-                      icon: <Tag className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "hsn-sum-qty",
-                      label: "Total Qty Sold",
-                      value: reportData.summary?.totalQuantity || "0.00",
-                      tone: "purple",
-                      icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "hsn-sum-tax",
-                      label: "Taxable Amount",
-                      value: formatReportInr(reportData.summary?.totalTaxable),
-                      tone: "green",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "hsn-sum-val",
-                      label: "Total Outward Value",
-                      value: formatReportInr(reportData.summary?.totalValue),
-                      tone: "blue",
-                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "hsn-sales-summary" ? (
+          /* HSN Summary */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "hsn-sum-codes",
+                  label: "Total HSN Codes",
+                  value: reportData.summary?.totalHsns || 0,
+                  tone: "blue",
+                  icon: <Tag className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "hsn-sum-qty",
+                  label: "Total Qty Sold",
+                  value: reportData.summary?.totalQuantity || "0.00",
+                  tone: "purple",
+                  icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "hsn-sum-tax",
+                  label: "Taxable Amount",
+                  value: formatReportInr(reportData.summary?.totalTaxable),
+                  tone: "green",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "hsn-sum-val",
+                  label: "Total Outward Value",
+                  value: formatReportInr(reportData.summary?.totalValue),
+                  tone: "blue",
+                  icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
 
-                {(() => {
-                  const rawRecords = reportData.records || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const records = rawRecords.filter((h: any) => {
-                    if (!q) return true;
-                    const code = (h.hsnCode || "").toLowerCase();
-                    const desc = (h.description || "").toLowerCase();
-                    return code.includes(q) || desc.includes(q);
-                  });
+            {(() => {
+              const rawRecords = reportData.records || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const records = rawRecords.filter((h: any) => {
+                if (!q) return true;
+                const code = (h.hsnCode || "").toLowerCase();
+                const desc = (h.description || "").toLowerCase();
+                return code.includes(q) || desc.includes(q);
+              });
 
-                  const sortedRecords = sortRowsWithConfig(records, sortConfig, (h: any, key: string) => {
-                    switch (key) {
-                      case "code":
-                        return h.hsnCode || "";
-                      case "qty":
-                        return Number(h.totalQuantity || 0);
-                      case "taxable":
-                        return Number(h.totalTaxable || 0);
-                      case "total":
-                        return Number(h.totalValue || 0);
-                      default:
-                        return "";
-                    }
-                  });
+              const sortedRecords = sortRowsWithConfig(records, sortConfig, (h: any, key: string) => {
+                switch (key) {
+                  case "code":
+                    return h.hsnCode || "";
+                  case "qty":
+                    return Number(h.totalQuantity || 0);
+                  case "taxable":
+                    return Number(h.totalTaxable || 0);
+                  case "total":
+                    return Number(h.totalValue || 0);
+                  default:
+                    return "";
+                }
+              });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedRecords);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-27">
-<table className="w-full min-w-[850px] text-left border-collapse">
-                          <thead>
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedRecords);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-27">
+                      <table className="w-full min-w-[850px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="HSN / SAC Code" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
+                            <th>Description</th>
+                            <th>UOM</th>
+                            <SortableTh label="Total Qty" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <th className="text-right">CGST (₹)</th>
+                            <th className="text-right">SGST (₹)</th>
+                            <th className="text-right">IGST (₹)</th>
+                            <SortableTh label="Total Value (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
                             <tr>
-                              <SortableTh label="HSN / SAC Code" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Description</th>
-                              <th>UOM</th>
-                              <SortableTh label="Total Qty" sortKey="qty" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Taxable (₹)" sortKey="taxable" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <th className="text-right">CGST (₹)</th>
-                              <th className="text-right">SGST (₹)</th>
-                              <th className="text-right">IGST (₹)</th>
-                              <SortableTh label="Total Value (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <td colSpan={9} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ HSN કોડ મળ્યા નથી" : "No HSN records match your search"}
+                              </td>
                             </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={9} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ HSN કોડ મળ્યા નથી" : "No HSN records match your search"}
-                                </td>
+                          ) : (
+                            paginatedList.map((h: any, idx: number) => (
+                              <tr key={h.hsnCode || `hsn-${idx}`}>
+                                <td className="tabular-nums font-medium text-[#397DBB]">{h.hsnCode}</td>
+                                <td className="font-medium text-[#243247]">{h.description}</td>
+                                <td className="tabular-nums text-[#66758A]">{h.uom}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{h.totalQuantity}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(h.totalTaxable)}</td>
+                                <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(h.cgstAmount)}</td>
+                                <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(h.sgstAmount)}</td>
+                                <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(h.igstAmount)}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(h.totalValue)}</td>
                               </tr>
-                            ) : (
-                              paginatedList.map((h: any, idx: number) => (
-                                <tr key={h.hsnCode || `hsn-${idx}`}>
-                                  <td className="tabular-nums font-medium text-[#397DBB]">{h.hsnCode}</td>
-                                  <td className="font-medium text-[#243247]">{h.description}</td>
-                                  <td className="tabular-nums text-[#66758A]">{h.uom}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{h.totalQuantity}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(h.totalTaxable)}</td>
-                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(h.cgstAmount)}</td>
-                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(h.sgstAmount)}</td>
-                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(h.igstAmount)}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(h.totalValue)}</td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "receipt-payment" ? (
-              /* Receipt & Payment Register (Cash & Bank Book) */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "rp-receipts",
-                      label: "Total Receipts (Inflows)",
-                      value: formatReportInr(reportData.summary?.totalReceipts),
-                      tone: "green",
-                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "rp-payments",
-                      label: "Total Payments (Outflows)",
-                      value: formatReportInr(reportData.summary?.totalPayments),
-                      tone: "rose",
-                      icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "rp-contra",
-                      label: "Total Contra",
-                      value: formatReportInr(reportData.summary?.totalContra),
-                      tone: "blue",
-                      icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "rp-net",
-                      label: "Net Cash Movement",
-                      value: formatReportInr(reportData.summary?.netCashMovement),
-                      tone: "purple",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "receipt-payment" ? (
+          /* Receipt & Payment Register (Cash & Bank Book) */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "rp-receipts",
+                  label: "Total Receipts (Inflows)",
+                  value: formatReportInr(reportData.summary?.totalReceipts),
+                  tone: "green",
+                  icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "rp-payments",
+                  label: "Total Payments (Outflows)",
+                  value: formatReportInr(reportData.summary?.totalPayments),
+                  tone: "rose",
+                  icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "rp-contra",
+                  label: "Total Contra",
+                  value: formatReportInr(reportData.summary?.totalContra),
+                  tone: "blue",
+                  icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "rp-net",
+                  label: "Net Cash Movement",
+                  value: formatReportInr(reportData.summary?.netCashMovement),
+                  tone: "purple",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
 
-                {(() => {
-                  const rawItems = reportData.items || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const items = rawItems.filter((v: any) => {
-                    if (!q) return true;
-                    const p = (v.partyOrAccountName || "").toLowerCase();
-                    const vn = (v.voucherNumber || "").toLowerCase();
-                    const narr = (v.narration || "").toLowerCase();
-                    const bk = (v.bankCashAccount || "").toLowerCase();
-                    return p.includes(q) || vn.includes(q) || narr.includes(q) || bk.includes(q);
-                  });
+            {(() => {
+              const rawItems = reportData.items || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const items = rawItems.filter((v: any) => {
+                if (!q) return true;
+                const p = (v.partyOrAccountName || "").toLowerCase();
+                const vn = (v.voucherNumber || "").toLowerCase();
+                const narr = (v.narration || "").toLowerCase();
+                const bk = (v.bankCashAccount || "").toLowerCase();
+                return p.includes(q) || vn.includes(q) || narr.includes(q) || bk.includes(q);
+              });
 
-                  const sortedItems = sortRowsWithConfig(items, sortConfig, (v: any, key: string) => {
-                    switch (key) {
-                      case "voucherNumber":
-                        return v.voucherNumber || "";
-                      case "date":
-                        return v.voucherDate || "";
-                      case "type":
-                        return v.voucherType || "";
-                      case "party":
-                        return v.partyOrAccountName || "";
-                      case "amount":
-                        return Number(v.totalAmount || 0);
-                      default:
-                        return "";
-                    }
-                  });
+              const sortedItems = sortRowsWithConfig(items, sortConfig, (v: any, key: string) => {
+                switch (key) {
+                  case "voucherNumber":
+                    return v.voucherNumber || "";
+                  case "date":
+                    return v.voucherDate || "";
+                  case "type":
+                    return v.voucherType || "";
+                  case "party":
+                    return v.partyOrAccountName || "";
+                  case "amount":
+                    return Number(v.totalAmount || 0);
+                  default:
+                    return "";
+                }
+              });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-28">
-<table className="w-full min-w-[800px] text-left border-collapse">
-                          <thead>
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedItems);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-28">
+                      <table className="w-full min-w-[800px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Voucher No" sortKey="voucherNumber" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Type" sortKey="type" sortConfig={sortConfig} onSort={handleSort} align="center" />
+                            <SortableTh label="Party / Ledger Account" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                            <th>Bank / Cash Ledger</th>
+                            <th>Narration</th>
+                            <SortableTh label="Amount (₹)" sortKey="amount" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
                             <tr>
-                              <SortableTh label="Voucher No" sortKey="voucherNumber" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Date" sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Type" sortKey="type" sortConfig={sortConfig} onSort={handleSort} align="center" />
-                              <SortableTh label="Party / Ledger Account" sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Bank / Cash Ledger</th>
-                              <th>Narration</th>
-                              <SortableTh label="Amount (₹)" sortKey="amount" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ વાઉચર મળ્યા નથી" : "No receipt/payment vouchers match your search"}
+                              </td>
                             </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ વાઉચર મળ્યા નથી" : "No receipt/payment vouchers match your search"}
-                                </td>
-                              </tr>
-                            ) : (
-                              paginatedList.map((v: any, idx: number) => (
-                                <tr key={v.id || v.voucherNumber || `vouch-${idx}`}>
-                                  <td className="tabular-nums font-medium text-[#397DBB] whitespace-nowrap">{v.voucherNumber}</td>
-                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(v.voucherDate)}</td>
-                                  <td className="text-center">
-                                    <ReportStatusBadge
-                                      status={v.voucherType}
-                                      tone={
-                                        v.voucherType === "RECEIPT"
-                                          ? "paid"
-                                          : v.voucherType === "PAYMENT"
+                          ) : (
+                            paginatedList.map((v: any, idx: number) => (
+                              <tr key={v.id || v.voucherNumber || `vouch-${idx}`}>
+                                <td className="tabular-nums font-medium text-[#397DBB] whitespace-nowrap">{v.voucherNumber}</td>
+                                <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(v.voucherDate)}</td>
+                                <td className="text-center">
+                                  <ReportStatusBadge
+                                    status={v.voucherType}
+                                    tone={
+                                      v.voucherType === "RECEIPT"
+                                        ? "paid"
+                                        : v.voucherType === "PAYMENT"
                                           ? "overdue"
                                           : "issued"
-                                      }
-                                    />
-                                  </td>
-                                  <td className="font-medium text-[#243247]">{v.partyOrAccountName}</td>
-                                  <td className="tabular-nums text-[#66758A]">{v.bankCashAccount}</td>
-                                  <td className="text-[#66758A] max-w-xs truncate">{formatPartyLedgerNarration(v) || "—"}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(v.totalAmount)}</td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "trial-balance" ? (
-              /* Trial Balance */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "tb-pdr",
-                      label: "Period Debits",
-                      value: formatReportInr(reportData.totals?.totalPeriodDebit),
-                      tone: "blue",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "tb-pcr",
-                      label: "Period Credits",
-                      value: formatReportInr(reportData.totals?.totalPeriodCredit),
-                      tone: "green",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "tb-cdr",
-                      label: "Closing Debit Total",
-                      value: formatReportInr(reportData.totals?.totalClosingDebit),
-                      tone: "purple",
-                      icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "tb-ccr",
-                      label: "Closing Credit Total",
-                      value: formatReportInr(reportData.totals?.totalClosingCredit),
-                      tone: "amber",
-                      icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
+                                    }
+                                  />
+                                </td>
+                                <td className="font-medium text-[#243247]">{v.partyOrAccountName}</td>
+                                <td className="tabular-nums text-[#66758A]">{v.bankCashAccount}</td>
+                                <td className="text-[#66758A] max-w-xs truncate">{formatPartyLedgerNarration(v) || "—"}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(v.totalAmount)}</td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "trial-balance" ? (
+          /* Trial Balance */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "tb-pdr",
+                  label: "Period Debits",
+                  value: formatReportInr(reportData.totals?.totalPeriodDebit),
+                  tone: "blue",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "tb-pcr",
+                  label: "Period Credits",
+                  value: formatReportInr(reportData.totals?.totalPeriodCredit),
+                  tone: "green",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "tb-cdr",
+                  label: "Closing Debit Total",
+                  value: formatReportInr(reportData.totals?.totalClosingDebit),
+                  tone: "purple",
+                  icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "tb-ccr",
+                  label: "Closing Credit Total",
+                  value: formatReportInr(reportData.totals?.totalClosingCredit),
+                  tone: "amber",
+                  icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
 
-                {(() => {
-                  const rawAccounts = reportData.accounts || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const accounts = rawAccounts.filter((a: any) => {
-                    if (!q) return true;
-                    const name = (a.accountName || "").toLowerCase();
-                    const code = (a.accountCode || "").toLowerCase();
-                    const grp = (a.groupName || "").toLowerCase();
-                    return name.includes(q) || code.includes(q) || grp.includes(q);
-                  });
+            {(() => {
+              const rawAccounts = reportData.accounts || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const accounts = rawAccounts.filter((a: any) => {
+                if (!q) return true;
+                const name = (a.accountName || "").toLowerCase();
+                const code = (a.accountCode || "").toLowerCase();
+                const grp = (a.groupName || "").toLowerCase();
+                return name.includes(q) || code.includes(q) || grp.includes(q);
+              });
 
-                  const sortedAccounts = sortRowsWithConfig(accounts, sortConfig, (a: any, key: string) => {
-                    switch (key) {
-                      case "code":
-                        return a.accountCode || "";
-                      case "name":
-                        return a.accountName || "";
-                      case "group":
-                        return a.groupName || "";
-                      case "pdr":
-                        return Number(a.periodDebit || 0);
-                      case "pcr":
-                        return Number(a.periodCredit || 0);
-                      case "cdr":
-                        return Number(a.closingDebit || 0);
-                      case "ccr":
-                        return Number(a.closingCredit || 0);
-                      default:
-                        return "";
-                    }
-                  });
+              const sortedAccounts = sortRowsWithConfig(accounts, sortConfig, (a: any, key: string) => {
+                switch (key) {
+                  case "code":
+                    return a.accountCode || "";
+                  case "name":
+                    return a.accountName || "";
+                  case "group":
+                    return a.groupName || "";
+                  case "pdr":
+                    return Number(a.periodDebit || 0);
+                  case "pcr":
+                    return Number(a.periodCredit || 0);
+                  case "cdr":
+                    return Number(a.closingDebit || 0);
+                  case "ccr":
+                    return Number(a.closingCredit || 0);
+                  default:
+                    return "";
+                }
+              });
 
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedAccounts);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-29">
-<table className="w-full min-w-[850px] text-left border-collapse">
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedAccounts);
+              return (
+                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                    <DraggableReportTable storageKey="main-reports-29">
+                      <table className="w-full min-w-[850px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Account Code" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Ledger Account" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Group" sortKey="group" sortConfig={sortConfig} onSort={handleSort} />
+                            <th className="text-center">Nature</th>
+                            <SortableTh label="Period Debit (₹)" sortKey="pdr" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Period Credit (₹)" sortKey="pcr" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Closing Debit (₹)" sortKey="cdr" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                            <SortableTh label="Closing Credit (₹)" sortKey="ccr" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
+                            <tr>
+                              <td colSpan={8} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ ખાતા મળ્યા નથી" : "No ledger accounts match your search"}
+                              </td>
+                            </tr>
+                          ) : (
+                            paginatedList.map((a: any, idx: number) => (
+                              <tr key={a.accountCode || a.accountName || `acc-${idx}`}>
+                                <td className="tabular-nums text-[#66758A]">{a.accountCode || "—"}</td>
+                                <td className="font-medium text-[#243247]">{a.accountName}</td>
+                                <td className="text-[#66758A]">{a.groupName}</td>
+                                <td className="text-center">
+                                  <ReportStatusBadge status={a.nature || "LEDGER"} tone="cancelled" />
+                                </td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(a.periodDebit)}</td>
+                                <td className="text-right tabular-nums text-[#243247]">{formatReportInr(a.periodCredit)}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(a.closingDebit)}</td>
+                                <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(a.closingCredit)}</td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
+                  </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
+                </div>
+              );
+            })()}
+          </div>
+          ) : activeTab === "daybook" ? (
+          /* Daybook (Rojmel / Daily Register) */
+          <div className="space-y-4">
+            {(() => {
+              const rawEntries = reportData.entries || [];
+              const filteredEntries = rawEntries.filter((e: any) => {
+                // Filter by Transaction Type
+                if (filterTransactionType !== "ALL") {
+                  const vType = (e.voucherType || "").toLowerCase();
+                  const narr = (e.narration || "").toLowerCase();
+                  if (filterTransactionType === "Sales Invoices" && !vType.includes("sales") && !narr.includes("sales")) return false;
+                  if (filterTransactionType === "Purchase Invoices" && !vType.includes("purchase") && !narr.includes("purchase")) return false;
+                  if (filterTransactionType === "Payment In" && e.type !== "JAMA" && !vType.includes("receipt") && !narr.includes("in")) return false;
+                  if (filterTransactionType === "Payment Out" && e.type !== "UDHAR" && !vType.includes("payment") && !narr.includes("out")) return false;
+                  if (filterTransactionType === "Quotation / Estimate" && !vType.includes("quotation") && !narr.includes("quotation")) return false;
+                  if (filterTransactionType === "Sales Return" && !vType.includes("sales return") && !narr.includes("sales return")) return false;
+                  if (filterTransactionType === "Purchase Return" && !vType.includes("purchase return") && !narr.includes("purchase return")) return false;
+                  if (filterTransactionType === "Purchase Orders" && !vType.includes("order") && !narr.includes("order")) return false;
+                  if (filterTransactionType === "Add Money" && !narr.includes("add money") && !vType.includes("contra")) return false;
+                }
+                // Filter by Party / Narration Query
+                if (filterPartyQuery.trim()) {
+                  const q = filterPartyQuery.toLowerCase();
+                  const pName = (e.partyName || "").toLowerCase();
+                  const narr = (e.narration || "").toLowerCase();
+                  const vNo = (e.voucherNumber || "").toLowerCase();
+                  if (!pName.includes(q) && !narr.includes(q) && !vNo.includes(q)) return false;
+                }
+                return true;
+              });
+
+              const totalMoneyIn = filteredEntries.reduce(
+                (s: number, e: any) =>
+                  s + (Number(e.credit) > 0 ? Number(e.credit) : (e.type === "JAMA" ? Number(e.totalAmount || 0) : 0)),
+                0
+              );
+              const totalMoneyOut = filteredEntries.reduce(
+                (s: number, e: any) =>
+                  s + (Number(e.debit) > 0 ? Number(e.debit) : (e.type === "UDHAR" ? Number(e.totalAmount || 0) : 0)),
+                0
+              );
+              const netAmount = totalMoneyIn - totalMoneyOut;
+
+              const sortedEntries = sortRowsWithConfig(filteredEntries, sortConfig, (e: any, key: string) => {
+                const moneyIn = Number(e.credit) > 0 ? Number(e.credit) : (e.type === "JAMA" ? Number(e.totalAmount || 0) : 0);
+                const moneyOut = Number(e.debit) > 0 ? Number(e.debit) : (e.type === "UDHAR" ? Number(e.totalAmount || 0) : 0);
+                const totalAmt = Number(e.totalAmount || (moneyIn > 0 ? moneyIn : moneyOut));
+                switch (key) {
+                  case "date":
+                    return e.date || reportData.date || "";
+                  case "party":
+                    return e.partyName || formatPartyLedgerNarration(e) || "";
+                  case "voucherNumber":
+                    return e.voucherNumber || "";
+                  case "total":
+                    return totalAmt;
+                  case "in":
+                    return moneyIn;
+                  case "out":
+                    return moneyOut;
+                  default:
+                    return "";
+                }
+              });
+
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedEntries);
+
+              return (
+                <>
+                  <ReportSummaryCards
+                    metrics={[
+                      {
+                        id: "db-in",
+                        label: "Total Money In",
+                        value: formatReportInr(totalMoneyIn),
+                        tone: "green",
+                        icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                      },
+                      {
+                        id: "db-out",
+                        label: "Total Money Out",
+                        value: formatReportInr(totalMoneyOut),
+                        tone: "rose",
+                        icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
+                      },
+                      {
+                        id: "db-net",
+                        label: "Net Cash Flow",
+                        value: formatReportInr(netAmount),
+                        tone: netAmount >= 0 ? "blue" : "amber",
+                        icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                      },
+                      {
+                        id: "db-closing",
+                        label: "Closing Cash",
+                        value: formatReportInr(reportData.closingCashBalance || 0),
+                        tone: "purple",
+                        icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
+                      },
+                    ]}
+                  />
+
+                  <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                    <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                      <DraggableReportTable storageKey="main-reports-30">
+                        <table className="w-full min-w-[850px] text-left border-collapse">
                           <thead>
                             <tr>
-                              <SortableTh label="Account Code" sortKey="code" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Ledger Account" sortKey="name" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Group" sortKey="group" sortConfig={sortConfig} onSort={handleSort} />
-                              <th className="text-center">Nature</th>
-                              <SortableTh label="Period Debit (₹)" sortKey="pdr" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Period Credit (₹)" sortKey="pcr" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Closing Debit (₹)" sortKey="cdr" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                              <SortableTh label="Closing Credit (₹)" sortKey="ccr" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label={lang === "gu" ? "તારીખ" : "Date"} sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label={lang === "gu" ? "પાર્ટીનું નામ" : "Party Name"} sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
+                              <th>{lang === "gu" ? "વ્યવહાર પ્રકાર" : "Transaction Type"}</th>
+                              <SortableTh label={lang === "gu" ? "વ્યવહાર નં." : "Transaction No."} sortKey="voucherNumber" sortConfig={sortConfig} onSort={handleSort} />
+                              <SortableTh label={lang === "gu" ? "કુલ રકમ" : "Total Amount"} sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label={lang === "gu" ? "આવેલી રકમ" : "Money In"} sortKey="in" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <SortableTh label={lang === "gu" ? "ગયેલી રકમ" : "Money Out"} sortKey="out" sortConfig={sortConfig} onSort={handleSort} align="right" />
+                              <th className="text-right">{lang === "gu" ? "બાકી રકમ" : "Balance Amount"}</th>
                             </tr>
                           </thead>
                           <tbody>
                             {paginatedList.length === 0 ? (
                               <tr>
                                 <td colSpan={8} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ ખાતા મળ્યા નથી" : "No ledger accounts match your search"}
+                                  {lang === "gu" ? "કોઈ વ્યવહાર મળ્યો નથી" : "No daybook transactions match your filters"}
                                 </td>
                               </tr>
                             ) : (
-                              paginatedList.map((a: any, idx: number) => (
-                                <tr key={a.accountCode || a.accountName || `acc-${idx}`}>
-                                  <td className="tabular-nums text-[#66758A]">{a.accountCode || "—"}</td>
-                                  <td className="font-medium text-[#243247]">{a.accountName}</td>
-                                  <td className="text-[#66758A]">{a.groupName}</td>
-                                  <td className="text-center">
-                                    <ReportStatusBadge status={a.nature || "LEDGER"} tone="cancelled" />
-                                  </td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(a.periodDebit)}</td>
-                                  <td className="text-right tabular-nums text-[#243247]">{formatReportInr(a.periodCredit)}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(a.closingDebit)}</td>
-                                  <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(a.closingCredit)}</td>
-                                </tr>
-                              ))
-                            )}
-                          </tbody>
-                        </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "daybook" ? (
-              /* Daybook (Rojmel / Daily Register) */
-              <div className="space-y-4">
-                {(() => {
-                  const rawEntries = reportData.entries || [];
-                  const filteredEntries = rawEntries.filter((e: any) => {
-                    // Filter by Transaction Type
-                    if (filterTransactionType !== "ALL") {
-                      const vType = (e.voucherType || "").toLowerCase();
-                      const narr = (e.narration || "").toLowerCase();
-                      if (filterTransactionType === "Sales Invoices" && !vType.includes("sales") && !narr.includes("sales")) return false;
-                      if (filterTransactionType === "Purchase Invoices" && !vType.includes("purchase") && !narr.includes("purchase")) return false;
-                      if (filterTransactionType === "Payment In" && e.type !== "JAMA" && !vType.includes("receipt") && !narr.includes("in")) return false;
-                      if (filterTransactionType === "Payment Out" && e.type !== "UDHAR" && !vType.includes("payment") && !narr.includes("out")) return false;
-                      if (filterTransactionType === "Quotation / Estimate" && !vType.includes("quotation") && !narr.includes("quotation")) return false;
-                      if (filterTransactionType === "Sales Return" && !vType.includes("sales return") && !narr.includes("sales return")) return false;
-                      if (filterTransactionType === "Purchase Return" && !vType.includes("purchase return") && !narr.includes("purchase return")) return false;
-                      if (filterTransactionType === "Purchase Orders" && !vType.includes("order") && !narr.includes("order")) return false;
-                      if (filterTransactionType === "Add Money" && !narr.includes("add money") && !vType.includes("contra")) return false;
-                    }
-                    // Filter by Party / Narration Query
-                    if (filterPartyQuery.trim()) {
-                      const q = filterPartyQuery.toLowerCase();
-                      const pName = (e.partyName || "").toLowerCase();
-                      const narr = (e.narration || "").toLowerCase();
-                      const vNo = (e.voucherNumber || "").toLowerCase();
-                      if (!pName.includes(q) && !narr.includes(q) && !vNo.includes(q)) return false;
-                    }
-                    return true;
-                  });
+                              paginatedList.map((e: any, idx: number) => {
+                                const moneyIn = Number(e.credit) > 0 ? Number(e.credit) : (e.type === "JAMA" ? Number(e.totalAmount || 0) : 0);
+                                const moneyOut = Number(e.debit) > 0 ? Number(e.debit) : (e.type === "UDHAR" ? Number(e.totalAmount || 0) : 0);
+                                const totalAmt = Number(e.totalAmount || (moneyIn > 0 ? moneyIn : moneyOut));
+                                const party = e.partyName || formatPartyLedgerNarration(e) || "General Account";
+                                const vType = (e.voucherType || e.type || "").toUpperCase();
+                                const vId = e.voucherId || e.id;
+                                let targetLink: string | undefined = undefined;
+                                if ((vType.includes("SALES") || vType.includes("INVOICE")) && vId) targetLink = `/sales/invoices/${vId}`;
+                                else if (vType.includes("PURCHASE") && vId) targetLink = `/purchases/invoices/${vId}`;
+                                else if ((vType.includes("RECEIPT") || vType.includes("PAYMENT_IN")) && vId) targetLink = `/sales/payment-in/${vId}`;
+                                else if ((vType.includes("PAYMENT_OUT") || vType.includes("PAYMENT")) && vId) targetLink = `/purchases/payment-out/${vId}`;
+                                else if (e.voucherNumber) targetLink = `/app/home/vouchers/all_transactions?search=${encodeURIComponent(e.voucherNumber)}`;
 
-                  const totalMoneyIn = filteredEntries.reduce(
-                    (s: number, e: any) =>
-                      s + (Number(e.credit) > 0 ? Number(e.credit) : (e.type === "JAMA" ? Number(e.totalAmount || 0) : 0)),
-                    0
-                  );
-                  const totalMoneyOut = filteredEntries.reduce(
-                    (s: number, e: any) =>
-                      s + (Number(e.debit) > 0 ? Number(e.debit) : (e.type === "UDHAR" ? Number(e.totalAmount || 0) : 0)),
-                    0
-                  );
-                  const netAmount = totalMoneyIn - totalMoneyOut;
-
-                  const sortedEntries = sortRowsWithConfig(filteredEntries, sortConfig, (e: any, key: string) => {
-                    const moneyIn = Number(e.credit) > 0 ? Number(e.credit) : (e.type === "JAMA" ? Number(e.totalAmount || 0) : 0);
-                    const moneyOut = Number(e.debit) > 0 ? Number(e.debit) : (e.type === "UDHAR" ? Number(e.totalAmount || 0) : 0);
-                    const totalAmt = Number(e.totalAmount || (moneyIn > 0 ? moneyIn : moneyOut));
-                    switch (key) {
-                      case "date":
-                        return e.date || reportData.date || "";
-                      case "party":
-                        return e.partyName || formatPartyLedgerNarration(e) || "";
-                      case "voucherNumber":
-                        return e.voucherNumber || "";
-                      case "total":
-                        return totalAmt;
-                      case "in":
-                        return moneyIn;
-                      case "out":
-                        return moneyOut;
-                      default:
-                        return "";
-                    }
-                  });
-
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedEntries);
-
-                  return (
-                    <>
-                      <ReportSummaryCards
-                        metrics={[
-                          {
-                            id: "db-in",
-                            label: "Total Money In",
-                            value: formatReportInr(totalMoneyIn),
-                            tone: "green",
-                            icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
-                          },
-                          {
-                            id: "db-out",
-                            label: "Total Money Out",
-                            value: formatReportInr(totalMoneyOut),
-                            tone: "rose",
-                            icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
-                          },
-                          {
-                            id: "db-net",
-                            label: "Net Cash Flow",
-                            value: formatReportInr(netAmount),
-                            tone: netAmount >= 0 ? "blue" : "amber",
-                            icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                          },
-                          {
-                            id: "db-closing",
-                            label: "Closing Cash",
-                            value: formatReportInr(reportData.closingCashBalance || 0),
-                            tone: "purple",
-                            icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
-                          },
-                        ]}
-                      />
-
-                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                        <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <DraggableReportTable storageKey="main-reports-30">
-<table className="w-full min-w-[850px] text-left border-collapse">
-                            <thead>
-                              <tr>
-                                <SortableTh label={lang === "gu" ? "તારીખ" : "Date"} sortKey="date" sortConfig={sortConfig} onSort={handleSort} />
-                                <SortableTh label={lang === "gu" ? "પાર્ટીનું નામ" : "Party Name"} sortKey="party" sortConfig={sortConfig} onSort={handleSort} />
-                                <th>{lang === "gu" ? "વ્યવહાર પ્રકાર" : "Transaction Type"}</th>
-                                <SortableTh label={lang === "gu" ? "વ્યવહાર નં." : "Transaction No."} sortKey="voucherNumber" sortConfig={sortConfig} onSort={handleSort} />
-                                <SortableTh label={lang === "gu" ? "કુલ રકમ" : "Total Amount"} sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                                <SortableTh label={lang === "gu" ? "આવેલી રકમ" : "Money In"} sortKey="in" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                                <SortableTh label={lang === "gu" ? "ગયેલી રકમ" : "Money Out"} sortKey="out" sortConfig={sortConfig} onSort={handleSort} align="right" />
-                                <th className="text-right">{lang === "gu" ? "બાકી રકમ" : "Balance Amount"}</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedList.length === 0 ? (
-                                <tr>
-                                  <td colSpan={8} className="py-8 text-center text-[#8A96A8]">
-                                    {lang === "gu" ? "કોઈ વ્યવહાર મળ્યો નથી" : "No daybook transactions match your filters"}
-                                  </td>
-                                </tr>
-                              ) : (
-                                paginatedList.map((e: any, idx: number) => {
-                                  const moneyIn = Number(e.credit) > 0 ? Number(e.credit) : (e.type === "JAMA" ? Number(e.totalAmount || 0) : 0);
-                                  const moneyOut = Number(e.debit) > 0 ? Number(e.debit) : (e.type === "UDHAR" ? Number(e.totalAmount || 0) : 0);
-                                  const totalAmt = Number(e.totalAmount || (moneyIn > 0 ? moneyIn : moneyOut));
-                                  const party = e.partyName || formatPartyLedgerNarration(e) || "General Account";
-                                  const vType = (e.voucherType || e.type || "").toUpperCase();
-                                  const vId = e.voucherId || e.id;
-                                  let targetLink: string | undefined = undefined;
-                                  if ((vType.includes("SALES") || vType.includes("INVOICE")) && vId) targetLink = `/sales/invoices/${vId}`;
-                                  else if (vType.includes("PURCHASE") && vId) targetLink = `/purchases/invoices/${vId}`;
-                                  else if ((vType.includes("RECEIPT") || vType.includes("PAYMENT_IN")) && vId) targetLink = `/sales/payment-in/${vId}`;
-                                  else if ((vType.includes("PAYMENT_OUT") || vType.includes("PAYMENT")) && vId) targetLink = `/purchases/payment-out/${vId}`;
-                                  else if (e.voucherNumber) targetLink = `/app/home/vouchers/all_transactions?search=${encodeURIComponent(e.voucherNumber)}`;
-
-                                  return (
-                                    <tr
-                                      key={idx}
-                                      onClick={() => targetLink && router.push(targetLink)}
-                                      className={targetLink ? "cursor-pointer" : ""}
-                                    >
-                                      <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(e.date || reportData.date)}</td>
-                                      <td className="font-medium text-[#243247]">{party}</td>
-                                      <td>
-                                        <ReportStatusBadge
-                                          status={e.voucherType || e.type || "Transaction"}
-                                          tone={e.type === "JAMA" || moneyIn > 0 ? "paid" : "overdue"}
-                                        />
-                                      </td>
-                                      <td className="tabular-nums font-medium text-[#397DBB]">{e.voucherNumber || "—"}</td>
-                                      <td className="text-right tabular-nums font-medium text-[#243247]">
-                                        {formatReportInr(totalAmt)}
-                                      </td>
-                                      <td className="text-right tabular-nums text-[#27966A] font-medium">
-                                        {moneyIn > 0 ? formatReportInr(moneyIn) : "—"}
-                                      </td>
-                                      <td className="text-right tabular-nums text-[#C75B5B] font-medium">
-                                        {moneyOut > 0 ? formatReportInr(moneyOut) : "—"}
-                                      </td>
-                                      <td className="text-right tabular-nums text-[#66758A]">
-                                        {formatReportInr(e.balanceAmount || reportData.closingCashBalance || 0)}
-                                      </td>
-                                    </tr>
-                                  );
-                                })
-                              )}
-                            </tbody>
-                          </table>
-</DraggableReportTable>
-                        </div>
-                        <ReportPagination
-                          currentPage={safePage}
-                          pageSize={reportPageSize}
-                          totalEntries={totalEntries}
-                          onPageChange={setReportPage}
-                          onPageSizeChange={setReportPageSize}
-                          lang={lang}
-                        />
-                      </div>
-                    </>
-                  );
-                })()}
-              </div>
-            ) : activeTab === "cash-flow" ? (
-              /* Cash Flow Statement */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "cf-open",
-                      label: "Opening Cash & Bank",
-                      value: formatReportInr(reportData.openingCashAndBank),
-                      tone: "blue",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "cf-op",
-                      label: "Net Operating Cash",
-                      value: formatReportInr(reportData.operatingActivities?.netOperatingCashFlow),
-                      tone: "green",
-                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "cf-inv",
-                      label: "Net Investing & Financing",
-                      value: formatReportInr(
-                        Number(reportData.investingActivities?.netInvestingCashFlow || 0) +
-                          Number(reportData.financingActivities?.netFinancingCashFlow || 0)
-                      ),
-                      tone: "amber",
-                      icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "cf-close",
-                      label: "Closing Cash & Bank",
-                      value: formatReportInr(reportData.closingCashAndBank),
-                      tone: "purple",
-                      icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
-
-                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                    <DraggableReportTable storageKey="main-reports-31">
-<table className="w-full min-w-[650px] text-left border-collapse">
-                      <thead>
-                        <tr>
-                          <th>Activity Classification</th>
-                          <th>Particulars / Source</th>
-                          <th className="text-right">Inflow / (Outflow) (₹)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr className="bg-[#F6F8FB] font-medium text-[#243247]">
-                          <td colSpan={2}>1. CASH FLOW FROM OPERATING ACTIVITIES</td>
-                          <td className="text-right tabular-nums">{formatReportInr(reportData.operatingActivities?.netOperatingCashFlow)}</td>
-                        </tr>
-                        <tr>
-                          <td className="text-[#66758A] pl-6">Inflow</td>
-                          <td className="text-[#243247]">Receipts from Customers &amp; Sales</td>
-                          <td className="text-right tabular-nums text-[#27966A] font-medium">{formatReportInr(reportData.operatingActivities?.inflows?.totalInflows)}</td>
-                        </tr>
-                        <tr>
-                          <td className="text-[#66758A] pl-6">Outflow</td>
-                          <td className="text-[#243247]">Payments to Suppliers &amp; Operating Expenses</td>
-                          <td className="text-right tabular-nums text-[#C75B5B] font-medium">({formatReportInr(reportData.operatingActivities?.outflows?.totalOutflows)})</td>
-                        </tr>
-
-                        <tr className="bg-[#F6F8FB] font-medium text-[#243247]">
-                          <td colSpan={2}>2. CASH FLOW FROM INVESTING ACTIVITIES</td>
-                          <td className="text-right tabular-nums">{formatReportInr(reportData.investingActivities?.netInvestingCashFlow)}</td>
-                        </tr>
-
-                        <tr className="bg-[#F6F8FB] font-medium text-[#243247]">
-                          <td colSpan={2}>3. CASH FLOW FROM FINANCING ACTIVITIES</td>
-                          <td className="text-right tabular-nums">{formatReportInr(reportData.financingActivities?.netFinancingCashFlow)}</td>
-                        </tr>
-
-                        <tr className="bg-[#FAFBFD] font-medium text-[#243247] border-t-2 border-[#CCD6E2]">
-                          <td colSpan={2}>NET INCREASE / (DECREASE) IN CASH &amp; CASH EQUIVALENTS</td>
-                          <td className="text-right tabular-nums text-[14px] text-[#243247]">{formatReportInr(reportData.netChangeInCashAndBank)}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-</DraggableReportTable>
-                  </div>
-                </div>
-              </div>
-            ) : activeTab === "audit-trail" ? (
-              /* Audit Trail */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "at-events",
-                      label: "Total Security Audit Events",
-                      value: reportData.summary?.totalLogs || 0,
-                      tone: "blue",
-                      icon: <ShieldAlert className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
-
-                {(() => {
-                  const rawLogs = reportData.logs || [];
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const logs = rawLogs.filter((l: any) => {
-                    if (!q) return true;
-                    const u = (l.userName || "").toLowerCase();
-                    const act = (l.action || "").toLowerCase();
-                    const ent = (l.entityName || "").toLowerCase();
-                    const id = (l.entityId || "").toLowerCase();
-                    return u.includes(q) || act.includes(q) || ent.includes(q) || id.includes(q);
-                  });
-
-                  const sortedLogs = sortRowsWithConfig(logs, sortConfig, (l: any, key: string) => {
-                    switch (key) {
-                      case "timestamp":
-                        return l.timestamp || "";
-                      case "user":
-                        return l.userName || "";
-                      case "action":
-                        return l.action || "";
-                      case "entity":
-                        return l.entityName || "";
-                      default:
-                        return "";
-                    }
-                  });
-
-                  const { paginatedList, safePage, totalEntries } = paginateList(sortedLogs);
-                  return (
-                    <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                      <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                        <DraggableReportTable storageKey="main-reports-32">
-<table className="w-full min-w-[750px] text-left border-collapse">
-                          <thead>
-                            <tr>
-                              <SortableTh label="Timestamp" sortKey="timestamp" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="User / Performed By" sortKey="user" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Action" sortKey="action" sortConfig={sortConfig} onSort={handleSort} />
-                              <SortableTh label="Module / Entity" sortKey="entity" sortConfig={sortConfig} onSort={handleSort} />
-                              <th>Reference ID</th>
-                              <th>Diff Summary</th>
-                              <th className="text-right">Details</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {paginatedList.length === 0 ? (
-                              <tr>
-                                <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
-                                  {lang === "gu" ? "કોઈ ઓડિટ ઇવેન્ટ્સ મળ્યા નથી" : "No audit trail events match your search"}
-                                </td>
-                              </tr>
-                            ) : (
-                              paginatedList.map((l: any, idx: number) => {
-                                const changesCount = l.changes?.length || 0;
-                                const actionUpper = String(l.action || "").toUpperCase();
                                 return (
                                   <tr
-                                    key={l.id || `audit-${idx}`}
-                                    className="cursor-pointer"
-                                    onClick={() => {
-                                      setSelectedAuditLog(l);
-                                      setIsAuditDrawerOpen(true);
-                                    }}
+                                    key={idx}
+                                    onClick={() => targetLink && router.push(targetLink)}
+                                    className={targetLink ? "cursor-pointer" : ""}
                                   >
-                                    <td className="tabular-nums text-[#66758A] whitespace-nowrap">
-                                      {new Date(l.timestamp).toLocaleString("en-IN")}
-                                    </td>
-                                    <td className="font-medium text-[#243247]">{l.userName || "System"}</td>
+                                    <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(e.date || reportData.date)}</td>
+                                    <td className="font-medium text-[#243247]">{party}</td>
                                     <td>
                                       <ReportStatusBadge
-                                        status={l.action || "EVENT"}
-                                        tone={
-                                          actionUpper.includes("DELETE")
-                                            ? "overdue"
-                                            : actionUpper.includes("CREATE")
-                                            ? "paid"
-                                            : "issued"
-                                        }
+                                        status={e.voucherType || e.type || "Transaction"}
+                                        tone={e.type === "JAMA" || moneyIn > 0 ? "paid" : "overdue"}
                                       />
                                     </td>
-                                    <td className="tabular-nums text-[#243247]">{l.entityName}</td>
-                                    <td className="tabular-nums font-mono text-[12px] text-[#66758A]">
-                                      {l.entityId ? (l.entityId.length > 12 ? l.entityId.slice(0, 12) + "..." : l.entityId) : "—"}
+                                    <td className="tabular-nums font-medium text-[#397DBB]">{e.voucherNumber || "—"}</td>
+                                    <td className="text-right tabular-nums font-medium text-[#243247]">
+                                      {formatReportInr(totalAmt)}
                                     </td>
-                                    <td className="text-[#243247]">
-                                      {changesCount > 0 ? (
-                                        <span className="text-[12px] font-medium text-[#243247]">
-                                          {changesCount} {changesCount === 1 ? "field changed" : "fields changed"}
-                                        </span>
-                                      ) : l.action?.includes("CREATE") ? (
-                                        <span className="text-[12px] text-[#66758A]">Created</span>
-                                      ) : l.action?.includes("DELETE") ? (
-                                        <span className="text-[12px] text-[#66758A]">Deleted</span>
-                                      ) : (
-                                        <span className="text-[12px] text-[#8A96A8]">—</span>
-                                      )}
+                                    <td className="text-right tabular-nums text-[#27966A] font-medium">
+                                      {moneyIn > 0 ? formatReportInr(moneyIn) : "—"}
                                     </td>
-                                    <td className="text-right" onClick={(e) => e.stopPropagation()}>
-                                      <button
-                                        onClick={() => {
-                                          setSelectedAuditLog(l);
-                                          setIsAuditDrawerOpen(true);
-                                        }}
-                                        className="px-2.5 py-1 text-[12px] font-medium text-[#43536A] bg-white border border-[#DCE3EC] rounded-[6px] hover:bg-[#F6F8FB] transition-colors cursor-pointer"
-                                      >
-                                        Inspect
-                                      </button>
+                                    <td className="text-right tabular-nums text-[#C75B5B] font-medium">
+                                      {moneyOut > 0 ? formatReportInr(moneyOut) : "—"}
+                                    </td>
+                                    <td className="text-right tabular-nums text-[#66758A]">
+                                      {formatReportInr(e.balanceAmount || reportData.closingCashBalance || 0)}
                                     </td>
                                   </tr>
                                 );
@@ -5989,759 +5772,1011 @@ export default function ReportsPage({
                             )}
                           </tbody>
                         </table>
-</DraggableReportTable>
-                      </div>
-                      <ReportPagination
-                        currentPage={safePage}
-                        pageSize={reportPageSize}
-                        totalEntries={totalEntries}
-                        onPageChange={setReportPage}
-                        onPageSizeChange={setReportPageSize}
-                        lang={lang}
-                      />
+                      </DraggableReportTable>
                     </div>
-                  );
-                })()}
-
-                <ActivityDetailDrawer
-                  event={selectedAuditLog}
-                  isOpen={isAuditDrawerOpen}
-                  onClose={() => setIsAuditDrawerOpen(false)}
-                  lang={lang}
-                />
-              </div>
-            ) : activeTab === "gstr-1" ? (
-              /* GSTR-1 Return Preparation & Statutory Outward Supplies */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "gstr1-inv",
-                      label: lang === "gu" ? "કુલ ઇનવોઇસ" : "Total Invoices",
-                      value: reportData.summary?.totalInvoices ?? reportData.salesInvoices?.length ?? 0,
-                      tone: "blue",
-                      icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "gstr1-taxable",
-                      label: lang === "gu" ? "કરપાત્ર કિંમત" : "Taxable Value",
-                      value: formatReportInr(reportData.summary?.totalTaxable ?? reportData.totalTaxable ?? 0),
-                      tone: "green",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "gstr1-tax",
-                      label: lang === "gu" ? "કુલ જીએસટી કર" : "Total GST Tax",
-                      value: formatReportInr(reportData.summary?.totalTax ?? 0),
-                      subtext: `C: ₹${Number(reportData.summary?.totalCgst ?? reportData.totalCgst ?? 0).toFixed(2)} | S: ₹${Number(reportData.summary?.totalSgst ?? reportData.totalSgst ?? 0).toFixed(2)} | I: ₹${Number(reportData.summary?.totalIgst ?? reportData.totalIgst ?? 0).toFixed(2)}`,
-                      tone: "purple",
-                      icon: <Percent className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "gstr1-turnover",
-                      label: lang === "gu" ? "કુલ ટર્નઓવર" : "Gross Turnover",
-                      value: formatReportInr(reportData.summary?.grossTurnover ?? reportData.grossTurnover ?? 0),
-                      tone: "blue",
-                      icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
-
-                {/* 2. Subtabs Navigation */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCE3EC] pb-2.5">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGstr1SubTab("sales");
-                        setGstr1Page(1);
-                      }}
-                      className={`px-3.5 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                        gstr1SubTab === "sales"
-                          ? "bg-[#397DBB] text-white border-[#397DBB]"
-                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
-                      }`}
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>{lang === "gu" ? "વેચાણ" : "Sales"}</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        gstr1SubTab === "sales" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
-                      }`}>
-                        {reportData.salesInvoices?.length || 0}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGstr1SubTab("credit-notes");
-                        setGstr1Page(1);
-                      }}
-                      className={`px-3.5 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                        gstr1SubTab === "credit-notes"
-                          ? "bg-[#397DBB] text-white border-[#397DBB]"
-                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
-                      }`}
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>{lang === "gu" ? "વેચાણ પરત / ક્રેડિટ નોટ" : "Sales Return / Credit Note"}</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        gstr1SubTab === "credit-notes" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
-                      }`}>
-                        {reportData.creditNotes?.length || 0}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setGstr1SubTab("debit-notes");
-                        setGstr1Page(1);
-                      }}
-                      className={`px-3.5 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${
-                        gstr1SubTab === "debit-notes"
-                          ? "bg-[#397DBB] text-white border-[#397DBB]"
-                          : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
-                      }`}
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      <span>{lang === "gu" ? "ખરીદ પરત / ડેબિટ નોટ" : "Purchase Return / Debit Note"}</span>
-                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${
-                        gstr1SubTab === "debit-notes" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
-                      }`}>
-                        {reportData.debitNotes?.length || 0}
-                      </span>
-                    </button>
+                    <ReportPagination
+                      currentPage={safePage}
+                      pageSize={reportPageSize}
+                      totalEntries={totalEntries}
+                      onPageChange={setReportPage}
+                      onPageSizeChange={setReportPageSize}
+                      lang={lang}
+                    />
                   </div>
-                </div>
+                </>
+              );
+            })()}
+          </div>
+          ) : activeTab === "cash-flow" ? (
+          /* Cash Flow Statement */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "cf-open",
+                  label: "Opening Cash & Bank",
+                  value: formatReportInr(reportData.openingCashAndBank),
+                  tone: "blue",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "cf-op",
+                  label: "Net Operating Cash",
+                  value: formatReportInr(reportData.operatingActivities?.netOperatingCashFlow),
+                  tone: "green",
+                  icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "cf-inv",
+                  label: "Net Investing & Financing",
+                  value: formatReportInr(
+                    Number(reportData.investingActivities?.netInvestingCashFlow || 0) +
+                    Number(reportData.financingActivities?.netFinancingCashFlow || 0)
+                  ),
+                  tone: "amber",
+                  icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "cf-close",
+                  label: "Closing Cash & Bank",
+                  value: formatReportInr(reportData.closingCashAndBank),
+                  tone: "purple",
+                  icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
 
-                {/* 3. Statutory Two-Tier Table with Paginated Slices */}
-                {gstr1SubTab === "sales" ? (
-                  (() => {
-                    const rawRows = reportData.salesInvoices || [];
-                    const q = (filterPartyQuery || "").trim().toLowerCase();
-                    const rows = rawRows.filter((r: any) => {
-                      if (!q) return true;
-                      const name = (r.customerName || "").toLowerCase();
-                      const inv = (r.invoiceNumber || "").toLowerCase();
-                      const gstin = (r.gstin || "").toLowerCase();
-                      return name.includes(q) || inv.includes(q) || gstin.includes(q);
-                    });
+            <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+              <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                <DraggableReportTable storageKey="main-reports-31">
+                  <table className="w-full min-w-[650px] text-left border-collapse">
+                    <thead>
+                      <tr>
+                        <th>Activity Classification</th>
+                        <th>Particulars / Source</th>
+                        <th className="text-right">Inflow / (Outflow) (₹)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr className="bg-[#F6F8FB] font-medium text-[#243247]">
+                        <td colSpan={2}>1. CASH FLOW FROM OPERATING ACTIVITIES</td>
+                        <td className="text-right tabular-nums">{formatReportInr(reportData.operatingActivities?.netOperatingCashFlow)}</td>
+                      </tr>
+                      <tr>
+                        <td className="text-[#66758A] pl-6">Inflow</td>
+                        <td className="text-[#243247]">Receipts from Customers &amp; Sales</td>
+                        <td className="text-right tabular-nums text-[#27966A] font-medium">{formatReportInr(reportData.operatingActivities?.inflows?.totalInflows)}</td>
+                      </tr>
+                      <tr>
+                        <td className="text-[#66758A] pl-6">Outflow</td>
+                        <td className="text-[#243247]">Payments to Suppliers &amp; Operating Expenses</td>
+                        <td className="text-right tabular-nums text-[#C75B5B] font-medium">({formatReportInr(reportData.operatingActivities?.outflows?.totalOutflows)})</td>
+                      </tr>
 
-                    if (rows.length === 0) {
-                      return (
-                        <ReportEmptyState
-                          title={rawRows.length === 0 ? "No sales invoices found for this period" : "No sales invoices match your search"}
-                          titleGu={rawRows.length === 0 ? "આ સમયગાળા માટે કોઈ વેચાણ ઇનવોઇસ મળ્યા નથી" : "કોઈ વેચાણ ઇનવોઇસ શોધ સાથે મેળ ખાતા નથી"}
-                          description="Change the date range or search query to view GSTR-1 outward supplies."
-                          descriptionGu="તારીખ અથવા સર્ચ બદલો અથવા જીએસટીઆર-૧ વેચાણ જોવા માટે નવા બિલ બનાવો."
-                          secondaryAction={{ label: "Reset Date Range", onClick: handleResetDates }}
-                          lang={lang}
-                        />
-                      );
-                    }
+                      <tr className="bg-[#F6F8FB] font-medium text-[#243247]">
+                        <td colSpan={2}>2. CASH FLOW FROM INVESTING ACTIVITIES</td>
+                        <td className="text-right tabular-nums">{formatReportInr(reportData.investingActivities?.netInvestingCashFlow)}</td>
+                      </tr>
 
-                    // Compute totals across filtered records
-                    const totalInvVal = rows.reduce((s: number, r: any) => s + (Number(r.invoiceValue) || 0), 0);
-                    const totalTaxable = rows.reduce((s: number, r: any) => s + (Number(r.taxableValue) || 0), 0);
-                    const totalCgst = rows.reduce((s: number, r: any) => s + (Number(r.cgst) || 0), 0);
-                    const totalSgst = rows.reduce((s: number, r: any) => s + (Number(r.sgst) || 0), 0);
-                    const totalIgst = rows.reduce((s: number, r: any) => s + (Number(r.igst) || 0), 0);
+                      <tr className="bg-[#F6F8FB] font-medium text-[#243247]">
+                        <td colSpan={2}>3. CASH FLOW FROM FINANCING ACTIVITIES</td>
+                        <td className="text-right tabular-nums">{formatReportInr(reportData.financingActivities?.netFinancingCashFlow)}</td>
+                      </tr>
 
-                    // Paginate
-                    const totalEntries = rows.length;
-                    const totalPages = Math.max(1, Math.ceil(totalEntries / gstr1PageSize));
-                    const safePage = Math.min(Math.max(1, gstr1Page), totalPages);
-                    const startIdx = (safePage - 1) * gstr1PageSize;
-                    const paginatedRows = isPrinting ? rows : rows.slice(startIdx, startIdx + gstr1PageSize);
-
-                    return (
-                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full max-w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                        <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <DraggableReportTable storageKey="main-reports-33">
-<table className="w-full min-w-[950px] text-left border-collapse">
-                            <thead>
-                              {/* Group Header Tier 1 */}
-                              <tr>
-                                <th colSpan={2} className="text-left">
-                                  {lang === "gu" ? "ગ્રાહક વિગતો" : "Customer Details"}
-                                </th>
-                                <th colSpan={2} className="text-center">
-                                  {lang === "gu" ? "સપ્લાયનું સ્થળ" : "Place of Supply"}
-                                </th>
-                                <th colSpan={8} className="text-center text-[#243247]">
-                                  {lang === "gu" ? "ઇનવોઇસ અને કર વિગતો" : "Invoice & Tax Details"}
-                                </th>
-                              </tr>
-                              {/* Column Header Tier 2 */}
-                              <tr>
-                                <th className="min-w-[130px]">GSTIN</th>
-                                <th className="min-w-[160px]">{lang === "gu" ? "ગ્રાહકનું નામ" : "Customer Name"}</th>
-                                <th className="text-center w-[70px]">{lang === "gu" ? "સ્ટેટ કોડ" : "State Code"}</th>
-                                <th className="min-w-[120px]">{lang === "gu" ? "રાજ્યનું નામ" : "State Name"}</th>
-                                <th className="tabular-nums">{lang === "gu" ? "ઇનવોઇસ નંબર" : "Invoice Number"}</th>
-                                <th className="tabular-nums">{lang === "gu" ? "તારીખ" : "Invoice Date"}</th>
-                                <th className="text-right tabular-nums">{lang === "gu" ? "કુલ રકમ (₹)" : "Invoice Value"}</th>
-                                <th className="text-center tabular-nums">{lang === "gu" ? "કર દર (%)" : "Total Tax(%)"}</th>
-                                <th className="text-right tabular-nums">{lang === "gu" ? "કરપાત્ર (₹)" : "Taxable Value"}</th>
-                                <th className="text-right tabular-nums">CGST</th>
-                                <th className="text-right tabular-nums">SGST / UTGST</th>
-                                <th className="text-right tabular-nums">IGST</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedRows.map((r: any, idx: number) => {
-                                const d = r.invoiceDate ? new Date(r.invoiceDate) : null;
-                                const dateFormatted = d && !isNaN(d.getTime())
-                                  ? formatReportShortDate(r.invoiceDate)
-                                  : (r.invoiceDate || "—");
-
-                                return (
-                                  <tr key={r.id || idx}>
-                                    <td className="tabular-nums text-[#66758A]">
-                                      {r.gstin ? (
-                                        <span className="text-[#243247] font-medium">{r.gstin}</span>
-                                      ) : (
-                                        <span className="text-[#8A96A8]">—</span>
-                                      )}
-                                    </td>
-                                    <td className="font-medium text-[#243247]">
-                                      {r.customerName}
-                                    </td>
-                                    <td className="text-center tabular-nums text-[#66758A]">
-                                      {r.stateCode || "—"}
-                                    </td>
-                                    <td className="text-[#66758A]">
-                                      {r.stateName || "—"}
-                                    </td>
-                                    <td className="tabular-nums font-medium text-[#397DBB]">
-                                      {r.invoiceNumber}
-                                    </td>
-                                    <td className="tabular-nums text-[#66758A] whitespace-nowrap">
-                                      {dateFormatted}
-                                    </td>
-                                    <td className="text-right tabular-nums font-medium text-[#243247]">
-                                      {formatReportInr(r.invoiceValue)}
-                                    </td>
-                                    <td className="text-center tabular-nums text-[#66758A]">
-                                      {r.taxRate}%
-                                    </td>
-                                    <td className="text-right tabular-nums text-[#243247]">
-                                      {formatReportInr(r.taxableValue)}
-                                    </td>
-                                    <td className="text-right tabular-nums text-[#66758A]">
-                                      {formatReportInr(r.cgst)}
-                                    </td>
-                                    <td className="text-right tabular-nums text-[#66758A]">
-                                      {formatReportInr(r.sgst)}
-                                    </td>
-                                    <td className="text-right tabular-nums text-[#66758A]">
-                                      {formatReportInr(r.igst)}
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                            {/* Column Totals Footer */}
-                            <tfoot>
-                              <tr className="bg-[#FAFBFD] border-t border-[#DCE3EC] font-medium text-[#243247]">
-                                <td colSpan={4}>
-                                  {lang === "gu" ? "કુલ વેચાણ સમરી" : "Total Outward Supplies"} ({totalEntries} {lang === "gu" ? "રેકોર્ડ" : "records"})
-                                </td>
-                                <td colSpan={2} className="tabular-nums text-[#8A96A8]">—</td>
-                                <td className="text-right tabular-nums text-[#243247]">
-                                  {formatReportInr(totalInvVal)}
-                                </td>
-                                <td className="text-center tabular-nums text-[#8A96A8]">—</td>
-                                <td className="text-right tabular-nums text-[#243247]">
-                                  {formatReportInr(totalTaxable)}
-                                </td>
-                                <td className="text-right tabular-nums">
-                                  {formatReportInr(totalCgst)}
-                                </td>
-                                <td className="text-right tabular-nums">
-                                  {formatReportInr(totalSgst)}
-                                </td>
-                                <td className="text-right tabular-nums">
-                                  {formatReportInr(totalIgst)}
-                                </td>
-                              </tr>
-                            </tfoot>
-                          </table>
-</DraggableReportTable>
-                        </div>
-                        {/* Pagination Bar */}
-                        <ReportPagination
-                          currentPage={safePage}
-                          pageSize={gstr1PageSize}
-                          totalEntries={totalEntries}
-                          onPageChange={(p) => setGstr1Page(p)}
-                          onPageSizeChange={(s) => {
-                            setGstr1PageSize(s);
-                            setGstr1Page(1);
-                          }}
-                          lang={lang}
-                        />
-                      </div>
-                    );
-                  })()
-                ) : gstr1SubTab === "credit-notes" ? (
-                  (() => {
-                    const rawRows = reportData.creditNotes || [];
-                    const q = (filterPartyQuery || "").trim().toLowerCase();
-                    const rows = rawRows.filter((r: any) => {
-                      if (!q) return true;
-                      const name = (r.customerName || "").toLowerCase();
-                      const note = (r.noteNumber || "").toLowerCase();
-                      const orig = (r.originalInvoiceNumber || "").toLowerCase();
-                      const gstin = (r.gstin || "").toLowerCase();
-                      return name.includes(q) || note.includes(q) || orig.includes(q) || gstin.includes(q);
-                    });
-
-                    if (rows.length === 0) {
-                      return (
-                        <ReportEmptyState
-                          title={rawRows.length === 0 ? "No sales return / credit notes found" : "No credit notes match your search"}
-                          titleGu={rawRows.length === 0 ? "કોઈ વેચાણ પરત / ક્રેડિટ નોટ્સ મળેલ નથી" : "કોઈ ક્રેડિટ નોટ્સ શોધ સાથે મેળ ખાતી નથી"}
-                          description="No sales returns or credit notes match this criteria."
-                          descriptionGu="આ ફિલ્ટર સાથે કોઈ ક્રેડિટ નોટ્સ મળેલ નથી."
-                          secondaryAction={{ label: "Reset Date Range", onClick: handleResetDates }}
-                          lang={lang}
-                        />
-                      );
-                    }
-
-                    const totalVal = rows.reduce((s: number, r: any) => s + (Number(r.noteValue) || 0), 0);
-                    const totalTaxable = rows.reduce((s: number, r: any) => s + (Number(r.taxableValue) || 0), 0);
-                    const totalCgst = rows.reduce((s: number, r: any) => s + (Number(r.cgst) || 0), 0);
-                    const totalSgst = rows.reduce((s: number, r: any) => s + (Number(r.sgst) || 0), 0);
-                    const totalIgst = rows.reduce((s: number, r: any) => s + (Number(r.igst) || 0), 0);
-
-                    const totalEntries = rows.length;
-                    const totalPages = Math.max(1, Math.ceil(totalEntries / gstr1PageSize));
-                    const safePage = Math.min(Math.max(1, gstr1Page), totalPages);
-                    const startIdx = (safePage - 1) * gstr1PageSize;
-                    const paginatedRows = isPrinting ? rows : rows.slice(startIdx, startIdx + gstr1PageSize);
-
-                    return (
-                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full max-w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                        <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <DraggableReportTable storageKey="main-reports-34">
-<table className="w-full min-w-[950px] text-left border-collapse">
-                            <thead>
-                              <tr>
-                                <th colSpan={2} className="text-left">
-                                  {lang === "gu" ? "ગ્રાહક વિગતો" : "Customer Details"}
-                                </th>
-                                <th colSpan={2} className="text-center">
-                                  {lang === "gu" ? "સપ્લાયનું સ્થળ" : "Place of Supply"}
-                                </th>
-                                <th colSpan={8} className="text-center text-[#243247]">
-                                  {lang === "gu" ? "ક્રેડિટ નોટ વિગતો" : "Credit Note Details"}
-                                </th>
-                              </tr>
-                              <tr>
-                                <th className="min-w-[130px]">GSTIN</th>
-                                <th className="min-w-[160px]">{lang === "gu" ? "ગ્રાહકનું નામ" : "Customer Name"}</th>
-                                <th className="text-center w-[70px]">{lang === "gu" ? "સ્ટેટ કોડ" : "State Code"}</th>
-                                <th className="min-w-[120px]">{lang === "gu" ? "રાજ્યનું નામ" : "State Name"}</th>
-                                <th className="tabular-nums">{lang === "gu" ? "ક્રેડિટ નોટ #" : "Credit Note #"}</th>
-                                <th className="tabular-nums">{lang === "gu" ? "તારીખ" : "Date"}</th>
-                                <th className="tabular-nums">{lang === "gu" ? "મૂળ બિલ #" : "Orig Invoice #"}</th>
-                                <th className="text-right tabular-nums">{lang === "gu" ? "નોટ વેલ્યુ (₹)" : "Note Value"}</th>
-                                <th className="text-right tabular-nums">{lang === "gu" ? "કરપાત્ર (₹)" : "Taxable Value"}</th>
-                                <th className="text-right tabular-nums">CGST</th>
-                                <th className="text-right tabular-nums">SGST</th>
-                                <th className="text-right tabular-nums">IGST</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedRows.map((r: any, idx: number) => {
-                                const d = r.noteDate ? new Date(r.noteDate) : null;
-                                const dateFormatted = d && !isNaN(d.getTime())
-                                  ? formatReportShortDate(r.noteDate)
-                                  : (r.noteDate || "—");
-
-                                return (
-                                  <tr key={r.id || idx}>
-                                    <td className="tabular-nums text-[#66758A] font-medium">{r.gstin || "—"}</td>
-                                    <td className="font-medium text-[#243247]">{r.customerName}</td>
-                                    <td className="text-center tabular-nums text-[#66758A]">{r.stateCode || "—"}</td>
-                                    <td className="text-[#66758A]">{r.stateName || "—"}</td>
-                                    <td className="tabular-nums font-medium text-[#397DBB]">{r.noteNumber}</td>
-                                    <td className="tabular-nums text-[#66758A] whitespace-nowrap">{dateFormatted}</td>
-                                    <td className="tabular-nums text-[#66758A]">{r.originalInvoiceNumber || "—"}</td>
-                                    <td className="text-right tabular-nums font-medium text-[#243247]">
-                                      {formatReportInr(r.noteValue)}
-                                    </td>
-                                    <td className="text-right tabular-nums text-[#243247]">
-                                      {formatReportInr(r.taxableValue)}
-                                    </td>
-                                    <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.cgst)}</td>
-                                    <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.sgst)}</td>
-                                    <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.igst)}</td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                            <tfoot>
-                              <tr className="bg-[#FAFBFD] border-t border-[#DCE3EC] font-medium text-[#243247]">
-                                <td colSpan={4}>
-                                  {lang === "gu" ? "કુલ ક્રેડિટ નોટ્સ સમરી" : "Total Credit Notes"} ({totalEntries} {lang === "gu" ? "રેકોર્ડ" : "records"})
-                                </td>
-                                <td colSpan={3} className="tabular-nums text-[#8A96A8]">—</td>
-                                <td className="text-right tabular-nums text-[#243247]">
-                                  {formatReportInr(totalVal)}
-                                </td>
-                                <td className="text-right tabular-nums text-[#243247]">
-                                  {formatReportInr(totalTaxable)}
-                                </td>
-                                <td className="text-right tabular-nums">{formatReportInr(totalCgst)}</td>
-                                <td className="text-right tabular-nums">{formatReportInr(totalSgst)}</td>
-                                <td className="text-right tabular-nums">{formatReportInr(totalIgst)}</td>
-                              </tr>
-                            </tfoot>
-                          </table>
-</DraggableReportTable>
-                        </div>
-                        {/* Pagination Bar */}
-                        <ReportPagination
-                          currentPage={safePage}
-                          pageSize={gstr1PageSize}
-                          totalEntries={totalEntries}
-                          onPageChange={(p) => setGstr1Page(p)}
-                          onPageSizeChange={(s) => {
-                            setGstr1PageSize(s);
-                            setGstr1Page(1);
-                          }}
-                          lang={lang}
-                        />
-                      </div>
-                    );
-                  })()
-                ) : (
-                  (() => {
-                    const rawRows = reportData.debitNotes || [];
-                    const q = (filterPartyQuery || "").trim().toLowerCase();
-                    const rows = rawRows.filter((r: any) => {
-                      if (!q) return true;
-                      const name = (r.supplierName || r.customerName || "").toLowerCase();
-                      const note = (r.noteNumber || "").toLowerCase();
-                      const orig = (r.originalInvoiceNumber || "").toLowerCase();
-                      const gstin = (r.gstin || "").toLowerCase();
-                      return name.includes(q) || note.includes(q) || orig.includes(q) || gstin.includes(q);
-                    });
-
-                    if (rows.length === 0) {
-                      return (
-                        <ReportEmptyState
-                          title={rawRows.length === 0 ? "No purchase return / debit notes found" : "No debit notes match your search"}
-                          titleGu={rawRows.length === 0 ? "કોઈ ખરીદ પરત / ડેબિટ નોટ્સ મળેલ નથી" : "કોઈ ડેબિટ નોટ્સ શોધ સાથે મેળ ખાતી નથી"}
-                          description="No purchase returns or debit notes match this criteria."
-                          descriptionGu="આ ફિલ્ટર સાથે કોઈ ડેબિટ નોટ્સ મળેલ નથી."
-                          secondaryAction={{ label: "Reset Date Range", onClick: handleResetDates }}
-                          lang={lang}
-                        />
-                      );
-                    }
-
-                    const totalVal = rows.reduce((s: number, r: any) => s + (Number(r.noteValue) || 0), 0);
-                    const totalTaxable = rows.reduce((s: number, r: any) => s + (Number(r.taxableValue) || 0), 0);
-                    const totalCgst = rows.reduce((s: number, r: any) => s + (Number(r.cgst) || 0), 0);
-                    const totalSgst = rows.reduce((s: number, r: any) => s + (Number(r.sgst) || 0), 0);
-                    const totalIgst = rows.reduce((s: number, r: any) => s + (Number(r.igst) || 0), 0);
-
-                    const totalEntries = rows.length;
-                    const totalPages = Math.max(1, Math.ceil(totalEntries / gstr1PageSize));
-                    const safePage = Math.min(Math.max(1, gstr1Page), totalPages);
-                    const startIdx = (safePage - 1) * gstr1PageSize;
-                    const paginatedRows = isPrinting ? rows : rows.slice(startIdx, startIdx + gstr1PageSize);
-
-                    return (
-                      <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full max-w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                        <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                          <DraggableReportTable storageKey="main-reports-35">
-<table className="w-full min-w-[950px] text-left border-collapse">
-                            <thead>
-                              <tr>
-                                <th colSpan={2} className="text-left">
-                                  {lang === "gu" ? "વેપારી વિગતો" : "Supplier Details"}
-                                </th>
-                                <th colSpan={2} className="text-center">
-                                  {lang === "gu" ? "સપ્લાયનું સ્થળ" : "Place of Supply"}
-                                </th>
-                                <th colSpan={8} className="text-center text-[#243247]">
-                                  {lang === "gu" ? "ડેબિટ નોટ વિગતો" : "Debit Note Details"}
-                                </th>
-                              </tr>
-                              <tr>
-                                <th className="min-w-[130px]">GSTIN</th>
-                                <th className="min-w-[160px]">{lang === "gu" ? "વેપારીનું નામ" : "Supplier Name"}</th>
-                                <th className="text-center w-[70px]">{lang === "gu" ? "સ્ટેટ કોડ" : "State Code"}</th>
-                                <th className="min-w-[120px]">{lang === "gu" ? "રાજ્યનું નામ" : "State Name"}</th>
-                                <th className="tabular-nums">{lang === "gu" ? "ડેબિટ નોટ #" : "Debit Note #"}</th>
-                                <th className="tabular-nums">{lang === "gu" ? "તારીખ" : "Date"}</th>
-                                <th className="tabular-nums">{lang === "gu" ? "મૂળ બિલ #" : "Orig Bill #"}</th>
-                                <th className="text-right tabular-nums">{lang === "gu" ? "નોટ વેલ્યુ (₹)" : "Note Value"}</th>
-                                <th className="text-right tabular-nums">{lang === "gu" ? "કરપાત્ર (₹)" : "Taxable Value"}</th>
-                                <th className="text-right tabular-nums">CGST</th>
-                                <th className="text-right tabular-nums">SGST</th>
-                                <th className="text-right tabular-nums">IGST</th>
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {paginatedRows.map((r: any, idx: number) => {
-                                const d = r.noteDate ? new Date(r.noteDate) : null;
-                                const dateFormatted = d && !isNaN(d.getTime())
-                                  ? formatReportShortDate(r.noteDate)
-                                  : (r.noteDate || "—");
-
-                                return (
-                                  <tr key={r.id || idx}>
-                                    <td className="tabular-nums text-[#66758A] font-medium">{r.gstin || "—"}</td>
-                                    <td className="font-medium text-[#243247]">{r.supplierName || r.customerName}</td>
-                                    <td className="text-center tabular-nums text-[#66758A]">{r.stateCode || "—"}</td>
-                                    <td className="text-[#66758A]">{r.stateName || "—"}</td>
-                                    <td className="tabular-nums font-medium text-[#397DBB]">{r.noteNumber}</td>
-                                    <td className="tabular-nums text-[#66758A] whitespace-nowrap">{dateFormatted}</td>
-                                    <td className="tabular-nums text-[#66758A]">{r.originalInvoiceNumber || "—"}</td>
-                                    <td className="text-right tabular-nums font-medium text-[#243247]">
-                                      {formatReportInr(r.noteValue)}
-                                    </td>
-                                    <td className="text-right tabular-nums text-[#243247]">
-                                      {formatReportInr(r.taxableValue)}
-                                    </td>
-                                    <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.cgst)}</td>
-                                    <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.sgst)}</td>
-                                    <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.igst)}</td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                            <tfoot>
-                              <tr className="bg-[#FAFBFD] border-t border-[#DCE3EC] font-medium text-[#243247]">
-                                <td colSpan={4}>
-                                  {lang === "gu" ? "કુલ ડેબિટ નોટ્સ સમરી" : "Total Debit Notes"} ({totalEntries} {lang === "gu" ? "રેકોર્ડ" : "records"})
-                                </td>
-                                <td colSpan={3} className="tabular-nums text-[#8A96A8]">—</td>
-                                <td className="text-right tabular-nums text-[#243247]">
-                                  {formatReportInr(totalVal)}
-                                </td>
-                                <td className="text-right tabular-nums text-[#243247]">
-                                  {formatReportInr(totalTaxable)}
-                                </td>
-                                <td className="text-right tabular-nums">{formatReportInr(totalCgst)}</td>
-                                <td className="text-right tabular-nums">{formatReportInr(totalSgst)}</td>
-                                <td className="text-right tabular-nums">{formatReportInr(totalIgst)}</td>
-                              </tr>
-                            </tfoot>
-                          </table>
-</DraggableReportTable>
-                        </div>
-                        {/* Pagination Bar */}
-                        <ReportPagination
-                          currentPage={safePage}
-                          pageSize={gstr1PageSize}
-                          totalEntries={totalEntries}
-                          onPageChange={(p) => setGstr1Page(p)}
-                          onPageSizeChange={(s) => {
-                            setGstr1PageSize(s);
-                            setGstr1Page(1);
-                          }}
-                          lang={lang}
-                        />
-                      </div>
-                    );
-                  })()
-                )}
-
-                {/* 4. Statutory Verification Notice */}
-                <div className="p-3.5 bg-[#EDF3FC] border border-[#DCE3EC] rounded-[9px] text-[12px] text-[#43536A] flex items-start sm:items-center gap-2.5">
-                  <Info className="w-4 h-4 text-[#397DBB] shrink-0 mt-0.5 sm:mt-0" />
-                  <p className="leading-relaxed">
-                    {lang === "gu"
-                      ? "IRP/પોર્ટલ પર પુશ થયેલ ઇનવોઇસ સરકારી જીએસટી પોર્ટલ પર આપમેળે દેખાશે. તેમ છતાં, કોઈપણ ક્ષતિ નિવારવા માટે ફાઇલિંગ વખતે કરદાતાએ તમામ ડેટાની યોગ્ય ચકાસણી કરવી જોઈએ."
-                      : "Invoices pushed to IRP/portal will be auto-populated on govt GST portal. However, the taxpayer should still verify all the data in this report at the time of filing to avoid any errors."}
-                  </p>
-                </div>
+                      <tr className="bg-[#FAFBFD] font-medium text-[#243247] border-t-2 border-[#CCD6E2]">
+                        <td colSpan={2}>NET INCREASE / (DECREASE) IN CASH &amp; CASH EQUIVALENTS</td>
+                        <td className="text-right tabular-nums text-[14px] text-[#243247]">{formatReportInr(reportData.netChangeInCashAndBank)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </DraggableReportTable>
               </div>
-            ) : activeTab === "gstr-3b" ? (
-              /* GSTR-3B Statutory Summary */
-              <div className="space-y-4">
-                <ReportSummaryCards
-                  metrics={[
-                    {
-                      id: "g3b-status",
-                      label: "Filing Status",
-                      value: reportData.filingStatus || "AUTO_COMPUTED",
-                      tone: "blue",
-                      icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "g3b-taxable",
-                      label: "Taxable Outward Supplies",
-                      value: formatReportInr(reportData.table3_1_outwardSupplies?.taxableAmount),
-                      tone: "green",
-                      icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                    {
-                      id: "g3b-tax",
-                      label: "Total Outward Tax",
-                      value: formatReportInr(
-                        Number(reportData.table3_1_outwardSupplies?.cgst || 0) +
-                          Number(reportData.table3_1_outwardSupplies?.sgst || 0) +
-                          Number(reportData.table3_1_outwardSupplies?.igst || 0)
-                      ),
-                      tone: "purple",
-                      icon: <Percent className="w-4 h-4" strokeWidth={1.8} />,
-                    },
-                  ]}
-                />
+            </div>
+          </div>
+          ) : activeTab === "audit-trail" ? (
+          /* Audit Trail */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "at-events",
+                  label: "Total Security Audit Events",
+                  value: reportData.summary?.totalLogs || 0,
+                  tone: "blue",
+                  icon: <ShieldAlert className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
 
+            {(() => {
+              const rawLogs = reportData.logs || [];
+              const q = (filterPartyQuery || "").trim().toLowerCase();
+              const logs = rawLogs.filter((l: any) => {
+                if (!q) return true;
+                const u = (l.userName || "").toLowerCase();
+                const act = (l.action || "").toLowerCase();
+                const ent = (l.entityName || "").toLowerCase();
+                const id = (l.entityId || "").toLowerCase();
+                return u.includes(q) || act.includes(q) || ent.includes(q) || id.includes(q);
+              });
+
+              const sortedLogs = sortRowsWithConfig(logs, sortConfig, (l: any, key: string) => {
+                switch (key) {
+                  case "timestamp":
+                    return l.timestamp || "";
+                  case "user":
+                    return l.userName || "";
+                  case "action":
+                    return l.action || "";
+                  case "entity":
+                    return l.entityName || "";
+                  default:
+                    return "";
+                }
+              });
+
+              const { paginatedList, safePage, totalEntries } = paginateList(sortedLogs);
+              return (
                 <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
                   <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                    <DraggableReportTable storageKey="main-reports-36">
-<table className="w-full min-w-[700px] text-left border-collapse">
-                      <thead>
-                        <tr>
-                          <th>Table Schedule</th>
-                          <th className="text-right">Taxable Value (₹)</th>
-                          <th className="text-right">IGST (₹)</th>
-                          <th className="text-right">CGST (₹)</th>
-                          <th className="text-right">SGST (₹)</th>
-                          <th className="text-right">Cess (₹)</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr>
-                          <td className="font-medium text-[#243247]">3.1 (a) Outward Taxable Supplies</td>
-                          <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(reportData.table3_1_outwardSupplies?.taxableAmount)}</td>
-                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table3_1_outwardSupplies?.igst)}</td>
-                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table3_1_outwardSupplies?.cgst)}</td>
-                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table3_1_outwardSupplies?.sgst)}</td>
-                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table3_1_outwardSupplies?.cess)}</td>
-                        </tr>
-                        <tr>
-                          <td className="font-medium text-[#243247]">4 (A) (5) All Other Eligible ITC</td>
-                          <td className="text-right tabular-nums text-[#8A96A8]">—</td>
-                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table4_eligibleItc?.allOtherItc?.igst)}</td>
-                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table4_eligibleItc?.allOtherItc?.cgst)}</td>
-                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table4_eligibleItc?.allOtherItc?.sgst)}</td>
-                          <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table4_eligibleItc?.allOtherItc?.cess)}</td>
-                        </tr>
-                      </tbody>
-                    </table>
-</DraggableReportTable>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              /* Generic Table for any remaining report */
-              <div className="space-y-4">
-                <div className="p-4 bg-white border border-[#DCE3EC] rounded-[10px] flex items-center justify-between shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
-                  <div>
-                    <h3 className="text-[15px] font-medium text-[#243247]">{currentTabMeta.label}</h3>
-                    <p className="text-[12px] text-[#66758A] mt-0.5">Authoritative financial records for {formatReportShortDate(startDate)} to {formatReportShortDate(endDate)}</p>
-                  </div>
-                  <ReportStatusBadge status="Statutory Compliant" tone="paid" />
-                </div>
-
-                <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
-                  <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
-                    <DraggableReportTable storageKey="main-reports-37">
-<table className="w-full min-w-[600px] text-left border-collapse">
-                      <thead>
-                        <tr>
-                          <th>Field / Record</th>
-                          <th className="text-right">Debit (Dr) / Value</th>
-                          <th className="text-right">Credit (Cr) / Balance</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {Object.entries(reportData.summary || reportData.totals || reportData)
-                          .filter(([k]) => typeof reportData[k] !== "object")
-                          .map(([key, value]: any) => (
-                            <tr key={key}>
-                              <td className="font-medium text-[#243247] capitalize">{key.replace(/([A-Z])/g, " $1")}</td>
-                              <td className="text-right tabular-nums text-[#8A96A8]">—</td>
-                              <td className="text-right tabular-nums font-medium text-[#243247]">
-                                {typeof value === "number" ? formatReportInr(value) : String(value)}
+                    <DraggableReportTable storageKey="main-reports-32">
+                      <table className="w-full min-w-[750px] text-left border-collapse">
+                        <thead>
+                          <tr>
+                            <SortableTh label="Timestamp" sortKey="timestamp" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="User / Performed By" sortKey="user" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Action" sortKey="action" sortConfig={sortConfig} onSort={handleSort} />
+                            <SortableTh label="Module / Entity" sortKey="entity" sortConfig={sortConfig} onSort={handleSort} />
+                            <th>Reference ID</th>
+                            <th>Diff Summary</th>
+                            <th className="text-right">Details</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {paginatedList.length === 0 ? (
+                            <tr>
+                              <td colSpan={7} className="py-8 text-center text-[#8A96A8]">
+                                {lang === "gu" ? "કોઈ ઓડિટ ઇવેન્ટ્સ મળ્યા નથી" : "No audit trail events match your search"}
                               </td>
                             </tr>
-                          ))}
-                      </tbody>
-                    </table>
-</DraggableReportTable>
+                          ) : (
+                            paginatedList.map((l: any, idx: number) => {
+                              const changesCount = l.changes?.length || 0;
+                              const actionUpper = String(l.action || "").toUpperCase();
+                              return (
+                                <tr
+                                  key={l.id || `audit-${idx}`}
+                                  className="cursor-pointer"
+                                  onClick={() => {
+                                    setSelectedAuditLog(l);
+                                    setIsAuditDrawerOpen(true);
+                                  }}
+                                >
+                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">
+                                    {new Date(l.timestamp).toLocaleString("en-IN")}
+                                  </td>
+                                  <td className="font-medium text-[#243247]">{l.userName || "System"}</td>
+                                  <td>
+                                    <ReportStatusBadge
+                                      status={l.action || "EVENT"}
+                                      tone={
+                                        actionUpper.includes("DELETE")
+                                          ? "overdue"
+                                          : actionUpper.includes("CREATE")
+                                            ? "paid"
+                                            : "issued"
+                                      }
+                                    />
+                                  </td>
+                                  <td className="tabular-nums text-[#243247]">{l.entityName}</td>
+                                  <td className="tabular-nums font-mono text-[12px] text-[#66758A]">
+                                    {l.entityId ? (l.entityId.length > 12 ? l.entityId.slice(0, 12) + "..." : l.entityId) : "—"}
+                                  </td>
+                                  <td className="text-[#243247]">
+                                    {changesCount > 0 ? (
+                                      <span className="text-[12px] font-medium text-[#243247]">
+                                        {changesCount} {changesCount === 1 ? "field changed" : "fields changed"}
+                                      </span>
+                                    ) : l.action?.includes("CREATE") ? (
+                                      <span className="text-[12px] text-[#66758A]">Created</span>
+                                    ) : l.action?.includes("DELETE") ? (
+                                      <span className="text-[12px] text-[#66758A]">Deleted</span>
+                                    ) : (
+                                      <span className="text-[12px] text-[#8A96A8]">—</span>
+                                    )}
+                                  </td>
+                                  <td className="text-right" onClick={(e) => e.stopPropagation()}>
+                                    <button
+                                      onClick={() => {
+                                        setSelectedAuditLog(l);
+                                        setIsAuditDrawerOpen(true);
+                                      }}
+                                      className="px-2.5 py-1 text-[12px] font-medium text-[#43536A] bg-white border border-[#DCE3EC] rounded-[6px] hover:bg-[#F6F8FB] transition-colors cursor-pointer"
+                                    >
+                                      Inspect
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })
+                          )}
+                        </tbody>
+                      </table>
+                    </DraggableReportTable>
                   </div>
+                  <ReportPagination
+                    currentPage={safePage}
+                    pageSize={reportPageSize}
+                    totalEntries={totalEntries}
+                    onPageChange={setReportPage}
+                    onPageSizeChange={setReportPageSize}
+                    lang={lang}
+                  />
                 </div>
-              </div>
-            )}
+              );
+            })()}
+
+            <ActivityDetailDrawer
+              event={selectedAuditLog}
+              isOpen={isAuditDrawerOpen}
+              onClose={() => setIsAuditDrawerOpen(false)}
+              lang={lang}
+            />
           </div>
+          ) : activeTab === "gstr-1" ? (
+          /* GSTR-1 Return Preparation & Statutory Outward Supplies */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "gstr1-inv",
+                  label: lang === "gu" ? "કુલ ઇનવોઇસ" : "Total Invoices",
+                  value: reportData.summary?.totalInvoices ?? reportData.salesInvoices?.length ?? 0,
+                  tone: "blue",
+                  icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "gstr1-taxable",
+                  label: lang === "gu" ? "કરપાત્ર કિંમત" : "Taxable Value",
+                  value: formatReportInr(reportData.summary?.totalTaxable ?? reportData.totalTaxable ?? 0),
+                  tone: "green",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "gstr1-tax",
+                  label: lang === "gu" ? "કુલ જીએસટી કર" : "Total GST Tax",
+                  value: formatReportInr(reportData.summary?.totalTax ?? 0),
+                  subtext: `C: ₹${Number(reportData.summary?.totalCgst ?? reportData.totalCgst ?? 0).toFixed(2)} | S: ₹${Number(reportData.summary?.totalSgst ?? reportData.totalSgst ?? 0).toFixed(2)} | I: ₹${Number(reportData.summary?.totalIgst ?? reportData.totalIgst ?? 0).toFixed(2)}`,
+                  tone: "purple",
+                  icon: <Percent className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "gstr1-turnover",
+                  label: lang === "gu" ? "કુલ ટર્નઓવર" : "Gross Turnover",
+                  value: formatReportInr(reportData.summary?.grossTurnover ?? reportData.grossTurnover ?? 0),
+                  tone: "blue",
+                  icon: <TrendingUp className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
+
+            {/* 2. Subtabs Navigation */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#DCE3EC] pb-2.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGstr1SubTab("sales");
+                    setGstr1Page(1);
+                  }}
+                  className={`px-3.5 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${gstr1SubTab === "sales"
+                      ? "bg-[#397DBB] text-white border-[#397DBB]"
+                      : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
+                    }`}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>{lang === "gu" ? "વેચાણ" : "Sales"}</span>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${gstr1SubTab === "sales" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
+                    }`}>
+                    {reportData.salesInvoices?.length || 0}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGstr1SubTab("credit-notes");
+                    setGstr1Page(1);
+                  }}
+                  className={`px-3.5 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${gstr1SubTab === "credit-notes"
+                      ? "bg-[#397DBB] text-white border-[#397DBB]"
+                      : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
+                    }`}
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{lang === "gu" ? "વેચાણ પરત / ક્રેડિટ નોટ" : "Sales Return / Credit Note"}</span>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${gstr1SubTab === "credit-notes" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
+                    }`}>
+                    {reportData.creditNotes?.length || 0}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGstr1SubTab("debit-notes");
+                    setGstr1Page(1);
+                  }}
+                  className={`px-3.5 py-1.5 text-[12px] font-medium rounded-[8px] transition-colors flex items-center gap-1.5 cursor-pointer border ${gstr1SubTab === "debit-notes"
+                      ? "bg-[#397DBB] text-white border-[#397DBB]"
+                      : "bg-white text-[#43536A] border-[#DCE3EC] hover:bg-[#F6F8FB]"
+                    }`}
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{lang === "gu" ? "ખરીદ પરત / ડેબિટ નોટ" : "Purchase Return / Debit Note"}</span>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] tabular-nums ${gstr1SubTab === "debit-notes" ? "bg-white/20 text-white" : "bg-[#F1F4F8] text-[#43536A]"
+                    }`}>
+                    {reportData.debitNotes?.length || 0}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* 3. Statutory Two-Tier Table with Paginated Slices */}
+            {gstr1SubTab === "sales" ? (
+              (() => {
+                const rawRows = reportData.salesInvoices || [];
+                const q = (filterPartyQuery || "").trim().toLowerCase();
+                const rows = rawRows.filter((r: any) => {
+                  if (!q) return true;
+                  const name = (r.customerName || "").toLowerCase();
+                  const inv = (r.invoiceNumber || "").toLowerCase();
+                  const gstin = (r.gstin || "").toLowerCase();
+                  return name.includes(q) || inv.includes(q) || gstin.includes(q);
+                });
+
+                if (rows.length === 0) {
+                  return (
+                    <ReportEmptyState
+                      title={rawRows.length === 0 ? "No sales invoices found for this period" : "No sales invoices match your search"}
+                      titleGu={rawRows.length === 0 ? "આ સમયગાળા માટે કોઈ વેચાણ ઇનવોઇસ મળ્યા નથી" : "કોઈ વેચાણ ઇનવોઇસ શોધ સાથે મેળ ખાતા નથી"}
+                      description="Change the date range or search query to view GSTR-1 outward supplies."
+                      descriptionGu="તારીખ અથવા સર્ચ બદલો અથવા જીએસટીઆર-૧ વેચાણ જોવા માટે નવા બિલ બનાવો."
+                      secondaryAction={{ label: "Reset Date Range", onClick: handleResetDates }}
+                      lang={lang}
+                    />
+                  );
+                }
+
+                // Compute totals across filtered records
+                const totalInvVal = rows.reduce((s: number, r: any) => s + (Number(r.invoiceValue) || 0), 0);
+                const totalTaxable = rows.reduce((s: number, r: any) => s + (Number(r.taxableValue) || 0), 0);
+                const totalCgst = rows.reduce((s: number, r: any) => s + (Number(r.cgst) || 0), 0);
+                const totalSgst = rows.reduce((s: number, r: any) => s + (Number(r.sgst) || 0), 0);
+                const totalIgst = rows.reduce((s: number, r: any) => s + (Number(r.igst) || 0), 0);
+
+                // Paginate
+                const totalEntries = rows.length;
+                const totalPages = Math.max(1, Math.ceil(totalEntries / gstr1PageSize));
+                const safePage = Math.min(Math.max(1, gstr1Page), totalPages);
+                const startIdx = (safePage - 1) * gstr1PageSize;
+                const paginatedRows = isPrinting ? rows : rows.slice(startIdx, startIdx + gstr1PageSize);
+
+                return (
+                  <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full max-w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                    <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                      <DraggableReportTable storageKey="main-reports-33">
+                        <table className="w-full min-w-[950px] text-left border-collapse">
+                          <thead>
+                            {/* Group Header Tier 1 */}
+                            <tr>
+                              <th colSpan={2} className="text-left">
+                                {lang === "gu" ? "ગ્રાહક વિગતો" : "Customer Details"}
+                              </th>
+                              <th colSpan={2} className="text-center">
+                                {lang === "gu" ? "સપ્લાયનું સ્થળ" : "Place of Supply"}
+                              </th>
+                              <th colSpan={8} className="text-center text-[#243247]">
+                                {lang === "gu" ? "ઇનવોઇસ અને કર વિગતો" : "Invoice & Tax Details"}
+                              </th>
+                            </tr>
+                            {/* Column Header Tier 2 */}
+                            <tr>
+                              <th className="min-w-[130px]">GSTIN</th>
+                              <th className="min-w-[160px]">{lang === "gu" ? "ગ્રાહકનું નામ" : "Customer Name"}</th>
+                              <th className="text-center w-[70px]">{lang === "gu" ? "સ્ટેટ કોડ" : "State Code"}</th>
+                              <th className="min-w-[120px]">{lang === "gu" ? "રાજ્યનું નામ" : "State Name"}</th>
+                              <th className="tabular-nums">{lang === "gu" ? "ઇનવોઇસ નંબર" : "Invoice Number"}</th>
+                              <th className="tabular-nums">{lang === "gu" ? "તારીખ" : "Invoice Date"}</th>
+                              <th className="text-right tabular-nums">{lang === "gu" ? "કુલ રકમ (₹)" : "Invoice Value"}</th>
+                              <th className="text-center tabular-nums">{lang === "gu" ? "કર દર (%)" : "Total Tax(%)"}</th>
+                              <th className="text-right tabular-nums">{lang === "gu" ? "કરપાત્ર (₹)" : "Taxable Value"}</th>
+                              <th className="text-right tabular-nums">CGST</th>
+                              <th className="text-right tabular-nums">SGST / UTGST</th>
+                              <th className="text-right tabular-nums">IGST</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {paginatedRows.map((r: any, idx: number) => {
+                              const d = r.invoiceDate ? new Date(r.invoiceDate) : null;
+                              const dateFormatted = d && !isNaN(d.getTime())
+                                ? formatReportShortDate(r.invoiceDate)
+                                : (r.invoiceDate || "—");
+
+                              return (
+                                <tr key={r.id || idx}>
+                                  <td className="tabular-nums text-[#66758A]">
+                                    {r.gstin ? (
+                                      <span className="text-[#243247] font-medium">{r.gstin}</span>
+                                    ) : (
+                                      <span className="text-[#8A96A8]">—</span>
+                                    )}
+                                  </td>
+                                  <td className="font-medium text-[#243247]">
+                                    {r.customerName}
+                                  </td>
+                                  <td className="text-center tabular-nums text-[#66758A]">
+                                    {r.stateCode || "—"}
+                                  </td>
+                                  <td className="text-[#66758A]">
+                                    {r.stateName || "—"}
+                                  </td>
+                                  <td className="tabular-nums font-medium text-[#397DBB]">
+                                    {r.invoiceNumber}
+                                  </td>
+                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">
+                                    {dateFormatted}
+                                  </td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">
+                                    {formatReportInr(r.invoiceValue)}
+                                  </td>
+                                  <td className="text-center tabular-nums text-[#66758A]">
+                                    {r.taxRate}%
+                                  </td>
+                                  <td className="text-right tabular-nums text-[#243247]">
+                                    {formatReportInr(r.taxableValue)}
+                                  </td>
+                                  <td className="text-right tabular-nums text-[#66758A]">
+                                    {formatReportInr(r.cgst)}
+                                  </td>
+                                  <td className="text-right tabular-nums text-[#66758A]">
+                                    {formatReportInr(r.sgst)}
+                                  </td>
+                                  <td className="text-right tabular-nums text-[#66758A]">
+                                    {formatReportInr(r.igst)}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                          {/* Column Totals Footer */}
+                          <tfoot>
+                            <tr className="bg-[#FAFBFD] border-t border-[#DCE3EC] font-medium text-[#243247]">
+                              <td colSpan={4}>
+                                {lang === "gu" ? "કુલ વેચાણ સમરી" : "Total Outward Supplies"} ({totalEntries} {lang === "gu" ? "રેકોર્ડ" : "records"})
+                              </td>
+                              <td colSpan={2} className="tabular-nums text-[#8A96A8]">—</td>
+                              <td className="text-right tabular-nums text-[#243247]">
+                                {formatReportInr(totalInvVal)}
+                              </td>
+                              <td className="text-center tabular-nums text-[#8A96A8]">—</td>
+                              <td className="text-right tabular-nums text-[#243247]">
+                                {formatReportInr(totalTaxable)}
+                              </td>
+                              <td className="text-right tabular-nums">
+                                {formatReportInr(totalCgst)}
+                              </td>
+                              <td className="text-right tabular-nums">
+                                {formatReportInr(totalSgst)}
+                              </td>
+                              <td className="text-right tabular-nums">
+                                {formatReportInr(totalIgst)}
+                              </td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </DraggableReportTable>
+                    </div>
+                    {/* Pagination Bar */}
+                    <ReportPagination
+                      currentPage={safePage}
+                      pageSize={gstr1PageSize}
+                      totalEntries={totalEntries}
+                      onPageChange={(p) => setGstr1Page(p)}
+                      onPageSizeChange={(s) => {
+                        setGstr1PageSize(s);
+                        setGstr1Page(1);
+                      }}
+                      lang={lang}
+                    />
+                  </div>
+                );
+              })()
+            ) : gstr1SubTab === "credit-notes" ? (
+              (() => {
+                const rawRows = reportData.creditNotes || [];
+                const q = (filterPartyQuery || "").trim().toLowerCase();
+                const rows = rawRows.filter((r: any) => {
+                  if (!q) return true;
+                  const name = (r.customerName || "").toLowerCase();
+                  const note = (r.noteNumber || "").toLowerCase();
+                  const orig = (r.originalInvoiceNumber || "").toLowerCase();
+                  const gstin = (r.gstin || "").toLowerCase();
+                  return name.includes(q) || note.includes(q) || orig.includes(q) || gstin.includes(q);
+                });
+
+                if (rows.length === 0) {
+                  return (
+                    <ReportEmptyState
+                      title={rawRows.length === 0 ? "No sales return / credit notes found" : "No credit notes match your search"}
+                      titleGu={rawRows.length === 0 ? "કોઈ વેચાણ પરત / ક્રેડિટ નોટ્સ મળેલ નથી" : "કોઈ ક્રેડિટ નોટ્સ શોધ સાથે મેળ ખાતી નથી"}
+                      description="No sales returns or credit notes match this criteria."
+                      descriptionGu="આ ફિલ્ટર સાથે કોઈ ક્રેડિટ નોટ્સ મળેલ નથી."
+                      secondaryAction={{ label: "Reset Date Range", onClick: handleResetDates }}
+                      lang={lang}
+                    />
+                  );
+                }
+
+                const totalVal = rows.reduce((s: number, r: any) => s + (Number(r.noteValue) || 0), 0);
+                const totalTaxable = rows.reduce((s: number, r: any) => s + (Number(r.taxableValue) || 0), 0);
+                const totalCgst = rows.reduce((s: number, r: any) => s + (Number(r.cgst) || 0), 0);
+                const totalSgst = rows.reduce((s: number, r: any) => s + (Number(r.sgst) || 0), 0);
+                const totalIgst = rows.reduce((s: number, r: any) => s + (Number(r.igst) || 0), 0);
+
+                const totalEntries = rows.length;
+                const totalPages = Math.max(1, Math.ceil(totalEntries / gstr1PageSize));
+                const safePage = Math.min(Math.max(1, gstr1Page), totalPages);
+                const startIdx = (safePage - 1) * gstr1PageSize;
+                const paginatedRows = isPrinting ? rows : rows.slice(startIdx, startIdx + gstr1PageSize);
+
+                return (
+                  <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full max-w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                    <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                      <DraggableReportTable storageKey="main-reports-34">
+                        <table className="w-full min-w-[950px] text-left border-collapse">
+                          <thead>
+                            <tr>
+                              <th colSpan={2} className="text-left">
+                                {lang === "gu" ? "ગ્રાહક વિગતો" : "Customer Details"}
+                              </th>
+                              <th colSpan={2} className="text-center">
+                                {lang === "gu" ? "સપ્લાયનું સ્થળ" : "Place of Supply"}
+                              </th>
+                              <th colSpan={8} className="text-center text-[#243247]">
+                                {lang === "gu" ? "ક્રેડિટ નોટ વિગતો" : "Credit Note Details"}
+                              </th>
+                            </tr>
+                            <tr>
+                              <th className="min-w-[130px]">GSTIN</th>
+                              <th className="min-w-[160px]">{lang === "gu" ? "ગ્રાહકનું નામ" : "Customer Name"}</th>
+                              <th className="text-center w-[70px]">{lang === "gu" ? "સ્ટેટ કોડ" : "State Code"}</th>
+                              <th className="min-w-[120px]">{lang === "gu" ? "રાજ્યનું નામ" : "State Name"}</th>
+                              <th className="tabular-nums">{lang === "gu" ? "ક્રેડિટ નોટ #" : "Credit Note #"}</th>
+                              <th className="tabular-nums">{lang === "gu" ? "તારીખ" : "Date"}</th>
+                              <th className="tabular-nums">{lang === "gu" ? "મૂળ બિલ #" : "Orig Invoice #"}</th>
+                              <th className="text-right tabular-nums">{lang === "gu" ? "નોટ વેલ્યુ (₹)" : "Note Value"}</th>
+                              <th className="text-right tabular-nums">{lang === "gu" ? "કરપાત્ર (₹)" : "Taxable Value"}</th>
+                              <th className="text-right tabular-nums">CGST</th>
+                              <th className="text-right tabular-nums">SGST</th>
+                              <th className="text-right tabular-nums">IGST</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {paginatedRows.map((r: any, idx: number) => {
+                              const d = r.noteDate ? new Date(r.noteDate) : null;
+                              const dateFormatted = d && !isNaN(d.getTime())
+                                ? formatReportShortDate(r.noteDate)
+                                : (r.noteDate || "—");
+
+                              return (
+                                <tr key={r.id || idx}>
+                                  <td className="tabular-nums text-[#66758A] font-medium">{r.gstin || "—"}</td>
+                                  <td className="font-medium text-[#243247]">{r.customerName}</td>
+                                  <td className="text-center tabular-nums text-[#66758A]">{r.stateCode || "—"}</td>
+                                  <td className="text-[#66758A]">{r.stateName || "—"}</td>
+                                  <td className="tabular-nums font-medium text-[#397DBB]">{r.noteNumber}</td>
+                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{dateFormatted}</td>
+                                  <td className="tabular-nums text-[#66758A]">{r.originalInvoiceNumber || "—"}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">
+                                    {formatReportInr(r.noteValue)}
+                                  </td>
+                                  <td className="text-right tabular-nums text-[#243247]">
+                                    {formatReportInr(r.taxableValue)}
+                                  </td>
+                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.cgst)}</td>
+                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.sgst)}</td>
+                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.igst)}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                          <tfoot>
+                            <tr className="bg-[#FAFBFD] border-t border-[#DCE3EC] font-medium text-[#243247]">
+                              <td colSpan={4}>
+                                {lang === "gu" ? "કુલ ક્રેડિટ નોટ્સ સમરી" : "Total Credit Notes"} ({totalEntries} {lang === "gu" ? "રેકોર્ડ" : "records"})
+                              </td>
+                              <td colSpan={3} className="tabular-nums text-[#8A96A8]">—</td>
+                              <td className="text-right tabular-nums text-[#243247]">
+                                {formatReportInr(totalVal)}
+                              </td>
+                              <td className="text-right tabular-nums text-[#243247]">
+                                {formatReportInr(totalTaxable)}
+                              </td>
+                              <td className="text-right tabular-nums">{formatReportInr(totalCgst)}</td>
+                              <td className="text-right tabular-nums">{formatReportInr(totalSgst)}</td>
+                              <td className="text-right tabular-nums">{formatReportInr(totalIgst)}</td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </DraggableReportTable>
+                    </div>
+                    {/* Pagination Bar */}
+                    <ReportPagination
+                      currentPage={safePage}
+                      pageSize={gstr1PageSize}
+                      totalEntries={totalEntries}
+                      onPageChange={(p) => setGstr1Page(p)}
+                      onPageSizeChange={(s) => {
+                        setGstr1PageSize(s);
+                        setGstr1Page(1);
+                      }}
+                      lang={lang}
+                    />
+                  </div>
+                );
+              })()
+            ) : (
+              (() => {
+                const rawRows = reportData.debitNotes || [];
+                const q = (filterPartyQuery || "").trim().toLowerCase();
+                const rows = rawRows.filter((r: any) => {
+                  if (!q) return true;
+                  const name = (r.supplierName || r.customerName || "").toLowerCase();
+                  const note = (r.noteNumber || "").toLowerCase();
+                  const orig = (r.originalInvoiceNumber || "").toLowerCase();
+                  const gstin = (r.gstin || "").toLowerCase();
+                  return name.includes(q) || note.includes(q) || orig.includes(q) || gstin.includes(q);
+                });
+
+                if (rows.length === 0) {
+                  return (
+                    <ReportEmptyState
+                      title={rawRows.length === 0 ? "No purchase return / debit notes found" : "No debit notes match your search"}
+                      titleGu={rawRows.length === 0 ? "કોઈ ખરીદ પરત / ડેબિટ નોટ્સ મળેલ નથી" : "કોઈ ડેબિટ નોટ્સ શોધ સાથે મેળ ખાતી નથી"}
+                      description="No purchase returns or debit notes match this criteria."
+                      descriptionGu="આ ફિલ્ટર સાથે કોઈ ડેબિટ નોટ્સ મળેલ નથી."
+                      secondaryAction={{ label: "Reset Date Range", onClick: handleResetDates }}
+                      lang={lang}
+                    />
+                  );
+                }
+
+                const totalVal = rows.reduce((s: number, r: any) => s + (Number(r.noteValue) || 0), 0);
+                const totalTaxable = rows.reduce((s: number, r: any) => s + (Number(r.taxableValue) || 0), 0);
+                const totalCgst = rows.reduce((s: number, r: any) => s + (Number(r.cgst) || 0), 0);
+                const totalSgst = rows.reduce((s: number, r: any) => s + (Number(r.sgst) || 0), 0);
+                const totalIgst = rows.reduce((s: number, r: any) => s + (Number(r.igst) || 0), 0);
+
+                const totalEntries = rows.length;
+                const totalPages = Math.max(1, Math.ceil(totalEntries / gstr1PageSize));
+                const safePage = Math.min(Math.max(1, gstr1Page), totalPages);
+                const startIdx = (safePage - 1) * gstr1PageSize;
+                const paginatedRows = isPrinting ? rows : rows.slice(startIdx, startIdx + gstr1PageSize);
+
+                return (
+                  <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full max-w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+                    <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                      <DraggableReportTable storageKey="main-reports-35">
+                        <table className="w-full min-w-[950px] text-left border-collapse">
+                          <thead>
+                            <tr>
+                              <th colSpan={2} className="text-left">
+                                {lang === "gu" ? "વેપારી વિગતો" : "Supplier Details"}
+                              </th>
+                              <th colSpan={2} className="text-center">
+                                {lang === "gu" ? "સપ્લાયનું સ્થળ" : "Place of Supply"}
+                              </th>
+                              <th colSpan={8} className="text-center text-[#243247]">
+                                {lang === "gu" ? "ડેબિટ નોટ વિગતો" : "Debit Note Details"}
+                              </th>
+                            </tr>
+                            <tr>
+                              <th className="min-w-[130px]">GSTIN</th>
+                              <th className="min-w-[160px]">{lang === "gu" ? "વેપારીનું નામ" : "Supplier Name"}</th>
+                              <th className="text-center w-[70px]">{lang === "gu" ? "સ્ટેટ કોડ" : "State Code"}</th>
+                              <th className="min-w-[120px]">{lang === "gu" ? "રાજ્યનું નામ" : "State Name"}</th>
+                              <th className="tabular-nums">{lang === "gu" ? "ડેબિટ નોટ #" : "Debit Note #"}</th>
+                              <th className="tabular-nums">{lang === "gu" ? "તારીખ" : "Date"}</th>
+                              <th className="tabular-nums">{lang === "gu" ? "મૂળ બિલ #" : "Orig Bill #"}</th>
+                              <th className="text-right tabular-nums">{lang === "gu" ? "નોટ વેલ્યુ (₹)" : "Note Value"}</th>
+                              <th className="text-right tabular-nums">{lang === "gu" ? "કરપાત્ર (₹)" : "Taxable Value"}</th>
+                              <th className="text-right tabular-nums">CGST</th>
+                              <th className="text-right tabular-nums">SGST</th>
+                              <th className="text-right tabular-nums">IGST</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {paginatedRows.map((r: any, idx: number) => {
+                              const d = r.noteDate ? new Date(r.noteDate) : null;
+                              const dateFormatted = d && !isNaN(d.getTime())
+                                ? formatReportShortDate(r.noteDate)
+                                : (r.noteDate || "—");
+
+                              return (
+                                <tr key={r.id || idx}>
+                                  <td className="tabular-nums text-[#66758A] font-medium">{r.gstin || "—"}</td>
+                                  <td className="font-medium text-[#243247]">{r.supplierName || r.customerName}</td>
+                                  <td className="text-center tabular-nums text-[#66758A]">{r.stateCode || "—"}</td>
+                                  <td className="text-[#66758A]">{r.stateName || "—"}</td>
+                                  <td className="tabular-nums font-medium text-[#397DBB]">{r.noteNumber}</td>
+                                  <td className="tabular-nums text-[#66758A] whitespace-nowrap">{dateFormatted}</td>
+                                  <td className="tabular-nums text-[#66758A]">{r.originalInvoiceNumber || "—"}</td>
+                                  <td className="text-right tabular-nums font-medium text-[#243247]">
+                                    {formatReportInr(r.noteValue)}
+                                  </td>
+                                  <td className="text-right tabular-nums text-[#243247]">
+                                    {formatReportInr(r.taxableValue)}
+                                  </td>
+                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.cgst)}</td>
+                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.sgst)}</td>
+                                  <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(r.igst)}</td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                          <tfoot>
+                            <tr className="bg-[#FAFBFD] border-t border-[#DCE3EC] font-medium text-[#243247]">
+                              <td colSpan={4}>
+                                {lang === "gu" ? "કુલ ડેબિટ નોટ્સ સમરી" : "Total Debit Notes"} ({totalEntries} {lang === "gu" ? "રેકોર્ડ" : "records"})
+                              </td>
+                              <td colSpan={3} className="tabular-nums text-[#8A96A8]">—</td>
+                              <td className="text-right tabular-nums text-[#243247]">
+                                {formatReportInr(totalVal)}
+                              </td>
+                              <td className="text-right tabular-nums text-[#243247]">
+                                {formatReportInr(totalTaxable)}
+                              </td>
+                              <td className="text-right tabular-nums">{formatReportInr(totalCgst)}</td>
+                              <td className="text-right tabular-nums">{formatReportInr(totalSgst)}</td>
+                              <td className="text-right tabular-nums">{formatReportInr(totalIgst)}</td>
+                            </tr>
+                          </tfoot>
+                        </table>
+                      </DraggableReportTable>
+                    </div>
+                    {/* Pagination Bar */}
+                    <ReportPagination
+                      currentPage={safePage}
+                      pageSize={gstr1PageSize}
+                      totalEntries={totalEntries}
+                      onPageChange={(p) => setGstr1Page(p)}
+                      onPageSizeChange={(s) => {
+                        setGstr1PageSize(s);
+                        setGstr1Page(1);
+                      }}
+                      lang={lang}
+                    />
+                  </div>
+                );
+              })()
+            )}
+
+            {/* 4. Statutory Verification Notice */}
+            <div className="p-3.5 bg-[#EDF3FC] border border-[#DCE3EC] rounded-[9px] text-[12px] text-[#43536A] flex items-start sm:items-center gap-2.5">
+              <Info className="w-4 h-4 text-[#397DBB] shrink-0 mt-0.5 sm:mt-0" />
+              <p className="leading-relaxed">
+                {lang === "gu"
+                  ? "IRP/પોર્ટલ પર પુશ થયેલ ઇનવોઇસ સરકારી જીએસટી પોર્ટલ પર આપમેળે દેખાશે. તેમ છતાં, કોઈપણ ક્ષતિ નિવારવા માટે ફાઇલિંગ વખતે કરદાતાએ તમામ ડેટાની યોગ્ય ચકાસણી કરવી જોઈએ."
+                  : "Invoices pushed to IRP/portal will be auto-populated on govt GST portal. However, the taxpayer should still verify all the data in this report at the time of filing to avoid any errors."}
+              </p>
+            </div>
+          </div>
+          ) : activeTab === "gstr-3b" ? (
+          /* GSTR-3B Statutory Summary */
+          <div className="space-y-4">
+            <ReportSummaryCards
+              metrics={[
+                {
+                  id: "g3b-status",
+                  label: "Filing Status",
+                  value: reportData.filingStatus || "AUTO_COMPUTED",
+                  tone: "blue",
+                  icon: <FileText className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "g3b-taxable",
+                  label: "Taxable Outward Supplies",
+                  value: formatReportInr(reportData.table3_1_outwardSupplies?.taxableAmount),
+                  tone: "green",
+                  icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
+                  id: "g3b-tax",
+                  label: "Total Outward Tax",
+                  value: formatReportInr(
+                    Number(reportData.table3_1_outwardSupplies?.cgst || 0) +
+                    Number(reportData.table3_1_outwardSupplies?.sgst || 0) +
+                    Number(reportData.table3_1_outwardSupplies?.igst || 0)
+                  ),
+                  tone: "purple",
+                  icon: <Percent className="w-4 h-4" strokeWidth={1.8} />,
+                },
+              ]}
+            />
+
+            <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+              <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                <DraggableReportTable storageKey="main-reports-36">
+                  <table className="w-full min-w-[700px] text-left border-collapse">
+                    <thead>
+                      <tr>
+                        <th>Table Schedule</th>
+                        <th className="text-right">Taxable Value (₹)</th>
+                        <th className="text-right">IGST (₹)</th>
+                        <th className="text-right">CGST (₹)</th>
+                        <th className="text-right">SGST (₹)</th>
+                        <th className="text-right">Cess (₹)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td className="font-medium text-[#243247]">3.1 (a) Outward Taxable Supplies</td>
+                        <td className="text-right tabular-nums font-medium text-[#243247]">{formatReportInr(reportData.table3_1_outwardSupplies?.taxableAmount)}</td>
+                        <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table3_1_outwardSupplies?.igst)}</td>
+                        <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table3_1_outwardSupplies?.cgst)}</td>
+                        <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table3_1_outwardSupplies?.sgst)}</td>
+                        <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table3_1_outwardSupplies?.cess)}</td>
+                      </tr>
+                      <tr>
+                        <td className="font-medium text-[#243247]">4 (A) (5) All Other Eligible ITC</td>
+                        <td className="text-right tabular-nums text-[#8A96A8]">—</td>
+                        <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table4_eligibleItc?.allOtherItc?.igst)}</td>
+                        <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table4_eligibleItc?.allOtherItc?.cgst)}</td>
+                        <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table4_eligibleItc?.allOtherItc?.sgst)}</td>
+                        <td className="text-right tabular-nums text-[#66758A]">{formatReportInr(reportData.table4_eligibleItc?.allOtherItc?.cess)}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </DraggableReportTable>
+              </div>
+            </div>
+          </div>
+          ) : (
+          /* Generic Table for any remaining report */
+          <div className="space-y-4">
+            <div className="p-4 bg-white border border-[#DCE3EC] rounded-[10px] flex items-center justify-between shadow-[0_1px_3px_rgba(30,50,80,0.035)]">
+              <div>
+                <h3 className="text-[15px] font-medium text-[#243247]">{currentTabMeta.label}</h3>
+                <p className="text-[12px] text-[#66758A] mt-0.5">Authoritative financial records for {formatReportShortDate(startDate)} to {formatReportShortDate(endDate)}</p>
+              </div>
+              <ReportStatusBadge status="Statutory Compliant" tone="paid" />
+            </div>
+
+            <div className="accounting-report-grid border border-[#CCD6E2] rounded-[9px] overflow-hidden w-full shadow-[0_1px_3px_rgba(30,50,80,0.035)] bg-white">
+              <div className="overflow-x-auto w-full -webkit-overflow-scrolling-touch">
+                <DraggableReportTable storageKey="main-reports-37">
+                  <table className="w-full min-w-[600px] text-left border-collapse">
+                    <thead>
+                      <tr>
+                        <th>Field / Record</th>
+                        <th className="text-right">Debit (Dr) / Value</th>
+                        <th className="text-right">Credit (Cr) / Balance</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {Object.entries(reportData.summary || reportData.totals || reportData)
+                        .filter(([k]) => typeof reportData[k] !== "object")
+                        .map(([key, value]: any) => (
+                          <tr key={key}>
+                            <td className="font-medium text-[#243247] capitalize">{key.replace(/([A-Z])/g, " $1")}</td>
+                            <td className="text-right tabular-nums text-[#8A96A8]">—</td>
+                            <td className="text-right tabular-nums font-medium text-[#243247]">
+                              {typeof value === "number" ? formatReportInr(value) : String(value)}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </DraggableReportTable>
+              </div>
+            </div>
+          </div>
+            )}
+        </div>
 
           {/* Authoritative Corporate Print Footer (Visible strictly on Print & PDF output) */}
-          <ReportPrintFooter />
-        </UniversalReportLayout>
-      )}
+      <ReportPrintFooter />
+    </UniversalReportLayout>
+  )
+}
 
-      {/* CA Sharing Modal */}
-      {isCaModalOpen && (
-        <CaSharingModal
-          isOpen={isCaModalOpen}
-          onClose={() => setIsCaModalOpen(false)}
-          lang={lang}
-          companyName={currentCompany?.tradeName || currentCompany?.legalName || "My Business"}
-        />
-      )}
+{/* CA Sharing Modal */ }
+{
+  isCaModalOpen && (
+    <CaSharingModal
+      isOpen={isCaModalOpen}
+      onClose={() => setIsCaModalOpen(false)}
+      lang={lang}
+      companyName={currentCompany?.tradeName || currentCompany?.legalName || "My Business"}
+      reportName={currentTabMeta.label}
+      onSendReportEmail={async (to, caName) => {
+        const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
+        const rows = reportData?.transactions || reportData?.entries || reportData?.items || reportData?.invoices || reportData?.parties || [];
+        const result = await sendAppEmail({
+          to, category: "report", companyName,
+          subject: `${currentTabMeta.label} — ${companyName}`,
+          heading: currentTabMeta.label,
+          intro: `${companyName} has shared the attached ${currentTabMeta.label} with ${caName || "your CA"}.`,
+          details: [{ label: "Report", value: currentTabMeta.label }, { label: "Period", value: `${startDate} to ${endDate}` }],
+          note: "The complete Excel report is attached.",
+          text: `Attached: ${currentTabMeta.label} Excel report.`,
+          attachments: [buildSpreadsheetAttachment({ filename: `${currentTabMeta.label}-${startDate}-to-${endDate}`, sheetName: currentTabMeta.label, rows: Array.isArray(rows) ? rows : [rows] })],
+        });
+        if (!result.delivered) throw new Error(result.message || "Email delivery was not confirmed.");
+      }}
+    />
+  )
+}
 
-      {/* Email Excel Modal */}
-      {isEmailModalOpen && (
-        <EmailExcelModal
-          isOpen={isEmailModalOpen}
-          onClose={() => setIsEmailModalOpen(false)}
-          reportName={currentTabMeta.label}
-          lang={lang}
-          onSendEmail={async (email, notes) => {
-            const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
-            const reportsUrl = typeof window !== "undefined" ? window.location.href : undefined;
-            const result = await apiClient.post<any>("/mail/send", {
-              to: email,
-              category: "report",
-              companyName,
-              subject: `${currentTabMeta.label} (${startDate} to ${endDate}) — ${companyName}`,
-              heading: currentTabMeta.label,
-              intro: notes?.trim() || `${companyName} has shared the ${currentTabMeta.label} report with you.`,
-              actionUrl: reportsUrl,
-              actionLabel: "Open Report in myownbillbook →",
-              details: [
-                { label: "Report", value: currentTabMeta.label },
-                { label: "Period", value: `${startDate} to ${endDate}` },
-                { label: "Business", value: companyName },
-              ],
-              note: "Open Reports in myownbillbook and click Download Excel to export the full spreadsheet.",
-              text: "Open Reports and use Download Excel if you also need the spreadsheet file.",
-            });
-            if (result && result.delivered === false) {
-              throw new Error(result.message || "Email was not delivered. Configure SMTP on the server.");
-            }
-          }}
-        />
-      )}
+{/* Email Excel Modal */ }
+{
+  isEmailModalOpen && (
+    <EmailExcelModal
+      isOpen={isEmailModalOpen}
+      onClose={() => setIsEmailModalOpen(false)}
+      reportName={currentTabMeta.label}
+      lang={lang}
+      onSendEmail={async (email, notes) => {
+        const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
+        const reportRows =
+          reportData?.transactions || reportData?.entries || reportData?.items ||
+          reportData?.invoices || reportData?.parties || reportData?.balances || [];
+        const result = await sendAppEmail({
+          to: email,
+          category: "report",
+          companyName,
+          subject: `${currentTabMeta.label} (${startDate} to ${endDate}) — ${companyName}`,
+          heading: currentTabMeta.label,
+          intro: notes?.trim() || `${companyName} has shared the ${currentTabMeta.label} report with you.`,
+          details: [
+            { label: "Report", value: currentTabMeta.label },
+            { label: "Period", value: `${startDate} to ${endDate}` },
+            { label: "Business", value: companyName },
+          ],
+          note: "The complete Excel report is attached to this email.",
+          text: `Please find attached the ${currentTabMeta.label} Excel report from ${companyName}.`,
+          attachments: [buildSpreadsheetAttachment({
+            filename: `${currentTabMeta.label}-${startDate}-to-${endDate}`,
+            sheetName: currentTabMeta.label,
+            rows: Array.isArray(reportRows) ? reportRows : [reportRows],
+          })],
+        });
+        if (result && result.delivered === false) {
+          throw new Error(result.message || "Email was not delivered. Configure SMTP on the server.");
+        }
+      }}
+    />
+  )
+}
 
-      {/* Floating Keyboard Navigation Toast */}
-      {navToast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2 bg-slate-900/95 backdrop-blur-md text-white rounded-full shadow-2xl border border-slate-700/80 text-xs animate-in fade-in slide-in-from-bottom-3 duration-150 pointer-events-none">
-          <span className="flex items-center justify-center w-5 h-5 rounded-full bg-indigo-500/40 text-indigo-300 font-bold text-[11px]">
-            {navToast.dir === "prev" ? "←" : "→"}
-          </span>
-          <span className="font-semibold text-white tracking-wide">{navToast.title}</span>
-          <span className="text-[11px] text-slate-400 font-mono">
-            ({navToast.index} of {navToast.total})
-          </span>
-          <span className="text-[10px] text-slate-400 border-l border-slate-700 pl-2">
-            Use ← / → keys
-          </span>
-        </div>
-      )}
+{/* Floating Keyboard Navigation Toast */ }
+{
+  navToast && (
+    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2 bg-slate-900/95 backdrop-blur-md text-white rounded-full shadow-2xl border border-slate-700/80 text-xs animate-in fade-in slide-in-from-bottom-3 duration-150 pointer-events-none">
+      <span className="flex items-center justify-center w-5 h-5 rounded-full bg-indigo-500/40 text-indigo-300 font-bold text-[11px]">
+        {navToast.dir === "prev" ? "←" : "→"}
+      </span>
+      <span className="font-semibold text-white tracking-wide">{navToast.title}</span>
+      <span className="text-[11px] text-slate-400 font-mono">
+        ({navToast.index} of {navToast.total})
+      </span>
+      <span className="text-[10px] text-slate-400 border-l border-slate-700 pl-2">
+        Use ← / → keys
+      </span>
     </div>
+  )
+}
+    </div >
   );
 }

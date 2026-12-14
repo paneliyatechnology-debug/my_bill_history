@@ -134,33 +134,15 @@ export function SettingsSidebar({ activeTab, onCloseMobile }: SettingsSidebarPro
           labelGujarati: "ઇન્વોઇસ સેટિંગ્સ",
           icon: <FileText className="w-4 h-4 shrink-0" strokeWidth={1.8} />,
         },
-        {
-          id: "e-invoice",
-          href: "/settings/e-invoice",
-          label: "E-Invoice Settings",
-          labelGujarati: "ઈ-ઇનવોઇસ સેટિંગ્સ",
-          badge: currentCompany?.eInvoiceApplicable
-            ? "Active"
-            : !currentCompany?.gstin
-              ? ""
-              : undefined,
-          icon: <ShieldCheck className="w-4 h-4 shrink-0" strokeWidth={1.8} />,
-        },
-        {
-          id: "thermal-print",
-          href: "/settings/thermal-print",
-          label: "Thermal Print",
-          labelGujarati: "થર્મલ પ્રિન્ટ સેટિંગ્સ",
-          badge: "",
-          icon: <Printer className="w-4 h-4 shrink-0" strokeWidth={1.8} />,
-        },
-        {
-          id: "reminders",
-          href: "/settings/reminders",
-          label: "Reminders",
-          labelGujarati: "પેમેન્ટ રિમાઇન્ડર્સ",
-          icon: <Bell className="w-4 h-4 shrink-0" strokeWidth={1.8} />,
-        },
+        // Temporarily hidden until the thermal-print rollout is enabled again.
+        // {
+        //   id: "thermal-print",
+        //   href: "/settings/thermal-print",
+        //   label: "Thermal Print",
+        //   labelGujarati: "થર્મલ પ્રિન્ટ સેટિંગ્સ",
+        //   badge: "",
+        //   icon: <Printer className="w-4 h-4 shrink-0" strokeWidth={1.8} />,
+        // },
       ],
     },
     {
@@ -200,13 +182,6 @@ export function SettingsSidebar({ activeTab, onCloseMobile }: SettingsSidebarPro
           label: "Pricing",
           labelGujarati: "પ્લાન અને પ્રાઇસિંગ",
           icon: <CreditCard className="w-4 h-4 shrink-0" strokeWidth={1.8} />,
-        },
-        {
-          id: "refer-and-earn",
-          href: "/settings/refer-and-earn",
-          label: "Refer & Earn",
-          labelGujarati: "રેફર અને કમાઓ",
-          icon: <Gift className="w-4 h-4 shrink-0" strokeWidth={1.8} />,
         },
         {
           id: "help-support",

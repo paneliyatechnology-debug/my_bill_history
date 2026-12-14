@@ -76,9 +76,9 @@ function CreatePaymentOutForm() {
       searchParams?.get("id") ||
       (typeof window !== "undefined"
         ? new URLSearchParams(window.location.search).get("billId") ||
-          new URLSearchParams(window.location.search).get("invoiceId") ||
-          new URLSearchParams(window.location.search).get("id") ||
-          ""
+        new URLSearchParams(window.location.search).get("invoiceId") ||
+        new URLSearchParams(window.location.search).get("id") ||
+        ""
         : ""),
   );
   const [paramAmount, setParamAmount] = useState<string>(
@@ -301,7 +301,7 @@ function CreatePaymentOutForm() {
             }
             setPaymentNumber(String(effectiveSeq));
             return;
-          } catch {}
+          } catch { }
         }
         setPaymentNumber(nextSeq);
       } catch (err: any) {
@@ -791,7 +791,7 @@ function CreatePaymentOutForm() {
             sequence: usedSeq + 1,
           }));
         }
-      } catch {}
+      } catch { }
 
       router.push(`/purchases/payment-out/${res.id}`);
     } catch (err: any) {
@@ -804,7 +804,7 @@ function CreatePaymentOutForm() {
   return (
     <div className="min-h-screen bg-[#F4F5F7] font-sans pb-24">
       <form onSubmit={handleSubmit}>
-        {/* 1. Top Header Bar: matches myBillBook layout */}
+        {/* 1. Top Header Bar: matches myownBillBooklayout */}
         <div className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-3 shadow-2xs">
           <div className="flex items-center gap-3">
             <Link
@@ -864,7 +864,7 @@ function CreatePaymentOutForm() {
         )}
 
         <div className="max-w-[1600px] mx-auto px-6 py-5 space-y-4">
-          {/* 2. Top Split Cards matching myBillBook screenshot */}
+          {/* 2. Top Split Cards matching myownBillBookscreenshot */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Left Box: Party Name, Balance, Amount Paid, Discount */}
             <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-3">
@@ -1257,11 +1257,10 @@ function CreatePaymentOutForm() {
                       <button
                         type="button"
                         onClick={() => setIsDateRangeOpen((prev) => !prev)}
-                        className={`flex items-center gap-1.5 rounded-lg border px-3 py-1 h-10 text-[13px] font-medium transition-colors cursor-pointer ${
-                          filterStartDate || filterEndDate
+                        className={`flex items-center gap-1.5 rounded-lg border px-3 py-1 h-10 text-[13px] font-medium transition-colors cursor-pointer ${filterStartDate || filterEndDate
                             ? "border-[#1677E8] bg-blue-50 text-[#1677E8]"
                             : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                        }`}
+                          }`}
                       >
                         <Calendar className="w-3.5 h-3.5 shrink-0" />
                         <span>

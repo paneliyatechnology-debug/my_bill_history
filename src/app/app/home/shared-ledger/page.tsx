@@ -326,17 +326,17 @@ export default function SharedLedgerPage() {
         const sales = Array.isArray(salesRes?.items)
           ? salesRes.items
           : Array.isArray(salesRes?.data)
-          ? salesRes.data
-          : Array.isArray(salesRes)
-          ? salesRes
-          : [];
+            ? salesRes.data
+            : Array.isArray(salesRes)
+              ? salesRes
+              : [];
         const purch = Array.isArray(purchRes?.items)
           ? purchRes.items
           : Array.isArray(purchRes?.data)
-          ? purchRes.data
-          : Array.isArray(purchRes)
-          ? purchRes
-          : [];
+            ? purchRes.data
+            : Array.isArray(purchRes)
+              ? purchRes
+              : [];
         const combined: TransactionItem[] = [
           ...sales.map((s: any) => ({
             id: s.id,
@@ -352,10 +352,10 @@ export default function SharedLedgerPage() {
             status: (s.status === "CANCELLED"
               ? "Cancelled"
               : Number(s.paidAmount || 0) >= Number(s.grandTotal || 0)
-              ? "Completed"
-              : Number(s.paidAmount || 0) > 0
-              ? "Partial"
-              : "Unpaid") as any,
+                ? "Completed"
+                : Number(s.paidAmount || 0) > 0
+                  ? "Partial"
+                  : "Unpaid") as any,
             canConvertToPurchase: s.status !== "CANCELLED",
           })),
           ...purch.map((p: any) => ({
@@ -372,10 +372,10 @@ export default function SharedLedgerPage() {
             status: (p.status === "CANCELLED"
               ? "Cancelled"
               : Number(p.paidAmount || 0) >= Number(p.grandTotal || 0)
-              ? "Completed"
-              : Number(p.paidAmount || 0) > 0
-              ? "Partial"
-              : "Unpaid") as any,
+                ? "Completed"
+                : Number(p.paidAmount || 0) > 0
+                  ? "Partial"
+                  : "Unpaid") as any,
             canConvertToPurchase: false,
           })),
         ].sort((a, b) => (sortAsc ? a.rawDate - b.rawDate : b.rawDate - a.rawDate));
@@ -570,7 +570,7 @@ export default function SharedLedgerPage() {
       )}
 
       {/* ========================================================================= */}
-      {/* LEFT COLUMN: PARTY SELECTOR & SETTINGS (Matches MyBillBook Left Pane)      */}
+      {/* LEFT COLUMN: PARTY SELECTOR & SETTINGS (Matches myownBillBookLeft Pane)      */}
       {/* ========================================================================= */}
       <div className="flex w-80 lg:w-[350px] shrink-0 flex-col border-r border-slate-200 bg-white shadow-xs">
         {/* Top Header */}
@@ -660,11 +660,10 @@ export default function SharedLedgerPage() {
                 <div
                   key={party.id}
                   onClick={() => setSelectedParty(party)}
-                  className={`relative cursor-pointer rounded-xl p-3.5 transition-all ${
-                    isSelected
+                  className={`relative cursor-pointer rounded-xl p-3.5 transition-all ${isSelected
                       ? "border border-indigo-500 bg-indigo-50/40 shadow-xs"
                       : "border border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center justify-between">
                     {/* Party Name + Orange Plane Icon */}
@@ -706,7 +705,7 @@ export default function SharedLedgerPage() {
       </div>
 
       {/* ========================================================================= */}
-      {/* RIGHT COLUMN: SHARED LEDGER DETAIL VIEW (Matches MyBillBook Right Pane)   */}
+      {/* RIGHT COLUMN: SHARED LEDGER DETAIL VIEW (Matches myownBillBookRight Pane)   */}
       {/* ========================================================================= */}
       <div className="flex-1 overflow-y-auto p-6 space-y-4">
         {selectedParty ? (
@@ -783,11 +782,10 @@ export default function SharedLedgerPage() {
                 <div>
                   <div className="text-[11px] font-medium text-slate-500">Balance</div>
                   <div
-                    className={`mt-1 flex items-center gap-1 text-sm font-bold ${
-                      Number(selectedParty.balance || 0) >= 0
+                    className={`mt-1 flex items-center gap-1 text-sm font-bold ${Number(selectedParty.balance || 0) >= 0
                         ? "text-emerald-600"
                         : "text-rose-600"
-                    }`}
+                      }`}
                   >
                     <span className="text-xs">
                       {Number(selectedParty.balance || 0) >= 0 ? "↓" : "↑"}
@@ -803,8 +801,8 @@ export default function SharedLedgerPage() {
                     {selectedParty.type === "CUSTOMER"
                       ? "Customer"
                       : selectedParty.type === "SUPPLIER"
-                      ? "Supplier"
-                      : "Customer & Supplier"}
+                        ? "Supplier"
+                        : "Customer & Supplier"}
                   </div>
                 </div>
               </div>
@@ -868,11 +866,10 @@ export default function SharedLedgerPage() {
                             }
                             setShowDateDropdown(false);
                           }}
-                          className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                            dateFilter === opt
+                          className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${dateFilter === opt
                               ? "bg-indigo-50 text-indigo-600 font-bold"
                               : "text-slate-700 hover:bg-slate-50"
-                          }`}
+                            }`}
                         >
                           {opt}
                         </button>
@@ -967,15 +964,14 @@ export default function SharedLedgerPage() {
                         </td>
                         <td className="py-3.5 px-4">
                           <span
-                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                              tx.status === "Completed"
+                            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold ${tx.status === "Completed"
                                 ? "bg-emerald-50 text-emerald-600 border border-emerald-100"
                                 : tx.status === "Partial"
-                                ? "bg-amber-50 text-amber-600 border border-amber-100"
-                                : tx.status === "Cancelled"
-                                ? "bg-rose-50 text-rose-600 border border-rose-200"
-                                : "bg-slate-50 text-slate-600 border border-slate-200"
-                            }`}
+                                  ? "bg-amber-50 text-amber-600 border border-amber-100"
+                                  : tx.status === "Cancelled"
+                                    ? "bg-rose-50 text-rose-600 border border-rose-200"
+                                    : "bg-slate-50 text-slate-600 border border-slate-200"
+                              }`}
                           >
                             {tx.status}
                           </span>
@@ -1088,14 +1084,12 @@ export default function SharedLedgerPage() {
                       showSharedLedgersOfParties: !s.showSharedLedgersOfParties,
                     }))
                   }
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    settings.showSharedLedgersOfParties ? "bg-indigo-600" : "bg-slate-300"
-                  }`}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${settings.showSharedLedgersOfParties ? "bg-indigo-600" : "bg-slate-300"
+                    }`}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      settings.showSharedLedgersOfParties ? "translate-x-5" : "translate-x-0"
-                    }`}
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${settings.showSharedLedgersOfParties ? "translate-x-5" : "translate-x-0"
+                      }`}
                   />
                 </button>
               </div>
@@ -1131,14 +1125,12 @@ export default function SharedLedgerPage() {
                       allowPartiesToViewSharedLedger: !s.allowPartiesToViewSharedLedger,
                     }))
                   }
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                    settings.allowPartiesToViewSharedLedger ? "bg-indigo-600" : "bg-slate-300"
-                  }`}
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${settings.allowPartiesToViewSharedLedger ? "bg-indigo-600" : "bg-slate-300"
+                    }`}
                 >
                   <span
-                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                      settings.allowPartiesToViewSharedLedger ? "translate-x-5" : "translate-x-0"
-                    }`}
+                    className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${settings.allowPartiesToViewSharedLedger ? "translate-x-5" : "translate-x-0"
+                      }`}
                   />
                 </button>
               </div>

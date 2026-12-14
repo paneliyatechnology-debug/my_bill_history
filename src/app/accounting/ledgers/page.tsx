@@ -11,13 +11,14 @@ import { CustomSelect, CustomCombobox } from "../../../components/ui/dropdown-sy
 
 interface LedgerAccount {
   id: string;
-  code: string;
+  code?: string;
   name: string;
   nameGujarati?: string;
   groupId: string;
-  group?: { name: string; classification: string };
+  partyId?: string;
+  group?: { name: string; nature?: string; classification?: string };
   openingBalance: number;
-  openingBalanceType: "DEBIT" | "CREDIT";
+  openingType: "DR" | "CR";
   currentBalance?: number;
   isActive: boolean;
 }
@@ -25,6 +26,39 @@ interface LedgerAccount {
 interface GroupOption {
   id: string;
   name: string;
+}
+
+type LedgerAccountApiResponse = Omit<Partial<LedgerAccount>, "openingType"> & {
+  openingType?: "DR" | "CR";
+  openingBalanceType?: "DEBIT" | "CREDIT" | "DR" | "CR";
+};
+
+function normalizeLedgerAccount(account: LedgerAccountApiResponse): LedgerAccount {
+  const rawOpeningType = account.openingType || account.openingBalanceType || "DR";
+  return {
+    id: account.id || "",
+    code: account.code?.trim() || undefined,
+    name: account.name || "Unnamed ledger",
+    nameGujarati: account.nameGujarati,
+    groupId: account.groupId || "",
+    group: account.group,
+    partyId: account.partyId,
+    openingBalance: Number(account.openingBalance || 0),
+    openingType: rawOpeningType === "CREDIT" || rawOpeningType === "CR" ? "CR" : "DR",
+    currentBalance: account.currentBalance == null ? undefined : Number(account.currentBalance),
+    isActive: account.isActive !== false,
+  };
+}
+
+function getCurrentBalanceSide(account: LedgerAccount): "Dr" | "Cr" {
+  const nature = account.group?.nature?.toUpperCase();
+  const normalSide = nature === "LIABILITY" || nature === "EQUITY" || nature === "INCOME"
+    ? "Cr"
+    : "Dr";
+  const balance = Number(account.currentBalance ?? account.openingBalance ?? 0);
+
+  if (balance >= 0) return normalSide;
+  return normalSide === "Dr" ? "Cr" : "Dr";
 }
 
 export default function LedgersPage() {
@@ -68,7 +102,7 @@ export default function LedgersPage() {
         apiClient.get("/accounting/ledgers"),
         apiClient.get("/accounting/groups"),
       ]);
-      setLedgers(extractList<LedgerAccount>(ledgersRes));
+      setLedgers(extractList<LedgerAccountApiResponse>(ledgersRes).map(normalizeLedgerAccount));
       setGroups(extractList<GroupOption>(groupsRes));
     } catch (err: any) {
       setError(err.message || "Failed to load ledger accounts.");
@@ -103,7 +137,7 @@ export default function LedgersPage() {
           nameGujarati: formData.nameGujarati || undefined,
           groupId: formData.groupId || (groups[0]?.id as string),
           openingBalance: openingBal,
-          openingBalanceType: formData.openingBalanceType,
+          openingType: formData.openingBalanceType === "DEBIT" ? "DR" : "CR",
         },
         undefined,
         `ledger-create-${formData.code}-${Date.now()}`,
@@ -137,7 +171,11 @@ export default function LedgersPage() {
       accessorKey: "code",
       sortable: true,
       cell: (l) => (
-        <span className="typo-invoice-no text-slate-800">{l.code}</span>
+        l.code ? (
+          <span className="typo-invoice-no text-slate-800">{l.code}</span>
+        ) : (
+          <span title="This is an automatically created party ledger without a manual account code." className="text-[11px] font-semibold text-slate-500">Auto</span>
+        )
       ),
     },
     {
@@ -167,15 +205,37 @@ export default function LedgersPage() {
       header: lang === "gu" ? "શરૂઆતની સિલક (₹)" : "Opening Balance (₹)",
       accessorKey: "openingBalance",
       sortable: true,
+      align: "right",
       className: "text-right",
+      headerClassName: "whitespace-nowrap",
       cell: (l) => (
         <span className="typo-table-amount text-slate-800">
           ₹{Number(l.openingBalance || 0).toFixed(2)}{" "}
           <span className="text-[10px] text-slate-500 font-normal">
-            ({l.openingBalanceType === "DEBIT" ? "Dr" : "Cr"})
+            ({l.openingType === "DR" ? "Dr" : "Cr"})
           </span>
         </span>
       ),
+    },
+    {
+      header: lang === "gu" ? "હાલની સિલક (₹)" : "Current Balance (₹)",
+      accessorKey: "currentBalance",
+      sortable: true,
+      align: "right",
+      className: "text-right",
+      headerClassName: "whitespace-nowrap",
+      cell: (l) => {
+        const balance = Number(l.currentBalance ?? l.openingBalance ?? 0);
+        const balanceType = getCurrentBalanceSide(l);
+        return (
+          <span className="typo-table-amount text-slate-800">
+            ₹{Math.abs(balance).toFixed(2)}{" "}
+            <span className="text-[10px] text-slate-500 font-normal">
+              ({balanceType})
+            </span>
+          </span>
+        );
+      },
     },
     {
       header: lang === "gu" ? "સ્થિતિ" : "Status",
@@ -189,52 +249,64 @@ export default function LedgersPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-[#E5E7EB] shadow-subtle">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <h1 className="typo-page-title text-[#182230] leading-tight">
-              {lang === "gu"
-                ? "ખાતાઓનું રજિસ્ટર (Ledger Accounts)"
-                : "Ledger Accounts Register"}
-            </h1>
+      <div className="overflow-hidden rounded-2xl border border-[#E4EAF2] bg-white shadow-subtle">
+        <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-[#1677E8]">
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 19.5V6.75A2.25 2.25 0 0 1 6.25 4.5h11.5A2.25 2.25 0 0 1 20 6.75V19.5M4 19.5h16M8 8h8m-8 3.5h8M8 15h3" />
+              </svg>
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <h1 className="typo-page-title leading-tight text-[#182230]">
+                  {lang === "gu" ? "ખાતાઓનું રજિસ્ટર" : "Ledger Accounts"}
+                </h1>
+                {!isLoading && (
+                  <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+                    {ledgers.length} {lang === "gu" ? "ખાતાઓ" : "accounts"}
+                  </span>
+                )}
+              </div>
+              <p className="mt-1 text-[13px] text-[#667085]">
+                {lang === "gu"
+                  ? "ગ્રાહકો, સપ્લાયર્સ, બેંક, રોકડ અને ખર્ચના ખાતાઓનું સંચાલન કરો"
+                  : "Manage customer, supplier, bank, cash, and expense accounts."}
+              </p>
+            </div>
           </div>
-          <p className="typo-page-subtitle text-[#667085] mt-1 leading-relaxed break-words font-normal">
-            {lang === "gu"
-              ? "રોકડ, બેંક, ગ્રાહકો, સપ્લાયર્સ અને ખર્ચના ખાતાઓ"
-              : "Manage individual ledgers, opening balances, and double-entry postings"}
-          </p>
-        </div>
 
-        <button
-          onClick={() => {
-            setFormData({
-              code: `ACC-${Date.now().toString().slice(-4)}`,
-              name: "",
-              nameGujarati: "",
-              groupId: groups[0]?.id || "",
-              openingBalance: 0,
-              openingBalanceType: "DEBIT",
-            });
-            setFormError(null);
-            setIsModalOpen(true);
-          }}
-          className="inline-flex items-center justify-center gap-2 h-9 px-3.5 bg-[#1677E8] hover:bg-[#1268D3] active:bg-[#0D5FC4] text-white typo-btn-primary rounded-xl shadow-xs transition-all w-full sm:w-auto shrink-0"
-        >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
+          <button
+            onClick={() => {
+              setFormData({
+                code: `ACC-${Date.now().toString().slice(-4)}`,
+                name: "",
+                nameGujarati: "",
+                groupId: groups[0]?.id || "",
+                openingBalance: 0,
+                openingBalanceType: "DEBIT",
+              });
+              setFormError(null);
+              setIsModalOpen(true);
+            }}
+            className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#1677E8] px-3.5 text-white shadow-xs transition-colors hover:bg-[#1268D3] active:bg-[#0D5FC4] w-full sm:w-auto"
           >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2.5}
-              d="M12 4v16m8-8H4"
-            />
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
+            </svg>
+            <span className="text-[13px] font-semibold">{lang === "gu" ? "નવું ખાતું" : "Create Ledger"}</span>
+          </button>
+        </div>
+        <div className="flex items-start gap-2 border-t border-[#EEF2F6] bg-[#F8FAFC] px-5 py-2.5 text-xs text-slate-600 sm:px-6">
+          <svg className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1677E8]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+            <path strokeLinecap="round" strokeLinejoin="round" d="M11.25 9.75h.008v.008h-.008V9.75ZM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Z" />
           </svg>
-          <span>{lang === "gu" ? "નવું ખાતું ખોલો" : "Create Ledger"}</span>
-        </button>
+          <span>
+            {lang === "gu"
+              ? "Opening Balance શરૂઆતની દાખલ કરેલી સિલક છે; Current Balance માં posted invoices, receipts અને vouchers પછીની હાલની સિલક દેખાય છે."
+              : "Opening Balance is entered at setup; Current Balance reflects posted invoices, receipts, and vouchers."}
+          </span>
+        </div>
       </div>
 
       {error && (
@@ -276,8 +348,7 @@ export default function LedgersPage() {
         defaultPageSize={10}
         isLoading={isLoading}
         onRowClick={(l) => {
-          const targetId = (l as any).partyId || l.id;
-          router.push(`/reports?tab=party-ledger&partyId=${targetId}`);
+          if (l.partyId) router.push(`/reports?tab=party-ledger&partyId=${l.partyId}`);
         }}
         emptyMessage={
           lang === "gu"
@@ -305,7 +376,7 @@ export default function LedgersPage() {
         mobileCardRender={(l) => (
           <div key={l.id || l.code} className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="tabular-nums font-bold text-slate-800">{l.code}</span>
+              <span className="tabular-nums font-bold text-slate-800">{l.code || "Auto"}</span>
               <StatusBadge status={l.isActive ? "ACTIVE" : "INACTIVE"} />
             </div>
             <div>
@@ -319,7 +390,16 @@ export default function LedgersPage() {
               <span className="tabular-nums font-bold text-slate-900">
                 ₹{Number(l.openingBalance || 0).toFixed(2)}{" "}
                 <span className="text-[10px] text-slate-500">
-                  ({l.openingBalanceType === "DEBIT" ? "Dr" : "Cr"})
+                  ({l.openingType === "DR" ? "Dr" : "Cr"})
+                </span>
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs text-slate-600">
+              <span>{lang === "gu" ? "હાલની સિલક" : "Current Balance"}</span>
+              <span className="tabular-nums font-bold text-slate-900">
+                ₹{Math.abs(Number(l.currentBalance ?? l.openingBalance ?? 0)).toFixed(2)}{" "}
+                <span className="text-[10px] text-slate-500">
+                  ({getCurrentBalanceSide(l)})
                 </span>
               </span>
             </div>
@@ -343,11 +423,10 @@ export default function LedgersPage() {
 
           <div>
             <label className="block text-[12px] font-medium text-slate-700 uppercase mb-1">
-              Account Code *
+              Account Code (optional)
             </label>
             <input
               type="text"
-              required
               value={formData.code}
               onChange={(e) =>
                 setFormData({ ...formData, code: e.target.value })

@@ -99,7 +99,7 @@ export function QuickSettingsModal({
   const [activeTab, setActiveTab] = useState<"invoice" | "party" | "items">(initialTab);
   const baseDefaults = voucherType === "purchase" ? DEFAULT_PURCHASE_QUICK_SETTINGS : DEFAULT_QUICK_SETTINGS;
   const [formData, setFormData] = useState<QuickSettingsConfig>(settings || baseDefaults);
-  
+
   // Custom field input states
   const [newInvoiceFieldName, setNewInvoiceFieldName] = useState("");
   const [isAddingInvoiceField, setIsAddingInvoiceField] = useState(false);
@@ -224,11 +224,11 @@ export function QuickSettingsModal({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-2xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-      <div 
+      <div
         className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl overflow-hidden flex flex-col border border-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header (Exact MyBillBook Design) */}
+        {/* Header (Exact myownBillBookDesign) */}
         <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-white">
           <h2 className="text-[15px] font-semibold text-[#182230]">Quick Settings</h2>
           <button
@@ -248,11 +248,10 @@ export function QuickSettingsModal({
             <button
               type="button"
               onClick={() => setActiveTab("invoice")}
-              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
-                activeTab === "invoice"
+              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${activeTab === "invoice"
                   ? "bg-blue-50 text-blue-700 font-bold border border-blue-200/60 shadow-2xs"
                   : "text-slate-600 hover:bg-slate-100"
-              }`}
+                }`}
             >
               <FileText className="w-4 h-4 shrink-0" />
               <span className="truncate">{docDetailsLabel}</span>
@@ -261,11 +260,10 @@ export function QuickSettingsModal({
             <button
               type="button"
               onClick={() => setActiveTab("party")}
-              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
-                activeTab === "party"
+              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${activeTab === "party"
                   ? "bg-blue-50 text-blue-700 font-bold border border-blue-200/60 shadow-2xs"
                   : "text-slate-600 hover:bg-slate-100"
-              }`}
+                }`}
             >
               <User className="w-4 h-4 shrink-0" />
               <span>Party Details</span>
@@ -274,11 +272,10 @@ export function QuickSettingsModal({
             <button
               type="button"
               onClick={() => setActiveTab("items")}
-              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${
-                activeTab === "items"
+              className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all cursor-pointer text-left ${activeTab === "items"
                   ? "bg-blue-50 text-blue-700 font-bold border border-blue-200/60 shadow-2xs"
                   : "text-slate-600 hover:bg-slate-100"
-              }`}
+                }`}
             >
               <ListChecks className="w-4 h-4 shrink-0" />
               <span>Item Table Details</span>
@@ -316,14 +313,12 @@ export function QuickSettingsModal({
                       <button
                         type="button"
                         onClick={() => handleToggle("enablePrefix")}
-                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                          formData.enablePrefix ? "bg-blue-600" : "bg-slate-200"
-                        }`}
+                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${formData.enablePrefix ? "bg-blue-600" : "bg-slate-200"
+                          }`}
                       >
                         <span
-                          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                            formData.enablePrefix ? "translate-x-4" : "translate-x-0"
-                          }`}
+                          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${formData.enablePrefix ? "translate-x-4" : "translate-x-0"
+                            }`}
                         />
                       </button>
                     </div>
@@ -373,7 +368,7 @@ export function QuickSettingsModal({
                   <h3 className="font-semibold text-slate-900 text-xs">
                     {customFieldsHeading}
                   </h3>
-                  
+
                   <div className="space-y-2">
                     {/* Due Date */}
                     <label className="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition-colors">
@@ -535,14 +530,12 @@ export function QuickSettingsModal({
                     <button
                       type="button"
                       onClick={() => handleToggle("showPartyBalance")}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        formData.showPartyBalance ? "bg-blue-600" : "bg-slate-200"
-                      }`}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${formData.showPartyBalance ? "bg-blue-600" : "bg-slate-200"
+                        }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                          formData.showPartyBalance ? "translate-x-4" : "translate-x-0"
-                        }`}
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${formData.showPartyBalance ? "translate-x-4" : "translate-x-0"
+                          }`}
                       />
                     </button>
                   </div>
@@ -558,14 +551,12 @@ export function QuickSettingsModal({
                     <button
                       type="button"
                       onClick={() => handleToggle("showShippingAddress")}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        formData.showShippingAddress ? "bg-blue-600" : "bg-slate-200"
-                      }`}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${formData.showShippingAddress ? "bg-blue-600" : "bg-slate-200"
+                        }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                          formData.showShippingAddress ? "translate-x-4" : "translate-x-0"
-                        }`}
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${formData.showShippingAddress ? "translate-x-4" : "translate-x-0"
+                          }`}
                       />
                     </button>
                   </div>
@@ -581,14 +572,12 @@ export function QuickSettingsModal({
                     <button
                       type="button"
                       onClick={() => handleToggle("showContactPerson")}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        formData.showContactPerson ? "bg-blue-600" : "bg-slate-200"
-                      }`}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${formData.showContactPerson ? "bg-blue-600" : "bg-slate-200"
+                        }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                          formData.showContactPerson ? "translate-x-4" : "translate-x-0"
-                        }`}
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${formData.showContactPerson ? "translate-x-4" : "translate-x-0"
+                          }`}
                       />
                     </button>
                   </div>
@@ -683,14 +672,12 @@ export function QuickSettingsModal({
                     <button
                       type="button"
                       onClick={() => handleToggle("showPurchasePrice")}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        formData.showPurchasePrice ? "bg-blue-600" : "bg-slate-200"
-                      }`}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${formData.showPurchasePrice ? "bg-blue-600" : "bg-slate-200"
+                        }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                          formData.showPurchasePrice ? "translate-x-4" : "translate-x-0"
-                        }`}
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${formData.showPurchasePrice ? "translate-x-4" : "translate-x-0"
+                          }`}
                       />
                     </button>
                   </div>
@@ -706,14 +693,12 @@ export function QuickSettingsModal({
                     <button
                       type="button"
                       onClick={() => handleToggle("showItemImage")}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        formData.showItemImage ? "bg-blue-600" : "bg-slate-200"
-                      }`}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${formData.showItemImage ? "bg-blue-600" : "bg-slate-200"
+                        }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                          formData.showItemImage ? "translate-x-4" : "translate-x-0"
-                        }`}
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${formData.showItemImage ? "translate-x-4" : "translate-x-0"
+                          }`}
                       />
                     </button>
                   </div>
@@ -734,14 +719,12 @@ export function QuickSettingsModal({
                     <button
                       type="button"
                       onClick={() => handleToggle("enablePriceHistory")}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        formData.enablePriceHistory ? "bg-blue-600" : "bg-slate-200"
-                      }`}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${formData.enablePriceHistory ? "bg-blue-600" : "bg-slate-200"
+                        }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                          formData.enablePriceHistory ? "translate-x-4" : "translate-x-0"
-                        }`}
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${formData.enablePriceHistory ? "translate-x-4" : "translate-x-0"
+                          }`}
                       />
                     </button>
                   </div>
@@ -835,14 +818,12 @@ export function QuickSettingsModal({
                     <button
                       type="button"
                       onClick={() => handleToggle("isTaxInclusive")}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        formData.isTaxInclusive ? "bg-blue-600" : "bg-slate-200"
-                      }`}
+                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${formData.isTaxInclusive ? "bg-blue-600" : "bg-slate-200"
+                        }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${
-                          formData.isTaxInclusive ? "translate-x-4" : "translate-x-0"
-                        }`}
+                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out ${formData.isTaxInclusive ? "translate-x-4" : "translate-x-0"
+                          }`}
                       />
                     </button>
                   </div>

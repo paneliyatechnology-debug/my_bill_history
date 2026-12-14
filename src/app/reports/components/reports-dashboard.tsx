@@ -42,7 +42,7 @@ interface ReportsDashboardProps {
   financialYear?: string;
 }
 
-// Complete catalog matching MyBillBook Reports Dashboard
+// Complete catalog matching myownBillBookReports Dashboard
 export const ALL_REPORTS: ReportItem[] = [
   // GST Category
   {

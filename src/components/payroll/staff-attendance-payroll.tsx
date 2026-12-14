@@ -306,7 +306,7 @@ export default function StaffAttendancePayrollView() {
         setPayments(mapped);
         try {
           localStorage.setItem(PAYMENTS_KEY, JSON.stringify(mapped));
-        } catch (e) {}
+        } catch (e) { }
       }
     } catch (err) {
       console.warn("Could not sync staff payments from server:", err);
@@ -671,8 +671,8 @@ export default function StaffAttendancePayrollView() {
         lang === "gu"
           ? `શું તમે ખરેખર ₹${formatInr(p.amount)} ની ચૂકવણી રદ કરવા માંગો છો? કેશ/બેંક બેલેન્સ પુનઃસ્થાપિત થશે.`
           : `Are you sure you want to cancel this ${p.type} payment of ₹${formatInr(
-              p.amount
-            )}? The accounting voucher will be reversed and the Cash/Bank balance restored.`
+            p.amount
+          )}? The accounting voucher will be reversed and the Cash/Bank balance restored.`
       )
     ) {
       return;
@@ -716,9 +716,9 @@ export default function StaffAttendancePayrollView() {
         setDetailStaff((prev) =>
           prev
             ? {
-                ...prev,
-                currentBalance: Math.round((prev.currentBalance + restoreAmt) * 100) / 100,
-              }
+              ...prev,
+              currentBalance: Math.round((prev.currentBalance + restoreAmt) * 100) / 100,
+            }
             : null
         );
       }
@@ -774,7 +774,7 @@ export default function StaffAttendancePayrollView() {
   return (
     <div className="min-h-screen bg-[#F8F9FB] p-3 sm:p-6 text-slate-800">
       <div className="max-w-7xl mx-auto space-y-5">
-        
+
         {/* ================================================================= */}
         {/* HEADER */}
         {/* ================================================================= */}
@@ -813,15 +813,14 @@ export default function StaffAttendancePayrollView() {
         {/* SUMMARY METRIC CARDS (Present, Absent, Half Day, Paid Leave, Weekly Off) */}
         {/* ================================================================= */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-          
+
           {/* Present */}
           <div
             onClick={() => setStatusFilter(statusFilter === "P" ? "ALL" : "P")}
-            className={`bg-white rounded-xl border p-4 sm:p-5 transition-all cursor-pointer shadow-2xs hover:shadow-xs ${
-              statusFilter === "P"
+            className={`bg-white rounded-xl border p-4 sm:p-5 transition-all cursor-pointer shadow-2xs hover:shadow-xs ${statusFilter === "P"
                 ? "border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/20"
                 : "border-slate-200 hover:border-emerald-300"
-            }`}
+              }`}
           >
             <div className="text-xs sm:text-sm font-semibold text-emerald-600">
               {lang === "gu" ? "હાજર (P)" : "Present (P)"}
@@ -834,11 +833,10 @@ export default function StaffAttendancePayrollView() {
           {/* Absent */}
           <div
             onClick={() => setStatusFilter(statusFilter === "A" ? "ALL" : "A")}
-            className={`bg-white rounded-xl border p-4 sm:p-5 transition-all cursor-pointer shadow-2xs hover:shadow-xs ${
-              statusFilter === "A"
+            className={`bg-white rounded-xl border p-4 sm:p-5 transition-all cursor-pointer shadow-2xs hover:shadow-xs ${statusFilter === "A"
                 ? "border-rose-500 ring-2 ring-rose-500/20 bg-rose-50/20"
                 : "border-slate-200 hover:border-rose-300"
-            }`}
+              }`}
           >
             <div className="text-xs sm:text-sm font-semibold text-rose-600">
               {lang === "gu" ? "ગેરહાજર (A)" : "Absent (A)"}
@@ -851,11 +849,10 @@ export default function StaffAttendancePayrollView() {
           {/* Half Day */}
           <div
             onClick={() => setStatusFilter(statusFilter === "HD" ? "ALL" : "HD")}
-            className={`bg-white rounded-xl border p-4 sm:p-5 transition-all cursor-pointer shadow-2xs hover:shadow-xs ${
-              statusFilter === "HD"
+            className={`bg-white rounded-xl border p-4 sm:p-5 transition-all cursor-pointer shadow-2xs hover:shadow-xs ${statusFilter === "HD"
                 ? "border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/20"
                 : "border-slate-200 hover:border-amber-300"
-            }`}
+              }`}
           >
             <div className="text-xs sm:text-sm font-semibold text-amber-600">
               {lang === "gu" ? "અડધો દિવસ (HD)" : "Half Day (HD)"}
@@ -868,11 +865,10 @@ export default function StaffAttendancePayrollView() {
           {/* Paid Leave */}
           <div
             onClick={() => setStatusFilter(statusFilter === "PL" ? "ALL" : "PL")}
-            className={`bg-white rounded-xl border p-4 sm:p-5 transition-all cursor-pointer shadow-2xs hover:shadow-xs ${
-              statusFilter === "PL"
+            className={`bg-white rounded-xl border p-4 sm:p-5 transition-all cursor-pointer shadow-2xs hover:shadow-xs ${statusFilter === "PL"
                 ? "border-blue-500 ring-2 ring-blue-500/20 bg-blue-50/20"
                 : "border-slate-200 hover:border-blue-300"
-            }`}
+              }`}
           >
             <div className="text-xs sm:text-sm font-semibold text-blue-600">
               {lang === "gu" ? "પગાર સાથે રજા (PL)" : "Paid Leave (PL)"}
@@ -885,11 +881,10 @@ export default function StaffAttendancePayrollView() {
           {/* Weekly Off */}
           <div
             onClick={() => setStatusFilter(statusFilter === "WO" ? "ALL" : "WO")}
-            className={`bg-white rounded-xl border p-4 sm:p-5 transition-all cursor-pointer shadow-2xs hover:shadow-xs col-span-2 sm:col-span-1 ${
-              statusFilter === "WO"
+            className={`bg-white rounded-xl border p-4 sm:p-5 transition-all cursor-pointer shadow-2xs hover:shadow-xs col-span-2 sm:col-span-1 ${statusFilter === "WO"
                 ? "border-slate-500 ring-2 ring-slate-500/20 bg-slate-50/50"
                 : "border-slate-200 hover:border-slate-400"
-            }`}
+              }`}
           >
             <div className="text-xs sm:text-sm font-semibold text-slate-600">
               {lang === "gu" ? "સાપ્તાહિક રજા (WO)" : "Weekly Off (WO)"}
@@ -905,7 +900,7 @@ export default function StaffAttendancePayrollView() {
         {/* DATE SELECTOR & ACTION BAR */}
         {/* ================================================================= */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-1">
-          
+
           {/* Date Picker Group */}
           <div className="flex items-center gap-3">
             <span className="text-sm sm:text-base font-semibold text-slate-900">
@@ -1019,7 +1014,7 @@ export default function StaffAttendancePayrollView() {
               <span>{lang === "gu" ? "બધાને હાજર માર્ક કરો" : "Mark All Present"}</span>
             </button>
 
-            {/* Add Staff Button - Primary Purple matching myBillBook */}
+            {/* Add Staff Button - Primary Purple matching myownBillBook*/}
             <button
               onClick={() => {
                 setFormError("");
@@ -1070,23 +1065,22 @@ export default function StaffAttendancePayrollView() {
               <button
                 key={st}
                 onClick={() => setStatusFilter(st)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
-                  statusFilter === st
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${statusFilter === st
                     ? "bg-[#4c3cce] text-white shadow-2xs"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                }`}
+                  }`}
               >
                 {st === "ALL"
                   ? lang === "gu" ? "બધા" : "All"
                   : st === "P"
-                  ? "Present"
-                  : st === "A"
-                  ? "Absent"
-                  : st === "HD"
-                  ? "Half Day"
-                  : st === "PL"
-                  ? "Paid Leave"
-                  : "Weekly Off"}
+                    ? "Present"
+                    : st === "A"
+                      ? "Absent"
+                      : st === "HD"
+                        ? "Half Day"
+                        : st === "PL"
+                          ? "Paid Leave"
+                          : "Weekly Off"}
               </button>
             ))}
           </div>
@@ -1141,7 +1135,7 @@ export default function StaffAttendancePayrollView() {
                         onClick={() => setDetailStaff(staff)}
                         className="cursor-pointer hover:bg-indigo-50/20 transition-colors"
                       >
-                        
+
                         {/* 1. Staff Name */}
                         <td className="py-4 px-4 sm:px-6">
                           <div className="flex items-center gap-3">
@@ -1190,21 +1184,20 @@ export default function StaffAttendancePayrollView() {
                         </td>
 
                         {/* 3. Attendance [ P ] [ A ] [ ... ] */}
-                        <td 
+                        <td
                           className="py-4 px-4 text-center"
                           onClick={(e) => e.stopPropagation()}
                         >
                           <div className="inline-flex items-center gap-1 bg-slate-50 p-1 rounded-lg border border-slate-200">
-                            
+
                             {/* Present Button */}
                             <button
                               type="button"
                               onClick={() => setAttendanceStatus(staff.id, "P")}
-                              className={`w-8 h-7 rounded text-xs font-bold transition-all ${
-                                isPresent
+                              className={`w-8 h-7 rounded text-xs font-bold transition-all ${isPresent
                                   ? "bg-emerald-600 text-white shadow-2xs"
                                   : "bg-white text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200"
-                              }`}
+                                }`}
                               title="Mark Present"
                             >
                               P
@@ -1214,11 +1207,10 @@ export default function StaffAttendancePayrollView() {
                             <button
                               type="button"
                               onClick={() => setAttendanceStatus(staff.id, "A")}
-                              className={`w-8 h-7 rounded text-xs font-bold transition-all ${
-                                isAbsent
+                              className={`w-8 h-7 rounded text-xs font-bold transition-all ${isAbsent
                                   ? "bg-rose-600 text-white shadow-2xs"
                                   : "bg-white text-slate-600 hover:bg-rose-50 hover:text-rose-700 border border-slate-200"
-                              }`}
+                                }`}
                               title="Mark Absent"
                             >
                               A
@@ -1232,15 +1224,14 @@ export default function StaffAttendancePayrollView() {
                                   e.stopPropagation();
                                   setActiveMenuStaffId(activeMenuStaffId === staff.id ? null : staff.id);
                                 }}
-                                className={`h-7 px-2 rounded text-xs font-bold transition-all flex items-center justify-center border ${
-                                  isOtherStatus
+                                className={`h-7 px-2 rounded text-xs font-bold transition-all flex items-center justify-center border ${isOtherStatus
                                     ? att.status === "HD"
                                       ? "bg-amber-500 text-white border-amber-500"
                                       : att.status === "PL"
-                                      ? "bg-blue-600 text-white border-blue-600"
-                                      : "bg-slate-600 text-white border-slate-600"
+                                        ? "bg-blue-600 text-white border-blue-600"
+                                        : "bg-slate-600 text-white border-slate-600"
                                     : "bg-white text-slate-500 hover:bg-slate-100 border-slate-200"
-                                }`}
+                                  }`}
                                 title="More attendance options"
                               >
                                 {att.status === "HD" ? "HD" : att.status === "PL" ? "PL" : att.status === "WO" ? "WO" : "..."}
@@ -1250,27 +1241,24 @@ export default function StaffAttendancePayrollView() {
                                 <div className="absolute left-1/2 -translate-x-1/2 mt-1 w-44 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-40 text-left">
                                   <button
                                     onClick={() => setAttendanceStatus(staff.id, "HD")}
-                                    className={`w-full px-3 py-1.5 text-xs text-left flex items-center gap-2 hover:bg-amber-50 hover:text-amber-700 ${
-                                      att.status === "HD" ? "font-bold text-amber-600 bg-amber-50/50" : "text-slate-700"
-                                    }`}
+                                    className={`w-full px-3 py-1.5 text-xs text-left flex items-center gap-2 hover:bg-amber-50 hover:text-amber-700 ${att.status === "HD" ? "font-bold text-amber-600 bg-amber-50/50" : "text-slate-700"
+                                      }`}
                                   >
                                     <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
                                     <span>Half Day (HD)</span>
                                   </button>
                                   <button
                                     onClick={() => setAttendanceStatus(staff.id, "PL")}
-                                    className={`w-full px-3 py-1.5 text-xs text-left flex items-center gap-2 hover:bg-blue-50 hover:text-blue-700 ${
-                                      att.status === "PL" ? "font-bold text-blue-600 bg-blue-50/50" : "text-slate-700"
-                                    }`}
+                                    className={`w-full px-3 py-1.5 text-xs text-left flex items-center gap-2 hover:bg-blue-50 hover:text-blue-700 ${att.status === "PL" ? "font-bold text-blue-600 bg-blue-50/50" : "text-slate-700"
+                                      }`}
                                   >
                                     <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
                                     <span>Paid Leave (PL)</span>
                                   </button>
                                   <button
                                     onClick={() => setAttendanceStatus(staff.id, "WO")}
-                                    className={`w-full px-3 py-1.5 text-xs text-left flex items-center gap-2 hover:bg-slate-100 hover:text-slate-800 ${
-                                      att.status === "WO" ? "font-bold text-slate-800 bg-slate-100" : "text-slate-700"
-                                    }`}
+                                    className={`w-full px-3 py-1.5 text-xs text-left flex items-center gap-2 hover:bg-slate-100 hover:text-slate-800 ${att.status === "WO" ? "font-bold text-slate-800 bg-slate-100" : "text-slate-700"
+                                      }`}
                                   >
                                     <span className="w-2.5 h-2.5 rounded-full bg-slate-500"></span>
                                     <span>Weekly Off (WO)</span>
@@ -1291,7 +1279,7 @@ export default function StaffAttendancePayrollView() {
                         </td>
 
                         {/* 4. Check In - Check Out */}
-                        <td 
+                        <td
                           className="py-4 px-4 text-center"
                           onClick={(e) => e.stopPropagation()}
                         >
@@ -1323,7 +1311,7 @@ export default function StaffAttendancePayrollView() {
                         </td>
 
                         {/* 6. Actions */}
-                        <td 
+                        <td
                           className="py-4 px-4 text-right"
                           onClick={(e) => e.stopPropagation()}
                         >
@@ -1395,7 +1383,7 @@ export default function StaffAttendancePayrollView() {
       {showAddStaffModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-2xs animate-fade-in">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden">
-            
+
             {/* Modal Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
               <h2 className="text-[15px] sm:text-[15px] font-semibold text-[#182230]">
@@ -1418,7 +1406,7 @@ export default function StaffAttendancePayrollView() {
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                
+
                 {/* 1. Name * */}
                 <div>
                   <label className="block text-[12px] font-medium text-slate-700 mb-1.5">
@@ -1829,7 +1817,7 @@ export default function StaffAttendancePayrollView() {
                   <div className="flex-1">{paymentError}</div>
                 </div>
               )}
-              
+
               {/* Current balance card */}
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between">
                 <span className="text-xs text-slate-500">Current Outstanding:</span>
@@ -1858,11 +1846,10 @@ export default function StaffAttendancePayrollView() {
                           }
                         }
                       }}
-                      className={`py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors border ${
-                        paymentType === t
+                      className={`py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors border ${paymentType === t
                           ? "bg-[#4c3cce] text-white border-[#4c3cce]"
                           : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       {t}
                     </button>
@@ -2036,7 +2023,7 @@ export default function StaffAttendancePayrollView() {
             </div>
 
             <div className="p-6 space-y-6">
-              
+
               {/* Salary Summary Cards */}
               <div className="grid grid-cols-3 gap-3">
                 <div className="bg-slate-50 rounded-xl p-3 border border-slate-200">

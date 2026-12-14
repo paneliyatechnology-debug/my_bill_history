@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "../../../../../context/auth-context";
 import { apiClient } from "../../../../../lib/api-client";
 import { mailResultMessage, sendAppEmail } from "../../../../../lib/send-app-email";
+import { buildVoucherPdfAttachment } from "@/lib/email-document-attachments";
 import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
 import {
   DynamicThemedInvoice,
@@ -340,15 +341,12 @@ export default function CreditNoteViewPage() {
     if (!to) return;
     try {
       const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
-      const viewUrl = typeof window !== "undefined" ? window.location.href : "";
       const result = await sendAppEmail({
         to: to.trim(),
         category: "credit_note",
         subject: `Credit Note ${data.returnNumber} from ${companyName}`,
         heading: `Credit Note ${data.returnNumber}`,
         intro: `${companyName} has issued and shared this credit note with you.`,
-        actionUrl: viewUrl,
-        actionLabel: "View Credit Note →",
         companyName,
         details: [
           { label: "Credit Note Number", value: data.returnNumber },
@@ -356,8 +354,17 @@ export default function CreditNoteViewPage() {
           { label: "Date", value: formatDisplayDate(data.returnDate) },
           { label: "Total Amount", value: formatInr(data.grandTotal) },
         ],
-        note: "This credit note has been recorded on your account and can be adjusted against future invoices.",
-        text: `Open the credit note in myownbillbook to print or download it: ${viewUrl}`,
+        note: "The credit note PDF is attached for your records and future adjustment.",
+        text: `Please find attached Credit Note ${data.returnNumber} from ${companyName}.`,
+        attachments: [buildVoucherPdfAttachment({
+          filename: `Credit-Note-${data.returnNumber}`,
+          title: "Credit Note",
+          companyName,
+          documentNumber: data.returnNumber,
+          date: formatDisplayDate(data.returnDate),
+          partyName: data.party?.name || "—",
+          grandTotal: formatInr(data.grandTotal),
+        })],
       });
       showToast(mailResultMessage(result, lang === "gu" ? "gu" : "en"));
     } catch (err: any) {

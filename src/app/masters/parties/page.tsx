@@ -106,7 +106,7 @@ export default function PartiesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // MyBillBook Master-Detail & Dashboard States
+  // myownBillBookMaster-Detail & Dashboard States
   const [selectedParty, setSelectedParty] = useState<Party | null>(null);
   const [isSinglePartyView, setIsSinglePartyView] = useState(false);
   const [partyDetailTab, setPartyDetailTab] = useState<"transactions" | "profile" | "notes" | "appointments" | "ledger" | "items">("transactions");
@@ -479,16 +479,16 @@ export default function PartiesPage() {
         setSelectedParty((curr) =>
           curr && curr.id === detail.id
             ? {
-                ...curr,
-                creditLimit: detail.creditLimit !== undefined ? Number(detail.creditLimit) : curr.creditLimit,
-                creditDays: detail.creditDays !== undefined ? Number(detail.creditDays) : curr.creditDays,
-                openingBalance: detail.openingBalance !== undefined ? Number(detail.openingBalance) : curr.openingBalance,
-                openingType: detail.openingType || curr.openingType,
-              }
+              ...curr,
+              creditLimit: detail.creditLimit !== undefined ? Number(detail.creditLimit) : curr.creditLimit,
+              creditDays: detail.creditDays !== undefined ? Number(detail.creditDays) : curr.creditDays,
+              openingBalance: detail.openingBalance !== undefined ? Number(detail.openingBalance) : curr.openingBalance,
+              openingType: detail.openingType || curr.openingType,
+            }
             : curr
         );
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
     };
@@ -522,7 +522,7 @@ export default function PartiesPage() {
               setSelectedParty(data);
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       }
     }
   }, [parties, selectedParty?.id]);
@@ -558,17 +558,17 @@ export default function PartiesPage() {
         const sales = Array.isArray(salesRes?.items)
           ? salesRes.items
           : Array.isArray(salesRes?.data)
-          ? salesRes.data
-          : Array.isArray(salesRes)
-          ? salesRes
-          : [];
+            ? salesRes.data
+            : Array.isArray(salesRes)
+              ? salesRes
+              : [];
         const purch = Array.isArray(purchRes?.items)
           ? purchRes.items
           : Array.isArray(purchRes?.data)
-          ? purchRes.data
-          : Array.isArray(purchRes)
-          ? purchRes
-          : [];
+            ? purchRes.data
+            : Array.isArray(purchRes)
+              ? purchRes
+              : [];
         const combined = [
           ...sales.map((s: any) => ({
             id: s.id,
@@ -1029,10 +1029,10 @@ export default function PartiesPage() {
             {p.type === "CUSTOMER"
               ? "Customer"
               : p.type === "SUPPLIER"
-              ? "Supplier"
-              : p.type === "BOTH"
-              ? "Both"
-              : p.type}
+                ? "Supplier"
+                : p.type === "BOTH"
+                  ? "Both"
+                  : p.type}
           </span>
         ),
       },
@@ -1186,8 +1186,8 @@ export default function PartiesPage() {
                     selectedParty.type === "CUSTOMER"
                       ? "info"
                       : selectedParty.type === "SUPPLIER"
-                      ? "purple"
-                      : "neutral"
+                        ? "purple"
+                        : "neutral"
                   }
                 >
                   {selectedParty.type}
@@ -1229,100 +1229,97 @@ export default function PartiesPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left Pane: Party List (hidden in single-party focused view) */}
             {!isSinglePartyView && (
-            <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-subtle overflow-hidden flex flex-col h-[calc(100vh-210px)] min-h-[520px]">
-              {/* Search & Filter Header */}
-              <div className="p-3 border-b border-slate-100 space-y-2 bg-slate-50/70">
-                <div className="relative">
-                  <input
-                    type="text"
-                    placeholder={lang === "gu" ? "નામ અથવા ફોન શોધો..." : "Search party..."}
-                    value={detailSearch}
-                    onChange={(e) => setDetailSearch(e.target.value)}
-                    className="w-full pl-8 pr-3 py-1.5 text-[13px] bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#1677E8] font-medium h-10"
-                  />
-                  <svg className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
+              <div className="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-subtle overflow-hidden flex flex-col h-[calc(100vh-210px)] min-h-[520px]">
+                {/* Search & Filter Header */}
+                <div className="p-3 border-b border-slate-100 space-y-2 bg-slate-50/70">
+                  <div className="relative">
+                    <input
+                      type="text"
+                      placeholder={lang === "gu" ? "નામ અથવા ફોન શોધો..." : "Search party..."}
+                      value={detailSearch}
+                      onChange={(e) => setDetailSearch(e.target.value)}
+                      className="w-full pl-8 pr-3 py-1.5 text-[13px] bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-[#1677E8] font-medium h-10"
+                    />
+                    <svg className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                  </div>
+
+                  <div className="flex items-center gap-1 bg-slate-200/50 p-1 rounded-xl">
+                    {["ALL", "CUSTOMER", "SUPPLIER"].map((t) => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => setTypeFilter(t)}
+                        className={`flex-1 py-1 text-[11px] font-bold rounded-lg transition-colors cursor-pointer ${typeFilter === t
+                            ? "bg-white text-teal-700 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                          }`}
+                      >
+                        {t === "ALL" ? "All" : t === "CUSTOMER" ? "Customer" : "Supplier"}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-1 bg-slate-200/50 p-1 rounded-xl">
-                  {["ALL", "CUSTOMER", "SUPPLIER"].map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => setTypeFilter(t)}
-                      className={`flex-1 py-1 text-[11px] font-bold rounded-lg transition-colors cursor-pointer ${
-                        typeFilter === t
-                          ? "bg-white text-teal-700 shadow-xs"
-                          : "text-slate-600 hover:text-slate-900"
-                      }`}
-                    >
-                      {t === "ALL" ? "All" : t === "CUSTOMER" ? "Customer" : "Supplier"}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Scrollable Party Cards */}
-              <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
-                {displayParties
-                  .filter((p) =>
-                    detailSearch
-                      ? p.name.toLowerCase().includes(detailSearch.toLowerCase()) ||
+                {/* Scrollable Party Cards */}
+                <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+                  {displayParties
+                    .filter((p) =>
+                      detailSearch
+                        ? p.name.toLowerCase().includes(detailSearch.toLowerCase()) ||
                         (p.nameGujarati && p.nameGujarati.toLowerCase().includes(detailSearch.toLowerCase())) ||
                         (p.phone && p.phone.includes(detailSearch)) ||
                         (p.gstin && p.gstin.toLowerCase().includes(detailSearch.toLowerCase()))
-                      : true
-                  )
-                  .map((p) => {
-                    const isSelected = p.id === selectedParty.id;
-                    const bal = Number(p.balance || 0);
-                    return (
-                      <div
-                        key={p.id}
-                        onClick={() => setSelectedParty(p)}
-                        className={`p-3 cursor-pointer transition-colors flex items-center justify-between gap-3 ${
-                          isSelected
-                            ? "bg-teal-50/70 border-l-4 border-teal-600"
-                            : "hover:bg-slate-50 border-l-4 border-transparent"
-                        }`}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="font-bold text-xs text-slate-900 truncate flex items-center gap-1.5">
-                            <span>{p.name}</span>
-                          </div>
-                          {lang === "gu" && p.nameGujarati && (
-                            <div className="text-[10px] text-slate-500 truncate">{p.nameGujarati}</div>
-                          )}
-                          <div className="text-[11px] text-slate-500 tabular-nums mt-0.5 truncate">
-                            {p.phone || "No phone"}
-                          </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <div
-                            className={`text-xs tabular-nums font-bold ${
-                              bal <= 0
-                                ? "text-slate-500"
-                                : p.type === "SUPPLIER"
-                                ? "text-rose-600"
-                                : "text-emerald-700"
+                        : true
+                    )
+                    .map((p) => {
+                      const isSelected = p.id === selectedParty.id;
+                      const bal = Number(p.balance || 0);
+                      return (
+                        <div
+                          key={p.id}
+                          onClick={() => setSelectedParty(p)}
+                          className={`p-3 cursor-pointer transition-colors flex items-center justify-between gap-3 ${isSelected
+                              ? "bg-teal-50/70 border-l-4 border-teal-600"
+                              : "hover:bg-slate-50 border-l-4 border-transparent"
                             }`}
-                          >
-                            {bal <= 0 ? "₹ 0" : (
-                              <span>
-                                {p.type === "SUPPLIER" ? "↑" : "↓"} ₹{bal.toLocaleString("en-IN")}
-                              </span>
+                        >
+                          <div className="min-w-0 flex-1">
+                            <div className="font-bold text-xs text-slate-900 truncate flex items-center gap-1.5">
+                              <span>{p.name}</span>
+                            </div>
+                            {lang === "gu" && p.nameGujarati && (
+                              <div className="text-[10px] text-slate-500 truncate">{p.nameGujarati}</div>
                             )}
+                            <div className="text-[11px] text-slate-500 tabular-nums mt-0.5 truncate">
+                              {p.phone || "No phone"}
+                            </div>
                           </div>
-                          <span className="text-[10px] text-slate-400 capitalize">
-                            {p.type.toLowerCase()}
-                          </span>
+                          <div className="text-right shrink-0">
+                            <div
+                              className={`text-xs tabular-nums font-bold ${bal <= 0
+                                  ? "text-slate-500"
+                                  : p.type === "SUPPLIER"
+                                    ? "text-rose-600"
+                                    : "text-emerald-700"
+                                }`}
+                            >
+                              {bal <= 0 ? "₹ 0" : (
+                                <span>
+                                  {p.type === "SUPPLIER" ? "↑" : "↓"} ₹{bal.toLocaleString("en-IN")}
+                                </span>
+                              )}
+                            </div>
+                            <span className="text-[10px] text-slate-400 capitalize">
+                              {p.type.toLowerCase()}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                </div>
               </div>
-            </div>
             )}
 
             {/* Right Pane: Selected Party Master Details & Tabs */}
@@ -1349,8 +1346,8 @@ export default function PartiesPage() {
                             selectedParty.type === "CUSTOMER"
                               ? "info"
                               : selectedParty.type === "SUPPLIER"
-                              ? "purple"
-                              : "neutral"
+                                ? "purple"
+                                : "neutral"
                           }
                         >
                           {selectedParty.type}
@@ -1423,13 +1420,12 @@ export default function PartiesPage() {
                       {selectedParty.type === "SUPPLIER" ? "You'll Give" : "You'll Get"} (Balance)
                     </div>
                     <div
-                      className={`typo-amount-secondary mt-0.5 ${
-                        Number(selectedParty.balance || 0) <= 0
+                      className={`typo-amount-secondary mt-0.5 ${Number(selectedParty.balance || 0) <= 0
                           ? "text-slate-700"
                           : selectedParty.type === "SUPPLIER"
-                          ? "text-rose-600"
-                          : "text-emerald-700"
-                      }`}
+                            ? "text-rose-600"
+                            : "text-emerald-700"
+                        }`}
                     >
                       {Number(selectedParty.balance || 0) <= 0
                         ? "₹ 0"
@@ -1467,11 +1463,10 @@ export default function PartiesPage() {
                 <button
                   type="button"
                   onClick={() => setPartyDetailTab("transactions")}
-                  className={`px-4 py-2.5 typo-tab border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    partyDetailTab === "transactions"
+                  className={`px-4 py-2.5 typo-tab border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${partyDetailTab === "transactions"
                       ? "border-teal-600 text-teal-600"
                       : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
+                    }`}
                 >
                   <span>{lang === "gu" ? "વ્યવહારો" : "Transactions"}</span>
                   <span className="bg-slate-100 text-slate-600 typo-badge px-1.5 py-0.5 rounded-full">
@@ -1482,11 +1477,10 @@ export default function PartiesPage() {
                 <button
                   type="button"
                   onClick={() => setPartyDetailTab("profile")}
-                  className={`px-4 py-2.5 typo-tab border-b-2 transition-colors cursor-pointer ${
-                    partyDetailTab === "profile"
+                  className={`px-4 py-2.5 typo-tab border-b-2 transition-colors cursor-pointer ${partyDetailTab === "profile"
                       ? "border-teal-600 text-teal-600"
                       : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
+                    }`}
                 >
                   {lang === "gu" ? "પ્રોફાઇલ" : "Profile"}
                 </button>
@@ -1494,11 +1488,10 @@ export default function PartiesPage() {
                 <button
                   type="button"
                   onClick={() => setPartyDetailTab("notes")}
-                  className={`px-4 py-2.5 typo-tab border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    partyDetailTab === "notes"
+                  className={`px-4 py-2.5 typo-tab border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${partyDetailTab === "notes"
                       ? "border-teal-600 text-teal-600"
                       : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
+                    }`}
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>{lang === "gu" ? "નોંધ" : "Notes"}</span>
@@ -1510,11 +1503,10 @@ export default function PartiesPage() {
                 <button
                   type="button"
                   onClick={() => setPartyDetailTab("appointments")}
-                  className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${
-                    partyDetailTab === "appointments"
+                  className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer flex items-center gap-1.5 ${partyDetailTab === "appointments"
                       ? "border-teal-600 text-teal-600"
                       : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
+                    }`}
                 >
                   <Calendar className="w-3.5 h-3.5" />
                   <span>{lang === "gu" ? "મુલાકાત" : "Appointments"}</span>
@@ -1526,11 +1518,10 @@ export default function PartiesPage() {
                 <button
                   type="button"
                   onClick={() => setPartyDetailTab("ledger")}
-                  className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
-                    partyDetailTab === "ledger"
+                  className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer ${partyDetailTab === "ledger"
                       ? "border-teal-600 text-teal-600"
                       : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
+                    }`}
                 >
                   {lang === "gu" ? "ખાતાવહી (Statement)" : "Ledger (Statement)"}
                 </button>
@@ -1538,11 +1529,10 @@ export default function PartiesPage() {
                 <button
                   type="button"
                   onClick={() => setPartyDetailTab("items")}
-                  className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer ${
-                    partyDetailTab === "items"
+                  className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors cursor-pointer ${partyDetailTab === "items"
                       ? "border-teal-600 text-teal-600"
                       : "border-transparent text-slate-500 hover:text-slate-800"
-                  }`}
+                    }`}
                 >
                   {lang === "gu" ? "આઇટમ રિપોર્ટ" : "Item Wise Report"}
                 </button>
@@ -1839,11 +1829,10 @@ export default function PartiesPage() {
                             key={tab}
                             type="button"
                             onClick={() => setApptFilter(tab)}
-                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                              apptFilter === tab
+                            className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${apptFilter === tab
                                 ? "bg-purple-600 text-white"
                                 : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                            }`}
+                              }`}
                           >
                             {tab === "ALL" ? "All" : tab === "SCHEDULED" ? "Upcoming" : "Completed"}
                           </button>
@@ -1892,110 +1881,107 @@ export default function PartiesPage() {
                             const hasTime = Boolean(a.time && String(a.time).trim());
                             const createdText = a.createdAt ? formatDate(a.createdAt, "") : "";
                             return (
-                          <div
-                            key={a.id}
-                            className={`bg-white p-4 rounded-xl border shadow-sm transition-all space-y-3 relative ${
-                              isDone ? "border-emerald-200/80 bg-emerald-50/10" : "border-slate-200/80 hover:border-purple-200"
-                            }`}
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <h4 className={`font-bold text-sm ${isDone ? "text-slate-500 line-through" : "text-slate-900"}`}>
-                                  {a.title}
-                                </h4>
-                                <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                                    <Calendar className="w-3 h-3 text-purple-600" />
-                                    <span>{formatDate(a.date)}</span>
-                                  </span>
-                                  {hasTime && (
-                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">
-                                      <span>{a.time}</span>
+                              <div
+                                key={a.id}
+                                className={`bg-white p-4 rounded-xl border shadow-sm transition-all space-y-3 relative ${isDone ? "border-emerald-200/80 bg-emerald-50/10" : "border-slate-200/80 hover:border-purple-200"
+                                  }`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div>
+                                    <h4 className={`font-bold text-sm ${isDone ? "text-slate-500 line-through" : "text-slate-900"}`}>
+                                      {a.title}
+                                    </h4>
+                                    <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                        <Calendar className="w-3 h-3 text-purple-600" />
+                                        <span>{formatDate(a.date)}</span>
+                                      </span>
+                                      {hasTime && (
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-700">
+                                          <span>{a.time}</span>
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center gap-1 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleToggleAppointmentStatus(a)}
+                                      title={isDone ? "Reopen Appointment" : "Mark Completed"}
+                                      className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${isDone
+                                          ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                                          : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                                        }`}
+                                    >
+                                      {isDone ? "Reopen" : "✓ Done"}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingApptId(a.id);
+                                        setApptTitle(a.title || "");
+                                        setApptDescription(a.description || a.descriptions || "");
+                                        setApptDate(a.date ? String(a.date).slice(0, 10) : "");
+                                        setApptTime(a.time || "11:00 AM");
+                                        setApptStatus(statusUpper);
+                                        setIsAddAppointmentModalOpen(true);
+                                      }}
+                                      title="Edit / Reschedule"
+                                      className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteAppointment(a.id)}
+                                      title="Cancel Appointment"
+                                      className="text-slate-400 hover:text-rose-600 text-xs transition-colors p-1.5 rounded-lg hover:bg-rose-50 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {a.description && (
+                                  <p className="text-xs text-slate-600 leading-relaxed">
+                                    {a.description}
+                                  </p>
+                                )}
+
+                                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2">
+                                    <span
+                                      className={`text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded border ${statusUpper === "COMPLETED"
+                                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                          : statusUpper === "CANCELLED" || statusUpper === "MISSED"
+                                            ? "bg-rose-50 text-rose-700 border-rose-200"
+                                            : "bg-blue-50 text-blue-700 border-blue-200"
+                                        }`}
+                                    >
+                                      {statusUpper}
+                                    </span>
+                                    {selectedParty?.phone && !isDone && (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const phone = String(selectedParty.phone).replace(/[^0-9]/g, "");
+                                          const waPhone = phone.startsWith("91") ? phone : `91${phone}`;
+                                          const msg = `Hello ${selectedParty.name}, reminder for our scheduled follow-up "${a.title}" on ${formatDate(a.date)}${hasTime ? ` at ${a.time}` : ""}.`;
+                                          window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, "_blank");
+                                        }}
+                                        className="text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer"
+                                      >
+                                        WhatsApp Reminder
+                                      </button>
+                                    )}
+                                  </div>
+                                  {createdText && (
+                                    <span className="text-[11px] text-slate-400 tabular-nums">
+                                      Created: {createdText}
                                     </span>
                                   )}
                                 </div>
                               </div>
-                              <div className="flex items-center gap-1 shrink-0">
-                                <button
-                                  type="button"
-                                  onClick={() => handleToggleAppointmentStatus(a)}
-                                  title={isDone ? "Reopen Appointment" : "Mark Completed"}
-                                  className={`px-2 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                                    isDone
-                                      ? "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                                      : "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
-                                  }`}
-                                >
-                                  {isDone ? "Reopen" : "✓ Done"}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditingApptId(a.id);
-                                    setApptTitle(a.title || "");
-                                    setApptDescription(a.description || a.descriptions || "");
-                                    setApptDate(a.date ? String(a.date).slice(0, 10) : "");
-                                    setApptTime(a.time || "11:00 AM");
-                                    setApptStatus(statusUpper);
-                                    setIsAddAppointmentModalOpen(true);
-                                  }}
-                                  title="Edit / Reschedule"
-                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
-                                >
-                                  Edit
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDeleteAppointment(a.id)}
-                                  title="Cancel Appointment"
-                                  className="text-slate-400 hover:text-rose-600 text-xs transition-colors p-1.5 rounded-lg hover:bg-rose-50 cursor-pointer"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              </div>
-                            </div>
-
-                            {a.description && (
-                              <p className="text-xs text-slate-600 leading-relaxed">
-                                {a.description}
-                              </p>
-                            )}
-
-                            <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2">
-                                <span
-                                  className={`text-[10px] font-bold tracking-wider uppercase px-2 py-0.5 rounded border ${
-                                    statusUpper === "COMPLETED"
-                                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                      : statusUpper === "CANCELLED" || statusUpper === "MISSED"
-                                        ? "bg-rose-50 text-rose-700 border-rose-200"
-                                        : "bg-blue-50 text-blue-700 border-blue-200"
-                                  }`}
-                                >
-                                  {statusUpper}
-                                </span>
-                                {selectedParty?.phone && !isDone && (
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const phone = String(selectedParty.phone).replace(/[^0-9]/g, "");
-                                      const waPhone = phone.startsWith("91") ? phone : `91${phone}`;
-                                      const msg = `Hello ${selectedParty.name}, reminder for our scheduled follow-up "${a.title}" on ${formatDate(a.date)}${hasTime ? ` at ${a.time}` : ""}.`;
-                                      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, "_blank");
-                                    }}
-                                    className="text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer"
-                                  >
-                                    WhatsApp Reminder
-                                  </button>
-                                )}
-                              </div>
-                              {createdText && (
-                                <span className="text-[11px] text-slate-400 tabular-nums">
-                                  Created: {createdText}
-                                </span>
-                              )}
-                            </div>
-                          </div>
                             );
                           })}
                       </div>
@@ -2203,11 +2189,10 @@ export default function PartiesPage() {
             {/* Card 1: Customers */}
             <div
               onClick={() => setTypeFilter(typeFilter === "CUSTOMER" ? "ALL" : "CUSTOMER")}
-              className={`rounded-2xl border-2 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group ${
-                typeFilter === "CUSTOMER"
+              className={`rounded-2xl border-2 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group ${typeFilter === "CUSTOMER"
                   ? "bg-blue-50/70 border-blue-500 ring-2 ring-blue-200/80 shadow-xs"
                   : "bg-white border-blue-200 hover:bg-gradient-to-br hover:from-blue-50/90 hover:to-blue-100/50 hover:border-blue-500"
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-blue-600 flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-blue-100/90 transition-all">
@@ -2234,11 +2219,10 @@ export default function PartiesPage() {
             {/* Card 2: Suppliers */}
             <div
               onClick={() => setTypeFilter(typeFilter === "SUPPLIER" ? "ALL" : "SUPPLIER")}
-              className={`rounded-2xl border-2 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group ${
-                typeFilter === "SUPPLIER"
+              className={`rounded-2xl border-2 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group ${typeFilter === "SUPPLIER"
                   ? "bg-indigo-50/70 border-indigo-500 ring-2 ring-indigo-200/80 shadow-xs"
                   : "bg-white border-indigo-200 hover:bg-gradient-to-br hover:from-indigo-50/90 hover:to-indigo-100/50 hover:border-indigo-500"
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 text-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-indigo-100/90 transition-all">
@@ -2266,11 +2250,10 @@ export default function PartiesPage() {
             {/* Card 3: To Collect (Receivable) */}
             <div
               onClick={() => setTypeFilter(typeFilter === "RECEIVABLE" ? "ALL" : "RECEIVABLE")}
-              className={`rounded-2xl border-2 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group ${
-                typeFilter === "RECEIVABLE"
+              className={`rounded-2xl border-2 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group ${typeFilter === "RECEIVABLE"
                   ? "bg-emerald-50/70 border-emerald-500 ring-2 ring-emerald-200/80 shadow-xs"
                   : "bg-white border-emerald-200 hover:bg-gradient-to-br hover:from-emerald-50/90 hover:to-emerald-100/50 hover:border-emerald-500"
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-12 h-12 rounded-2xl bg-emerald-50 border border-emerald-100 text-emerald-600 font-bold text-xl flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-emerald-100/90 transition-all">
@@ -2296,11 +2279,10 @@ export default function PartiesPage() {
             {/* Card 4: To Pay (Payable) */}
             <div
               onClick={() => setTypeFilter(typeFilter === "PAYABLE" ? "ALL" : "PAYABLE")}
-              className={`rounded-2xl border-2 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group ${
-                typeFilter === "PAYABLE"
+              className={`rounded-2xl border-2 p-4 sm:p-5 flex items-center justify-between gap-3 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group ${typeFilter === "PAYABLE"
                   ? "bg-rose-50/70 border-rose-500 ring-2 ring-rose-200/80 shadow-xs"
                   : "bg-white border-rose-200 hover:bg-gradient-to-br hover:from-rose-50/90 hover:to-rose-100/50 hover:border-rose-500"
-              }`}
+                }`}
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 <div className="w-12 h-12 rounded-2xl bg-rose-50 border border-rose-100 text-rose-600 flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-rose-100/90 transition-all">
@@ -2335,21 +2317,21 @@ export default function PartiesPage() {
             renderBulkActions={
               hasPermission("parties", "delete")
                 ? (ids) => (
-                    <button
-                      type="button"
-                      onClick={() => setIsBulkDeleteModalOpen(true)}
-                      className="inline-flex items-center gap-1.5 h-10 px-3.5 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-[13px] font-medium rounded-xl shadow-sm transition-all cursor-pointer"
-                    >
-                      <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
-                      <span>
-                        {lang === "gu"
-                          ? `પસંદ કરેલ કાઢી નાખો (${ids.size})`
-                          : `Delete Selected (${ids.size})`}
-                      </span>
-                    </button>
-                  )
+                  <button
+                    type="button"
+                    onClick={() => setIsBulkDeleteModalOpen(true)}
+                    className="inline-flex items-center gap-1.5 h-10 px-3.5 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-[13px] font-medium rounded-xl shadow-sm transition-all cursor-pointer"
+                  >
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    <span>
+                      {lang === "gu"
+                        ? `પસંદ કરેલ કાઢી નાખો (${ids.size})`
+                        : `Delete Selected (${ids.size})`}
+                    </span>
+                  </button>
+                )
                 : undefined
             }
             data={displayParties}
@@ -2364,10 +2346,10 @@ export default function PartiesPage() {
             customSearchFn={(p, q) =>
               Boolean(
                 p.name.toLowerCase().includes(q) ||
-                  (p.nameGujarati && p.nameGujarati.toLowerCase().includes(q)) ||
-                  (p.phone && p.phone.includes(q)) ||
-                  (p.gstin && p.gstin.toLowerCase().includes(q)) ||
-                  (p.stateCode && p.stateCode.toLowerCase().includes(q))
+                (p.nameGujarati && p.nameGujarati.toLowerCase().includes(q)) ||
+                (p.phone && p.phone.includes(q)) ||
+                (p.gstin && p.gstin.toLowerCase().includes(q)) ||
+                (p.stateCode && p.stateCode.toLowerCase().includes(q))
               )
             }
             isLoading={isLoading}
@@ -2432,8 +2414,8 @@ export default function PartiesPage() {
                           p.type === "CUSTOMER"
                             ? "info"
                             : p.type === "SUPPLIER"
-                            ? "purple"
-                            : "neutral"
+                              ? "purple"
+                              : "neutral"
                         }
                       >
                         {p.type === "CUSTOMER" ? "Customer" : p.type === "SUPPLIER" ? "Supplier" : p.type}
@@ -2621,12 +2603,12 @@ export default function PartiesPage() {
                           ? "ચકાસી રહ્યા છીએ..."
                           : "Verifying..."
                         : verifiedGstinData
-                        ? lang === "gu"
-                          ? "ફરી ચકાસો"
-                          : "Re-verify"
-                        : lang === "gu"
-                        ? "વેરિફાઈ જીએસટી"
-                        : "Verify GSTIN"}
+                          ? lang === "gu"
+                            ? "ફરી ચકાસો"
+                            : "Re-verify"
+                          : lang === "gu"
+                            ? "વેરિફાઈ જીએસટી"
+                            : "Verify GSTIN"}
                     </span>
                   </button>
                 </div>
@@ -2705,13 +2687,12 @@ export default function PartiesPage() {
                     </span>
                   </div>
                   <span
-                    className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded border ${
-                      verifiedGstinData.registrationStatus === "ACTIVE"
+                    className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded border ${verifiedGstinData.registrationStatus === "ACTIVE"
                         ? "bg-emerald-100 text-emerald-800 border-emerald-300"
                         : verifiedGstinData.registrationStatus === "CANCELLED"
-                        ? "bg-rose-100 text-rose-800 border-rose-300"
-                        : "bg-amber-100 text-amber-800 border-amber-300"
-                    }`}
+                          ? "bg-rose-100 text-rose-800 border-rose-300"
+                          : "bg-amber-100 text-amber-800 border-amber-300"
+                      }`}
                   >
                     {verifiedGstinData.registrationStatus}
                   </span>
@@ -2968,22 +2949,20 @@ export default function PartiesPage() {
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, openingType: "DR" })}
-                  className={`rounded border text-xs font-semibold transition-colors ${
-                    formData.openingType === "DR"
+                  className={`rounded border text-xs font-semibold transition-colors ${formData.openingType === "DR"
                       ? "bg-blue-50 border-[#1677E8] text-[#1677E8]"
                       : "bg-slate-50 border-slate-300 text-slate-600"
-                  }`}
+                    }`}
                 >
                   {lang === "gu" ? "લેવાના (DR)" : "To Collect (DR)"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setFormData({ ...formData, openingType: "CR" })}
-                  className={`rounded border text-xs font-semibold transition-colors ${
-                    formData.openingType === "CR"
+                  className={`rounded border text-xs font-semibold transition-colors ${formData.openingType === "CR"
                       ? "bg-amber-50 border-amber-500 text-amber-700"
                       : "bg-slate-50 border-slate-300 text-slate-600"
-                  }`}
+                    }`}
                 >
                   {lang === "gu" ? "આપવાના (CR)" : "To Pay (CR)"}
                 </button>
@@ -3119,12 +3098,12 @@ export default function PartiesPage() {
                           ? "ચકાસી રહ્યા છીએ..."
                           : "Verifying..."
                         : editVerifiedGstinData
-                        ? lang === "gu"
-                          ? "ફરી ચકાસો"
-                          : "Re-verify"
-                        : lang === "gu"
-                        ? "વેરિફાઈ જીએસટી"
-                        : "Verify GSTIN"}
+                          ? lang === "gu"
+                            ? "ફરી ચકાસો"
+                            : "Re-verify"
+                          : lang === "gu"
+                            ? "વેરિફાઈ જીએસટી"
+                            : "Verify GSTIN"}
                     </span>
                   </button>
                 </div>
@@ -3203,13 +3182,12 @@ export default function PartiesPage() {
                     </span>
                   </div>
                   <span
-                    className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded border ${
-                      editVerifiedGstinData.registrationStatus === "ACTIVE"
+                    className={`text-[10px] font-semibold uppercase px-2 py-0.5 rounded border ${editVerifiedGstinData.registrationStatus === "ACTIVE"
                         ? "bg-emerald-100 text-emerald-800 border-emerald-300"
                         : editVerifiedGstinData.registrationStatus === "CANCELLED"
-                        ? "bg-rose-100 text-rose-800 border-rose-300"
-                        : "bg-amber-100 text-amber-800 border-amber-300"
-                    }`}
+                          ? "bg-rose-100 text-rose-800 border-rose-300"
+                          : "bg-amber-100 text-amber-800 border-amber-300"
+                      }`}
                   >
                     {editVerifiedGstinData.registrationStatus}
                   </span>
@@ -3466,22 +3444,20 @@ export default function PartiesPage() {
                 <button
                   type="button"
                   onClick={() => setEditFormData({ ...editFormData, openingType: "DR" })}
-                  className={`rounded border text-xs font-semibold transition-colors ${
-                    editFormData.openingType === "DR"
+                  className={`rounded border text-xs font-semibold transition-colors ${editFormData.openingType === "DR"
                       ? "bg-blue-50 border-[#1677E8] text-[#1677E8]"
                       : "bg-slate-50 border-slate-300 text-slate-600"
-                  }`}
+                    }`}
                 >
                   {lang === "gu" ? "લેવાના (DR)" : "To Collect (DR)"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setEditFormData({ ...editFormData, openingType: "CR" })}
-                  className={`rounded border text-xs font-semibold transition-colors ${
-                    editFormData.openingType === "CR"
+                  className={`rounded border text-xs font-semibold transition-colors ${editFormData.openingType === "CR"
                       ? "bg-amber-50 border-amber-500 text-amber-700"
                       : "bg-slate-50 border-slate-300 text-slate-600"
-                  }`}
+                    }`}
                 >
                   {lang === "gu" ? "આપવાના (CR)" : "To Pay (CR)"}
                 </button>

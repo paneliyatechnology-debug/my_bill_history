@@ -442,10 +442,10 @@ export const CustomCombobox = forwardRef<HTMLButtonElement, CustomComboboxProps<
                 maxHeight: `${coords.maxHeight}px`,
                 zIndex: 99999,
               }}
-              className={`bg-white border border-[#E2E8F0] rounded-[10px] shadow-xl overflow-hidden flex flex-col animate-in fade-in-50 zoom-in-95 duration-100 select-none ${panelClassName}`}
+              className={`bg-white border border-slate-200 rounded-xl shadow-[0_16px_40px_rgba(15,23,42,0.14)] overflow-hidden flex flex-col animate-in fade-in-50 zoom-in-95 duration-100 select-none ${panelClassName}`}
             >
               {/* Search Header */}
-              <div className="p-2.5 border-b border-slate-100 bg-slate-50/70 space-y-2">
+              <div className="p-3 border-b border-slate-100 bg-white space-y-2.5">
                 <div className="relative flex items-center">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3 pointer-events-none" />
                   <input
@@ -473,16 +473,16 @@ export const CustomCombobox = forwardRef<HTMLButtonElement, CustomComboboxProps<
 
                 {/* Filter Tabs if provided */}
                 {tabs && tabs.length > 0 && (
-                  <div className="flex items-center gap-1 overflow-x-auto text-[11px] pt-0.5">
+                  <div className="flex items-center gap-1.5 overflow-x-auto text-[11px] pb-0.5">
                     {tabs.map((tab) => (
                       <button
                         key={tab.id}
                         type="button"
                         onClick={() => handleTabClick(tab.id)}
-                        className={`px-2 py-0.5 rounded-md font-medium shrink-0 transition-colors cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-md border font-semibold shrink-0 transition-colors cursor-pointer ${
                           activeTab === tab.id
-                            ? "bg-slate-900 text-white"
-                            : "bg-slate-200/60 text-slate-600 hover:bg-slate-200"
+                            ? "bg-blue-50 text-[#1677E8] border-blue-200"
+                            : "bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-800"
                         }`}
                       >
                         {tab.label}
@@ -493,7 +493,7 @@ export const CustomCombobox = forwardRef<HTMLButtonElement, CustomComboboxProps<
               </div>
 
               {/* Options List */}
-              <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 min-h-0">
+              <div className="flex-1 overflow-y-auto p-1.5 space-y-1 min-h-0">
                 {allowCustomValue && query.trim() && !options.some((o) => o.label.toLowerCase() === query.trim().toLowerCase()) && (
                   <button
                     type="button"

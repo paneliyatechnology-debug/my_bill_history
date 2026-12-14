@@ -82,6 +82,7 @@ interface InvoiceDetail {
   discountAmount?: number;
   freight?: number;
   freightAmount?: number;
+  additionalCharges?: number | string | Array<{ id?: string; name?: string; amount: number; taxRate?: number }>;
   shippingAddress?: any;
   notes?: string;
   convertedInvoiceId?: string;
@@ -243,7 +244,7 @@ export default function InvoiceDetailPage() {
     }
   };
 
-  // MyBillBook UI & Drawer States
+  // myownBillBookUI & Drawer States
   const [showPaymentHistory, setShowPaymentHistory] = useState(false);
   const [isProfitModalOpen, setIsProfitModalOpen] = useState(false);
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
@@ -447,7 +448,7 @@ export default function InvoiceDetailPage() {
           router.replace(`/sales/delivery-challan/${id}`);
           return;
         }
-      } catch {}
+      } catch { }
       setError(err.message || "Failed to load invoice details.");
     } finally {
       setIsLoading(false);
@@ -692,20 +693,18 @@ export default function InvoiceDetailPage() {
             <button
               id="btn-payment-history"
               onClick={() => setShowPaymentHistory(!showPaymentHistory)}
-              className={`h-9 px-3.5 text-xs font-semibold rounded-xl border flex items-center gap-2 transition-all cursor-pointer shadow-2xs ${
-                showPaymentHistory
+              className={`h-9 px-3.5 text-xs font-semibold rounded-xl border flex items-center gap-2 transition-all cursor-pointer shadow-2xs ${showPaymentHistory
                   ? "bg-slate-900 text-white border-slate-900"
                   : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:text-slate-900 hover:border-slate-300"
-              }`}
+                }`}
               title="View Payment History Drawer"
             >
               <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
               </svg>
               <span>{lang === "gu" ? "ચુકવણી ઇતિહાસ" : "Payment History"}</span>
-              <span className={`text-[10px] tabular-nums px-1.5 py-0.5 rounded-full font-bold ${
-                showPaymentHistory ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
-              }`}>
+              <span className={`text-[10px] tabular-nums px-1.5 py-0.5 rounded-full font-bold ${showPaymentHistory ? "bg-white/20 text-white" : "bg-slate-100 text-slate-700"
+                }`}>
                 {allocations.length || (invoice.paidAmount > 0 ? 1 : 0)}
               </span>
             </button>
@@ -734,17 +733,15 @@ export default function InvoiceDetailPage() {
                   setIsDownloadDropdownOpen(false);
                   setIsMoreMenuOpen(false);
                 }}
-                className={`h-9 px-3.5 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 border text-xs font-semibold rounded-xl flex items-center gap-2 transition-all cursor-pointer shadow-2xs ${
-                  isPrintDropdownOpen ? "border-[#1677E8] ring-2 ring-[#1677E8]/10 text-slate-900" : "border-slate-200"
-                }`}
+                className={`h-9 px-3.5 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 border text-xs font-semibold rounded-xl flex items-center gap-2 transition-all cursor-pointer shadow-2xs ${isPrintDropdownOpen ? "border-[#1677E8] ring-2 ring-[#1677E8]/10 text-slate-900" : "border-slate-200"
+                  }`}
                 title="Print Invoice"
               >
                 <Printer className="w-3.5 h-3.5 text-slate-500" />
                 <span>{lang === "gu" ? "પ્રિન્ટ" : "Print"}</span>
                 <svg
-                  className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                    isPrintDropdownOpen ? "rotate-180 text-slate-700" : ""
-                  }`}
+                  className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isPrintDropdownOpen ? "rotate-180 text-slate-700" : ""
+                    }`}
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -812,9 +809,8 @@ export default function InvoiceDetailPage() {
                   setIsMoreMenuOpen(false);
                 }}
                 disabled={isGeneratingPdf}
-                className={`h-9 px-3.5 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 border text-xs font-semibold rounded-xl flex items-center gap-2 transition-all cursor-pointer shadow-2xs ${
-                  isDownloadDropdownOpen ? "border-[#1677E8] ring-2 ring-[#1677E8]/10 text-slate-900" : "border-slate-200"
-                }`}
+                className={`h-9 px-3.5 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 border text-xs font-semibold rounded-xl flex items-center gap-2 transition-all cursor-pointer shadow-2xs ${isDownloadDropdownOpen ? "border-[#1677E8] ring-2 ring-[#1677E8]/10 text-slate-900" : "border-slate-200"
+                  }`}
                 title="Download PDF Document"
               >
                 <svg className="w-3.5 h-3.5 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -822,9 +818,8 @@ export default function InvoiceDetailPage() {
                 </svg>
                 <span>{isGeneratingPdf ? "Generating..." : (lang === "gu" ? "પીડીએફ" : "PDF")}</span>
                 <svg
-                  className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                    isDownloadDropdownOpen ? "rotate-180 text-slate-700" : ""
-                  }`}
+                  className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isDownloadDropdownOpen ? "rotate-180 text-slate-700" : ""
+                    }`}
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -871,9 +866,8 @@ export default function InvoiceDetailPage() {
                   setIsPrintDropdownOpen(false);
                   setIsMoreMenuOpen(false);
                 }}
-                className={`h-9 px-3.5 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 border text-xs font-semibold rounded-xl flex items-center gap-2 transition-all cursor-pointer shadow-2xs ${
-                  isShareDropdownOpen ? "border-[#1677E8] ring-2 ring-[#1677E8]/10 text-slate-900" : "border-slate-200"
-                }`}
+                className={`h-9 px-3.5 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 border text-xs font-semibold rounded-xl flex items-center gap-2 transition-all cursor-pointer shadow-2xs ${isShareDropdownOpen ? "border-[#1677E8] ring-2 ring-[#1677E8]/10 text-slate-900" : "border-slate-200"
+                  }`}
                 title="Share Invoice"
               >
                 <svg className="w-3.5 h-3.5 text-[#1677E8]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -881,9 +875,8 @@ export default function InvoiceDetailPage() {
                 </svg>
                 <span>{lang === "gu" ? "શેર કરો" : "Share"}</span>
                 <svg
-                  className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
-                    isShareDropdownOpen ? "rotate-180 text-slate-700" : ""
-                  }`}
+                  className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isShareDropdownOpen ? "rotate-180 text-slate-700" : ""
+                    }`}
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -940,8 +933,8 @@ export default function InvoiceDetailPage() {
 
             {/* Primary Action Button (State Dependent) */}
             {invoice.status === "DRAFT" &&
-            !invoice.convertedInvoiceId &&
-            !invoice.convertedInvoice ? (
+              !invoice.convertedInvoiceId &&
+              !invoice.convertedInvoice ? (
               <button
                 onClick={() => setIsIssueConfirmOpen(true)}
                 disabled={isIssuing}
@@ -983,9 +976,8 @@ export default function InvoiceDetailPage() {
                   setIsDownloadDropdownOpen(false);
                   setIsPrintDropdownOpen(false);
                 }}
-                className={`h-9 w-9 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 border rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-2xs ${
-                  isMoreMenuOpen ? "border-[#1677E8] ring-2 ring-[#1677E8]/10 text-slate-900" : "border-slate-200"
-                }`}
+                className={`h-9 w-9 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 border rounded-xl flex items-center justify-center transition-all cursor-pointer shadow-2xs ${isMoreMenuOpen ? "border-[#1677E8] ring-2 ring-[#1677E8]/10 text-slate-900" : "border-slate-200"
+                  }`}
                 title="More Actions"
               >
                 <svg className="w-4 h-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1201,11 +1193,10 @@ export default function InvoiceDetailPage() {
             const Swal = (await import("sweetalert2")).default;
             Swal.fire({
               title: lang === "gu" ? "PDF ઈમેલ મોકલાઈ રહ્યો છે..." : "Sending Invoice PDF...",
-              html: `<p style="font-size:13px;color:#475569;margin-top:4px;">${
-                lang === "gu"
+              html: `<p style="font-size:13px;color:#475569;margin-top:4px;">${lang === "gu"
                   ? `<b>${emailShareTo.trim()}</b> પર PDF તૈયાર કરીને મોકલાઈ રહ્યું છે.`
                   : `Preparing PDF &amp; sending to <b>${emailShareTo.trim()}</b>`
-              }</p>`,
+                }</p>`,
               allowOutsideClick: false,
               allowEscapeKey: false,
               showConfirmButton: false,
@@ -1522,7 +1513,7 @@ export default function InvoiceDetailPage() {
         </div>
       )}
 
-      {/* MyBillBook Profit Details Modal */}
+      {/* myownBillBookProfit Details Modal */}
       <Modal
         isOpen={isProfitModalOpen}
         onClose={() => setIsProfitModalOpen(false)}
@@ -2102,8 +2093,8 @@ export default function InvoiceDetailPage() {
                   type="button"
                   onClick={() => setEwbTab("GENERATE")}
                   className={`flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-lg transition-all ${ewbTab === "GENERATE"
-                      ? "bg-white text-orange-700 shadow-sm border border-orange-200/60 font-bold"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
+                    ? "bg-white text-orange-700 shadow-sm border border-orange-200/60 font-bold"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
                     }`}
                 >
                   <svg className="w-3.5 h-3.5 text-orange-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -2115,8 +2106,8 @@ export default function InvoiceDetailPage() {
                   type="button"
                   onClick={() => setEwbTab("LINK")}
                   className={`flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-lg transition-all ${ewbTab === "LINK"
-                      ? "bg-white text-indigo-700 shadow-sm border border-indigo-200/60 font-bold"
-                      : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
+                    ? "bg-white text-indigo-700 shadow-sm border border-indigo-200/60 font-bold"
+                    : "text-slate-600 hover:text-slate-900 hover:bg-white/50"
                     }`}
                 >
                   <svg className="w-3.5 h-3.5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">

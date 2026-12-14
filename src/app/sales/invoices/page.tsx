@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "../../../context/auth-context";
 import { apiClient, extractList } from "../../../lib/api-client";
 import { sendAppEmail, mailResultMessage } from "../../../lib/send-app-email";
+import { buildSpreadsheetAttachment } from "@/lib/email-document-attachments";
 import { DEFAULT_PAYMENT_MODE, getPaymentModeOptions } from "@/lib/payment-modes";
 import {
   QuickSettingsModal,
@@ -613,7 +614,6 @@ export default function SalesInvoicesDashboardPage() {
       try {
         const partyName = parties.find((p) => p.id === bulkDownloadPartyId)?.name || "All parties";
         const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
-        const invoicesUrl = typeof window !== "undefined" ? `${window.location.origin}/sales/invoices` : undefined;
         const result = await sendAppEmail({
           to: bulkDownloadCaEmail.trim(),
           cc: bulkDownloadEmail.includes("@") ? bulkDownloadEmail.trim() : undefined,
@@ -622,16 +622,19 @@ export default function SalesInvoicesDashboardPage() {
           subject: `Sales Invoice Summary (${bulkDownloadDateRange}) — ${companyName}`,
           heading: "Sales Invoice Summary",
           intro: `${companyName} has shared a sales invoice summary for your review.`,
-          actionUrl: invoicesUrl,
-          actionLabel: "Open Sales Invoices →",
           details: [
             { label: "Business", value: companyName },
             { label: "Total Invoices", value: String(filteredInvoices.length) },
             { label: "Date Range", value: bulkDownloadDateRange },
             { label: "Party Filter", value: partyName },
           ],
-          note: "Sign in to myownbillbook to download the complete PDF and Excel bundle.",
-          text: "Open Sales Invoices in myownbillbook to download the full bundle.",
+          note: "The complete invoice register is attached as an Excel document.",
+          text: `Please find attached the Sales Invoice Summary from ${companyName}.`,
+          attachments: [buildSpreadsheetAttachment({
+            filename: `Sales-Invoice-Summary-${bulkDownloadDateRange}`,
+            sheetName: "Sales Invoices",
+            rows: filteredInvoices,
+          })],
         });
         setIsBulkDownloadOpen(false);
         setToastMessage(mailResultMessage(result));

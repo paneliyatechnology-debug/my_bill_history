@@ -401,7 +401,7 @@ function CreateExpenseForm() {
 
     let taxAmount = 0;
     if (withGst && item.taxRate > 0) {
-      // In MyBillBook with GST, if price is entered inclusive or exclusive:
+      // In myownBillBookwith GST, if price is entered inclusive or exclusive:
       // standard formula: tax = taxable * (rate / 100)
       taxAmount = (taxable * item.taxRate) / 100;
     }
@@ -695,7 +695,7 @@ function CreateExpenseForm() {
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] pb-16 font-sans">
-      {/* Top Header matching MyBillBook Create Expense */}
+      {/* Top Header matching myownBillBookCreate Expense */}
       <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
         <div className="flex items-center gap-3">
           <Link
@@ -787,14 +787,12 @@ function CreateExpenseForm() {
               <button
                 type="button"
                 onClick={handleToggleGst}
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                  expenseWithGst ? "bg-[#0F172A]" : "bg-slate-300"
-                }`}
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${expenseWithGst ? "bg-[#0F172A]" : "bg-slate-300"
+                  }`}
               >
                 <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                    expenseWithGst ? "translate-x-6" : "translate-x-1"
-                  }`}
+                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${expenseWithGst ? "translate-x-6" : "translate-x-1"
+                    }`}
                 />
               </button>
             </div>
@@ -931,7 +929,7 @@ function CreateExpenseForm() {
                 </div>
               </div>
 
-              {/* Dropdown list matching MyBillBook screenshot */}
+              {/* Dropdown list matching myownBillBookscreenshot */}
               {isCategoryDropdownOpen && (
                 <div className="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-72 overflow-y-auto">
                   <div className="py-1">
@@ -942,9 +940,8 @@ function CreateExpenseForm() {
                           setSelectedCategory(cat);
                           setIsCategoryDropdownOpen(false);
                         }}
-                        className={`px-4 py-2 text-xs cursor-pointer flex items-center justify-between hover:bg-slate-50 ${
-                          selectedCategory === cat ? "bg-teal-50/70 text-[#0F172A] font-bold" : "text-slate-700"
-                        }`}
+                        className={`px-4 py-2 text-xs cursor-pointer flex items-center justify-between hover:bg-slate-50 ${selectedCategory === cat ? "bg-teal-50/70 text-[#0F172A] font-bold" : "text-slate-700"
+                          }`}
                       >
                         <span>{cat}</span>
                         {selectedCategory === cat && <Check className="w-4 h-4 text-[#0F172A]" />}
@@ -1043,8 +1040,8 @@ function CreateExpenseForm() {
                         ? cashAccounts.map((a) => ({ value: a.id, label: a.name }))
                         : [{ value: "", label: "General Cash Account" }]
                       : bankAccounts.length > 0
-                      ? bankAccounts.map((a) => ({ value: a.id, label: a.name }))
-                      : [{ value: "", label: "Primary Bank Account" }]
+                        ? bankAccounts.map((a) => ({ value: a.id, label: a.name }))
+                        : [{ value: "", label: "Primary Bank Account" }]
                   }
                   placeholder={paymentMode === "Cash" ? "Select Cash Account" : "Select Bank Account"}
                   searchPlaceholder="Search account..."
@@ -1214,11 +1211,10 @@ function CreateExpenseForm() {
                               onClick={() =>
                                 handleUpdateItem(item.id, { isItcEligible: !item.isItcEligible })
                               }
-                              className={`px-1.5 py-0.5 rounded font-bold transition-colors ${
-                                item.isItcEligible
+                              className={`px-1.5 py-0.5 rounded font-bold transition-colors ${item.isItcEligible
                                   ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                                   : "bg-slate-100 text-slate-400"
-                              }`}
+                                }`}
                               title="Input Tax Credit Eligibility"
                             >
                               Eligible
@@ -1257,7 +1253,7 @@ function CreateExpenseForm() {
             </table>
           </div>
 
-          {/* Add Item Dashed Button matching MyBillBook screenshot */}
+          {/* Add Item Dashed Button matching myownBillBookscreenshot */}
           <div className="p-3 bg-white border-t border-slate-100">
             <button
               type="button"
@@ -1358,7 +1354,7 @@ function CreateExpenseForm() {
         </div>
       </div>
 
-      {/* Add/Manage Category Modal matching MyBillBook screenshot */}
+      {/* Add/Manage Category Modal matching myownBillBookscreenshot */}
       {isManageCategoryModalOpen && (
         <div
           onClick={(e) => {
@@ -1379,8 +1375,8 @@ function CreateExpenseForm() {
                 {categoryModalMode === "add"
                   ? "New Expense Category"
                   : categoryModalMode === "edit"
-                  ? "Edit Expense Category"
-                  : "Add/Manage Category"}
+                    ? "Edit Expense Category"
+                    : "Add/Manage Category"}
               </h2>
               <button
                 type="button"

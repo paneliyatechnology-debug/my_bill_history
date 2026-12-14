@@ -253,7 +253,7 @@ export default function PosTerminalPage() {
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.09);
-    } catch {}
+    } catch { }
   }, []);
 
   // Load persisted POS settings
@@ -263,7 +263,7 @@ export default function PosTerminalPage() {
       if (saved) {
         setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(saved) });
       }
-    } catch {}
+    } catch { }
   }, []);
 
   // Fetch initial items, parties, categories, units, invoices
@@ -283,7 +283,7 @@ export default function PosTerminalPage() {
       setCategories(extractList<{ id: string; name: string }>(categoriesRes));
       setUnits(extractList<{ id: string; name: string; symbol: string }>(unitsRes));
       setRecentInvoices(extractList<any>(invoicesRes));
-    } catch {}
+    } catch { }
   }, []);
 
   useEffect(() => {
@@ -338,23 +338,23 @@ export default function PosTerminalPage() {
       playBeep();
       const partyPrice = currentScreen.selectedParty?.id
         ? getPartyItemPrice(
-            currentScreen.selectedParty.id,
-            catalogItem.id,
-            currentScreen.selectedParty.name,
-            catalogItem.name
-          )
+          currentScreen.selectedParty.id,
+          catalogItem.id,
+          currentScreen.selectedParty.name,
+          catalogItem.name
+        )
         : null;
 
       const effectivePrice =
         partyPrice !== null
           ? partyPrice
           : Number(
-              catalogItem.salesPrice ??
-              catalogItem.salePrice ??
-              catalogItem.retailPrice ??
-              catalogItem.mrp ??
-              0
-            );
+            catalogItem.salesPrice ??
+            catalogItem.salePrice ??
+            catalogItem.retailPrice ??
+            catalogItem.mrp ??
+            0
+          );
 
       updateCurrentScreen((prev) => {
         const existingIdx = prev.items.findIndex((c) => c.item.id === catalogItem.id);
@@ -783,10 +783,10 @@ export default function PosTerminalPage() {
       type === "PRICE"
         ? String(selectedItem.unitPrice)
         : type === "MRP"
-        ? String(selectedItem.mrp ?? selectedItem.unitPrice)
-        : type === "QTY"
-        ? String(selectedItem.quantity)
-        : String(selectedItem.discountPercent || 0);
+          ? String(selectedItem.mrp ?? selectedItem.unitPrice)
+          : type === "QTY"
+            ? String(selectedItem.quantity)
+            : String(selectedItem.discountPercent || 0);
 
     setQuickEditModal({
       isOpen: true,
@@ -848,7 +848,7 @@ export default function PosTerminalPage() {
     setSettings(tempSettings);
     try {
       localStorage.setItem("mybill_pos_settings", JSON.stringify(tempSettings));
-    } catch {}
+    } catch { }
     setIsSettingsModalOpen(false);
   };
 
@@ -888,9 +888,9 @@ export default function PosTerminalPage() {
       tenderedSplit:
         currentScreen.paymentMode === "SPLIT"
           ? {
-              cash: Number(currentScreen.splitCash) || 0,
-              upiQr: Number(currentScreen.splitOnline) || 0,
-            }
+            cash: Number(currentScreen.splitCash) || 0,
+            upiQr: Number(currentScreen.splitOnline) || 0,
+          }
           : undefined,
       notes: currentScreen.notes || undefined,
       items: currentScreen.items.map((c) => ({
@@ -912,7 +912,7 @@ export default function PosTerminalPage() {
       setOfflineQueue(updatedQueue);
       try {
         localStorage.setItem("mybill_pos_offline_queue", JSON.stringify(updatedQueue));
-      } catch {}
+      } catch { }
       isSuccess = true;
     } else {
       try {
@@ -925,7 +925,7 @@ export default function PosTerminalPage() {
           setOfflineQueue(updatedQueue);
           try {
             localStorage.setItem("mybill_pos_offline_queue", JSON.stringify(updatedQueue));
-          } catch {}
+          } catch { }
           isSuccess = true;
         } else {
           setError(err.message || "Failed to complete POS sale.");
@@ -1009,15 +1009,15 @@ export default function PosTerminalPage() {
             : grandTotal,
         changeDue:
           typeof currentScreen.receivedAmount === "number" &&
-          currentScreen.receivedAmount > grandTotal
+            currentScreen.receivedAmount > grandTotal
             ? currentScreen.receivedAmount - grandTotal
             : 0,
         balanceAmount: Math.max(
           0,
           grandTotal -
-            (typeof currentScreen.receivedAmount === "number"
-              ? currentScreen.receivedAmount
-              : grandTotal)
+          (typeof currentScreen.receivedAmount === "number"
+            ? currentScreen.receivedAmount
+            : grandTotal)
         ),
         youSaved: Number(totalDiscount) || 0,
         notes: currentScreen.notes || "",
@@ -1047,9 +1047,9 @@ export default function PosTerminalPage() {
           tenderedSplit:
             currentScreen.paymentMode === "SPLIT"
               ? {
-                  cash: Number(currentScreen.splitCash) || 0,
-                  upiQr: Number(currentScreen.splitOnline) || 0,
-                }
+                cash: Number(currentScreen.splitCash) || 0,
+                upiQr: Number(currentScreen.splitOnline) || 0,
+              }
               : undefined,
           receivedAmount:
             typeof currentScreen.receivedAmount === "number"
@@ -1256,8 +1256,8 @@ export default function PosTerminalPage() {
             </thead>
             <tbody>
               ${data.items
-                .map(
-                  (c: any) => `
+        .map(
+          (c: any) => `
                 <tr>
                   <td>${c.item?.name || "Item"}</td>
                   <td style="text-align: center;">${c.quantity}</td>
@@ -1265,8 +1265,8 @@ export default function PosTerminalPage() {
                   <td style="text-align: right;">₹${(c.unitPrice * c.quantity).toFixed(2)}</td>
                 </tr>
               `
-                )
-                .join("")}
+        )
+        .join("")}
             </tbody>
           </table>
 
@@ -1279,21 +1279,18 @@ export default function PosTerminalPage() {
               <span>GST Tax:</span>
               <span>₹${Number(data.taxTotal).toFixed(2)}</span>
             </div>
-            ${
-              data.totalDiscount > 0
-                ? `<div class="flex-between"><span>Discount:</span><span>-₹${Number(data.totalDiscount).toFixed(2)}</span></div>`
-                : ""
-            }
-            ${
-              data.totalCharges > 0
-                ? `<div class="flex-between"><span>Charges:</span><span>+₹${Number(data.totalCharges).toFixed(2)}</span></div>`
-                : ""
-            }
-            ${
-              data.roundOff !== 0
-                ? `<div class="flex-between"><span>Round Off:</span><span>₹${Number(data.roundOff).toFixed(2)}</span></div>`
-                : ""
-            }
+            ${data.totalDiscount > 0
+        ? `<div class="flex-between"><span>Discount:</span><span>-₹${Number(data.totalDiscount).toFixed(2)}</span></div>`
+        : ""
+      }
+            ${data.totalCharges > 0
+        ? `<div class="flex-between"><span>Charges:</span><span>+₹${Number(data.totalCharges).toFixed(2)}</span></div>`
+        : ""
+      }
+            ${data.roundOff !== 0
+        ? `<div class="flex-between"><span>Round Off:</span><span>₹${Number(data.roundOff).toFixed(2)}</span></div>`
+        : ""
+      }
             <div class="flex-between font-bold border-t-dashed" style="font-size: 1.15em; margin-top: 4px; padding-top: 4px;">
               <span>TOTAL AMOUNT:</span>
               <span>₹${Number(data.grandTotal).toFixed(2)}</span>
@@ -1309,18 +1306,16 @@ export default function PosTerminalPage() {
               <span>Received:</span>
               <span>₹${Number(data.receivedAmount).toFixed(2)}</span>
             </div>
-            ${
-              data.changeDue > 0
-                ? `<div class="flex-between font-bold"><span>Change Due:</span><span>₹${Number(data.changeDue).toFixed(2)}</span></div>`
-                : ""
-            }
+            ${data.changeDue > 0
+        ? `<div class="flex-between font-bold"><span>Change Due:</span><span>₹${Number(data.changeDue).toFixed(2)}</span></div>`
+        : ""
+      }
           </div>
 
-          ${
-            data.notes
-              ? `<div class="border-t-dashed"><p><strong>Note:</strong> ${data.notes}</p></div>`
-              : ""
-          }
+          ${data.notes
+        ? `<div class="border-t-dashed"><p><strong>Note:</strong> ${data.notes}</p></div>`
+        : ""
+      }
 
           <div class="text-center border-t-dashed" style="margin-top: 8px;">
             <p>Thank you for shopping with us!</p>
@@ -1466,7 +1461,7 @@ export default function PosTerminalPage() {
       </header>
 
       {/* ========================================================================= */}
-      {/* 2. HOLD BILL / MULTI-SCREEN TAB BAR (Exact MyBillBook tab styling) */}
+      {/* 2. HOLD BILL / MULTI-SCREEN TAB BAR (Exact myownBillBooktab styling) */}
       {/* ========================================================================= */}
       <div className="h-10 bg-white border-b border-[#E5E7EB] px-3 flex items-center gap-2 shrink-0 overflow-x-auto scrollbar-none">
         {screens.map((screen, idx) => {
@@ -1476,11 +1471,10 @@ export default function PosTerminalPage() {
             <div
               key={screen.id}
               onClick={() => setActiveScreenId(screen.id)}
-              className={`flex items-center gap-2 px-3 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap border-b-2 ${
-                isActive
+              className={`flex items-center gap-2 px-3 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap border-b-2 ${isActive
                   ? "border-[#5C56DF] text-[#1F2937] bg-white font-bold"
                   : "border-transparent text-slate-500 hover:text-slate-800"
-              }`}
+                }`}
             >
               <span>{screen.title}</span>
               {shortcutKey && (
@@ -1598,9 +1592,8 @@ export default function PosTerminalPage() {
                       searchInputRef.current?.focus();
                       setIsSearchDropdownOpen(true);
                     }}
-                    className={`w-full text-left px-3 py-2 hover:bg-slate-50 transition-colors ${
-                      selectedCategory === "ALL" ? "font-bold text-[#5C56DF] bg-purple-50/40" : "text-slate-700"
-                    }`}
+                    className={`w-full text-left px-3 py-2 hover:bg-slate-50 transition-colors ${selectedCategory === "ALL" ? "font-bold text-[#5C56DF] bg-purple-50/40" : "text-slate-700"
+                      }`}
                   >
                     All Categories
                   </button>
@@ -1614,9 +1607,8 @@ export default function PosTerminalPage() {
                         searchInputRef.current?.focus();
                         setIsSearchDropdownOpen(true);
                       }}
-                      className={`w-full text-left px-3 py-2 hover:bg-slate-50 transition-colors ${
-                        selectedCategory === c.id ? "font-bold text-[#5C56DF] bg-purple-50/40" : "text-slate-700"
-                      }`}
+                      className={`w-full text-left px-3 py-2 hover:bg-slate-50 transition-colors ${selectedCategory === c.id ? "font-bold text-[#5C56DF] bg-purple-50/40" : "text-slate-700"
+                        }`}
                     >
                       {c.name}
                     </button>
@@ -1685,9 +1677,8 @@ export default function PosTerminalPage() {
                             key={item.id}
                             onClick={() => addItemToCart(item)}
                             onMouseEnter={() => setSearchHighlightIndex(idx)}
-                            className={`px-4 py-2.5 flex items-center justify-between cursor-pointer transition-colors ${
-                              isHighlighted ? "bg-[#F8FAFC]" : "hover:bg-[#F8FAFC]"
-                            }`}
+                            className={`px-4 py-2.5 flex items-center justify-between cursor-pointer transition-colors ${isHighlighted ? "bg-[#F8FAFC]" : "hover:bg-[#F8FAFC]"
+                              }`}
                           >
                             <div>
                               <p className="text-xs font-bold text-[#1F2937] leading-tight">
@@ -1761,19 +1752,19 @@ export default function PosTerminalPage() {
                 <div className="w-16 h-16 mb-4 flex items-center justify-center">
                   <svg width="56" height="56" viewBox="0 0 60 60" fill="none" xmlns="http://www.w3.org/2000/svg">
                     {/* Top Cube */}
-                    <path d="M30 4L42 11L30 18L18 11L30 4Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round"/>
-                    <path d="M18 11V25L30 32V18L18 11Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round"/>
-                    <path d="M30 18V32L42 25V11L30 18Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round"/>
+                    <path d="M30 4L42 11L30 18L18 11L30 4Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round" />
+                    <path d="M18 11V25L30 32V18L18 11Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round" />
+                    <path d="M30 18V32L42 25V11L30 18Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round" />
                     {/* Plus sign on top cube */}
-                    <path d="M28 11H32M30 9V13" stroke="#4F46E5" strokeWidth="1.5" strokeLinecap="round"/>
+                    <path d="M28 11H32M30 9V13" stroke="#4F46E5" strokeWidth="1.5" strokeLinecap="round" />
                     {/* Bottom-Left Cube */}
-                    <path d="M18 25L30 32L18 39L6 32L18 25Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round"/>
-                    <path d="M6 32V46L18 53V39L6 32Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round"/>
-                    <path d="M18 39V53L30 46V32L18 39Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round"/>
+                    <path d="M18 25L30 32L18 39L6 32L18 25Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round" />
+                    <path d="M6 32V46L18 53V39L6 32Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round" />
+                    <path d="M18 39V53L30 46V32L18 39Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round" />
                     {/* Bottom-Right Cube */}
-                    <path d="M42 25L54 32L42 39L30 32L42 25Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round"/>
-                    <path d="M30 32V46L42 53V39L30 32Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round"/>
-                    <path d="M42 39V53L54 46V32L42 39Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round"/>
+                    <path d="M42 25L54 32L42 39L30 32L42 25Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round" />
+                    <path d="M30 32V46L42 53V39L30 32Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round" />
+                    <path d="M42 39V53L54 46V32L42 39Z" stroke="#4F46E5" strokeWidth="1.5" strokeLinejoin="round" />
                   </svg>
                 </div>
                 <div className="flex items-center gap-1.5 text-[13px] text-[#4B5563] font-medium">
@@ -1804,11 +1795,10 @@ export default function PosTerminalPage() {
                           selectedRowIndex: idx,
                         }))
                       }
-                      className={`flex items-center text-xs cursor-pointer transition-colors ${
-                        isSelected
+                      className={`flex items-center text-xs cursor-pointer transition-colors ${isSelected
                           ? "bg-[#EEF2FF] font-semibold"
                           : "hover:bg-slate-50/70"
-                      }`}
+                        }`}
                     >
                       <div className="w-12 py-2.5 text-center text-slate-500 tabular-nums border-r border-[#E5E7EB]">
                         {idx + 1}
@@ -1998,7 +1988,7 @@ export default function PosTerminalPage() {
         </div>
 
         {/* ========================================================================= */}
-        {/* RIGHT COLUMN: Summary & Checkout (Matching MyBillBook exact style) */}
+        {/* RIGHT COLUMN: Summary & Checkout (Matching myownBillBookexact style) */}
         {/* ========================================================================= */}
         <div className="w-[410px] bg-white flex flex-col justify-between shrink-0 overflow-y-auto">
           <div className="p-4 space-y-4">
@@ -2126,7 +2116,7 @@ export default function PosTerminalPage() {
                 </div>
               )}
 
-              {/* Total Amount Green Card (Exact MyBillBook style) */}
+              {/* Total Amount Green Card (Exact myownBillBookstyle) */}
               <div
                 className="rounded-lg p-3.5 flex items-center justify-between mt-3"
                 style={{
@@ -2262,7 +2252,7 @@ export default function PosTerminalPage() {
             )}
           </div>
 
-          {/* Bottom Action Buttons: Save & Print [F6], Save Bill [F7] (Exact MyBillBook style) */}
+          {/* Bottom Action Buttons: Save & Print [F6], Save Bill [F7] (Exact myownBillBookstyle) */}
           <div className="p-4 border-t border-[#E5E7EB] bg-white grid grid-cols-2 gap-3 shrink-0">
             <button
               type="button"
@@ -3024,10 +3014,10 @@ export default function PosTerminalPage() {
                 {quickEditModal.type === "PRICE"
                   ? "Change Price & MRP (P)"
                   : quickEditModal.type === "MRP"
-                  ? "Change Item MRP"
-                  : quickEditModal.type === "QTY"
-                  ? "Change Quantity (Q)"
-                  : "Change Discount % (D)"}
+                    ? "Change Item MRP"
+                    : quickEditModal.type === "QTY"
+                      ? "Change Quantity (Q)"
+                      : "Change Discount % (D)"}
               </h3>
               <button
                 type="button"
@@ -3045,10 +3035,10 @@ export default function PosTerminalPage() {
                   {quickEditModal.type === "PRICE"
                     ? "Selling Price — SP (₹)"
                     : quickEditModal.type === "MRP"
-                    ? "MRP (₹)"
-                    : quickEditModal.type === "QTY"
-                    ? "Quantity"
-                    : "Discount (%)"}
+                      ? "MRP (₹)"
+                      : quickEditModal.type === "QTY"
+                        ? "Quantity"
+                        : "Discount (%)"}
                 </label>
                 <input
                   type="number"

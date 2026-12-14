@@ -655,7 +655,7 @@ function FinanceNewVoucherForm() {
               className="text-emerald-700 hover:text-emerald-800 flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100/80 px-3.5 py-1.5 rounded-xl border border-emerald-200 transition-colors font-semibold text-xs cursor-pointer shadow-2xs"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span>{lang === "gu" ? "+ લાઇન ઉમેરો" : "+ Add Row"}</span>
+              <span>{lang === "gu" ? "લાઇન ઉમેરો" : "Add Row"}</span>
             </button>
           </div>
 

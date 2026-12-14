@@ -8,17 +8,52 @@ import { Modal } from "../../../components/ui/modal";
 import { Badge } from "../../../components/ui/badge";
 import { DataTable, ColumnDef } from "../../../components/ui/data-table";
 import { CustomSelect } from "../../../components/ui/custom-select";
-import { Sparkles, Check } from "lucide-react";
 
 interface LedgerGroup {
   id: string;
   code: string;
   name: string;
   nameGujarati?: string;
-  classification: "ASSET" | "LIABILITY" | "EQUITY" | "REVENUE" | "EXPENSE";
+  classification: "ASSET" | "LIABILITY" | "EQUITY" | "INCOME" | "EXPENSE";
   isPrimary: boolean;
   parentId?: string;
   accounts?: any[];
+}
+
+type LedgerGroupApiResponse = Omit<Partial<LedgerGroup>, "classification"> & {
+  nature?: LedgerGroup["classification"] | "REVENUE";
+  classification?: LedgerGroup["classification"] | "REVENUE";
+  groupCode?: string;
+};
+
+const GROUP_CODE_PREFIX: Record<LedgerGroup["classification"], string> = {
+  ASSET: "AST",
+  LIABILITY: "LIA",
+  EQUITY: "EQT",
+  INCOME: "INC",
+  EXPENSE: "EXP",
+};
+
+function normalizeLedgerGroups(data: LedgerGroupApiResponse[]): LedgerGroup[] {
+  const sequenceByClassification = new Map<LedgerGroup["classification"], number>();
+
+  return data.map((group) => {
+    const rawClassification = group.classification || group.nature || "ASSET";
+    const classification = (rawClassification === "REVENUE" ? "INCOME" : rawClassification) as LedgerGroup["classification"];
+    const sequence = (sequenceByClassification.get(classification) || 0) + 1;
+    sequenceByClassification.set(classification, sequence);
+
+    return {
+      id: group.id || `${classification}-${sequence}`,
+      name: group.name || "Unnamed group",
+      nameGujarati: group.nameGujarati,
+      classification,
+      code: group.code || group.groupCode || `${GROUP_CODE_PREFIX[classification]}-${String(sequence).padStart(2, "0")}`,
+      isPrimary: group.isPrimary ?? !group.parentId,
+      parentId: group.parentId,
+      accounts: group.accounts,
+    };
+  });
 }
 
 export default function ChartOfAccountsPage() {
@@ -27,8 +62,6 @@ export default function ChartOfAccountsPage() {
   const [groups, setGroups] = useState<LedgerGroup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [seeding, setSeeding] = useState(false);
-  const [seedSuccess, setSeedSuccess] = useState<string | null>(null);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -46,7 +79,7 @@ export default function ChartOfAccountsPage() {
     setError(null);
     try {
       const res: any = await apiClient.get("/accounting/groups");
-      setGroups(Array.isArray(res) ? res : []);
+      setGroups(Array.isArray(res) ? normalizeLedgerGroups(res) : []);
     } catch (err: any) {
       setError(err.message || "Failed to load ledger groups.");
     } finally {
@@ -60,25 +93,6 @@ export default function ChartOfAccountsPage() {
     }
   }, [tenantContext.companyId, fetchGroups]);
 
-  const handleSeedStandard = async () => {
-    setSeeding(true);
-    setSeedSuccess(null);
-    setError(null);
-    try {
-      await apiClient.post("/accounting/groups/seed");
-      setSeedSuccess(
-        lang === "gu"
-          ? "ભારતીય SME સ્ટાન્ડર્ડ ખાતાવહી સફળતાપૂર્વક તૈયાર થઈ ગઈ!"
-          : "Standard Indian SME Chart of Accounts seeded successfully!",
-      );
-      await fetchGroups();
-    } catch (err: any) {
-      setError(err.message || "Failed to seed chart of accounts.");
-    } finally {
-      setSeeding(false);
-    }
-  };
-
   const handleCreateGroup = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
@@ -88,7 +102,7 @@ export default function ChartOfAccountsPage() {
         code: formData.code,
         name: formData.name,
         nameGujarati: formData.nameGujarati || undefined,
-        classification: formData.classification,
+        nature: formData.classification,
       });
       setIsModalOpen(false);
       await fetchGroups();
@@ -106,7 +120,7 @@ export default function ChartOfAccountsPage() {
     ASSET: "info",
     LIABILITY: "warning",
     EQUITY: "purple",
-    REVENUE: "success",
+    INCOME: "success",
     EXPENSE: "danger",
   };
 
@@ -179,23 +193,6 @@ export default function ChartOfAccountsPage() {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={handleSeedStandard}
-            disabled={seeding}
-            className="inline-flex items-center gap-2 h-9 px-3.5 bg-saffron-light hover:bg-[#FFE6D0] text-primary border border-primary/25 typo-btn-secondary rounded-xl transition-all shadow-sm"
-          >
-            {seeding ? (
-              <span className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-            ) : (
-              <Sparkles className="w-4 h-4 text-primary" />
-            )}
-            <span>
-              {lang === "gu"
-                ? "સ્ટાન્ડર્ડ ખાતા સ્થાપિત કરો"
-                : "Seed Indian SME Accounts"}
-            </span>
-          </button>
-
-          <button
             onClick={() => {
               setFormData({
                 code: `GRP-${Date.now().toString().slice(-4)}`,
@@ -225,13 +222,6 @@ export default function ChartOfAccountsPage() {
           </button>
         </div>
       </div>
-
-      {seedSuccess && (
-        <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs font-semibold text-emerald-800 flex items-center gap-2">
-          <Check className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span>{seedSuccess}</span>
-        </div>
-      )}
 
       {error && (
         <div className="p-3.5 bg-rose-50 border border-rose-200 rounded-lg text-xs font-semibold text-rose-700">
@@ -360,7 +350,7 @@ export default function ChartOfAccountsPage() {
                 { value: "ASSET", label: lang === "gu" ? "ASSET (મિલકત)" : "ASSET" },
                 { value: "LIABILITY", label: lang === "gu" ? "LIABILITY (દેવું)" : "LIABILITY" },
                 { value: "EQUITY", label: lang === "gu" ? "EQUITY (મૂડી)" : "EQUITY" },
-                { value: "REVENUE", label: lang === "gu" ? "REVENUE (આવક)" : "REVENUE" },
+                { value: "INCOME", label: lang === "gu" ? "INCOME (આવક)" : "INCOME" },
                 { value: "EXPENSE", label: lang === "gu" ? "EXPENSE (ખર્ચ)" : "EXPENSE" },
               ]}
               triggerClassName="rounded-lg h-10 border-slate-300 bg-slate-50"

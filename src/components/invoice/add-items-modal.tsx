@@ -74,7 +74,7 @@ export function AddItemsModal({
 
       apiClient.get("/masters/categories").then((res) => {
         setFetchedCategories(extractList<any>(res));
-      }).catch(() => {});
+      }).catch(() => { });
 
       apiClient.get("/masters/items", { limit: 500 }).then((res) => {
         const list = extractList<any>(res);
@@ -85,7 +85,7 @@ export function AddItemsModal({
           }
         });
         setFetchedMinStockMap(map);
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, [isOpen]);
 
@@ -285,8 +285,8 @@ export function AddItemsModal({
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-2xs flex items-center justify-center p-3 sm:p-5">
       <div className="bg-white rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] border border-slate-200">
-        
-        {/* Header (Exact MyBillBook style) */}
+
+        {/* Header (Exact myownBillBookstyle) */}
         <div className="px-6 py-3.5 border-b border-slate-200 flex items-center justify-between bg-white">
           <h2 className="typo-modal-title text-[#182230]">
             Add Items to Bill
@@ -396,13 +396,12 @@ export function AddItemsModal({
                     <tr
                       key={it.id}
                       onClick={() => setFocusedIndex(idx)}
-                      className={`transition-colors cursor-pointer ${
-                        isSelected
+                      className={`transition-colors cursor-pointer ${isSelected
                           ? "bg-indigo-50/50"
                           : isFocused
-                          ? "bg-slate-50"
-                          : "hover:bg-slate-50/80"
-                      }`}
+                            ? "bg-slate-50"
+                            : "hover:bg-slate-50/80"
+                        }`}
                     >
                       {/* Item Name */}
                       <td className="py-3 px-4">

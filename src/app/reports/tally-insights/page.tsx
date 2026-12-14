@@ -4,6 +4,7 @@ import { DraggableReportTable } from "../../../components/reports/draggable-repo
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useAuth } from "@/context/auth-context";
 import { apiClient } from "@/lib/api-client";
+import { sendAppEmail } from "@/lib/send-app-email";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import {
   UniversalReportLayout,
@@ -18,6 +19,7 @@ import {
 } from "@/components/reports/universal";
 import { TrendingUp, Users, Download, Percent, IndianRupee, Search } from "lucide-react";
 import { executeExport } from "@/lib/export/export-engine";
+import { buildSpreadsheetAttachment } from "@/lib/email-document-attachments";
 import { CaSharingModal } from "../components/ca-sharing-modal";
 import { EmailExcelModal } from "../components/email-excel-modal";
 import { ReportPrintHeader, ReportPrintFooter } from "@/components/ui/report-print-header";
@@ -662,6 +664,18 @@ export default function TallyInsightsReportsPage() {
           onClose={() => setIsCaModalOpen(false)}
           lang={lang}
           companyName={currentCompany?.tradeName || currentCompany?.legalName || "My Business"}
+          reportName={activeReportTitle}
+          onSendReportEmail={async (to, caName) => {
+            const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
+            const rows = activeTab === "pnl" ? filteredPnl : activeTab === "salesperson" ? filteredSalesperson : filteredTdsTcs;
+            const result = await sendAppEmail({
+              to, category: "report", companyName, subject: `${activeReportTitle} — ${companyName}`, heading: activeReportTitle,
+              intro: `${companyName} has shared the attached report with ${caName || "your CA"}.`,
+              note: "The complete Excel report is attached.", text: `Attached: ${activeReportTitle} Excel report.`,
+              attachments: [buildSpreadsheetAttachment({ filename: activeReportTitle, sheetName: activeReportTitle, rows })],
+            });
+            if (!result.delivered) throw new Error(result.message || "Email delivery was not confirmed.");
+          }}
         />
       )}
 
@@ -673,23 +687,29 @@ export default function TallyInsightsReportsPage() {
           lang={lang}
           onSendEmail={async (email, notes) => {
             const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
-            const reportsUrl = typeof window !== "undefined" ? window.location.href : undefined;
-            const result = await apiClient.post<any>("/mail/send", {
+            const result = await sendAppEmail({
               to: email,
               category: "report",
               companyName,
               subject: `${activeReportTitle} — ${companyName}`,
               heading: activeReportTitle,
               intro: notes?.trim() || `${companyName} has shared the ${activeReportTitle} report with you.`,
-              actionUrl: reportsUrl,
-              actionLabel: "Open Report in myownbillbook →",
               details: [
                 { label: "Report", value: activeReportTitle },
                 { label: "Period", value: fromDate && toDate ? `${fromDate} to ${toDate}` : "All Dates" },
                 { label: "Business", value: companyName },
               ],
-              note: "Open this report in myownbillbook and click Download Excel to export the spreadsheet.",
-              text: "Open the report in myownbillbook and use Download Excel if you also need the spreadsheet.",
+              note: "The complete Excel report is attached to this email.",
+              text: `Please find attached the ${activeReportTitle} report from ${companyName}.`,
+              attachments: [buildSpreadsheetAttachment({
+                filename: activeReportTitle,
+                sheetName: activeReportTitle,
+                rows: activeTab === "pnl"
+                  ? filteredPnl
+                  : activeTab === "salesperson"
+                    ? filteredSalesperson
+                    : filteredTdsTcs,
+              })],
             });
             if (result && result.delivered === false) {
               throw new Error(result.message || "Email was not delivered. Configure SMTP on the server.");

@@ -379,7 +379,7 @@ export default function CashAndBankPage() {
             bankIfsc: "",
             bankBranch: "",
           })
-          .catch(() => {});
+          .catch(() => { });
       }
 
       setIsDeleteBankModalOpen(false);
@@ -820,12 +820,12 @@ export default function CashAndBankPage() {
           const rawMode = String(v.paymentMode || "").trim();
           const formattedMode = rawMode
             ? rawMode
-                .replace(/_/g, " ")
-                .toLowerCase()
-                .replace(/\b\w/g, (c) => c.toUpperCase())
+              .replace(/_/g, " ")
+              .toLowerCase()
+              .replace(/\b\w/g, (c) => c.toUpperCase())
             : isSelectedAccountBank
-            ? "Bank Transfer"
-            : "Cash";
+              ? "Bank Transfer"
+              : "Cash";
 
           filtered.push({
             id: v.id,
@@ -972,8 +972,7 @@ export default function CashAndBankPage() {
       const voucherType = addReduceMode === "ADD" ? "RECEIPT" : "PAYMENT";
       const narration =
         addReduceForm.remarks.trim() ||
-        `${
-          addReduceMode === "ADD" ? "Add Money" : "Reduce Money"
+        `${addReduceMode === "ADD" ? "Add Money" : "Reduce Money"
         }: Manual Balance Adjustment`;
 
       // Perfectly balanced double-entry lines:
@@ -982,33 +981,33 @@ export default function CashAndBankPage() {
       const lines =
         addReduceMode === "ADD"
           ? [
-              {
-                accountId: accId,
-                debitAmount: amt,
-                creditAmount: 0,
-                lineNarration: narration,
-              },
-              {
-                accountId: offsetAcc.id,
-                debitAmount: 0,
-                creditAmount: amt,
-                lineNarration: narration,
-              },
-            ]
+            {
+              accountId: accId,
+              debitAmount: amt,
+              creditAmount: 0,
+              lineNarration: narration,
+            },
+            {
+              accountId: offsetAcc.id,
+              debitAmount: 0,
+              creditAmount: amt,
+              lineNarration: narration,
+            },
+          ]
           : [
-              {
-                accountId: offsetAcc.id,
-                debitAmount: amt,
-                creditAmount: 0,
-                lineNarration: narration,
-              },
-              {
-                accountId: accId,
-                debitAmount: 0,
-                creditAmount: amt,
-                lineNarration: narration,
-              },
-            ];
+            {
+              accountId: offsetAcc.id,
+              debitAmount: amt,
+              creditAmount: 0,
+              lineNarration: narration,
+            },
+            {
+              accountId: accId,
+              debitAmount: 0,
+              creditAmount: amt,
+              lineNarration: narration,
+            },
+          ];
 
       await apiClient.post("/accounting/vouchers", {
         voucherType,
@@ -1023,12 +1022,10 @@ export default function CashAndBankPage() {
       setIsAddReduceModalOpen(false);
       setToastMessage(
         lang === "gu"
-          ? `રકમ સફળતાપૂર્વક ${
-              addReduceMode === "ADD" ? "ઉમેરાઈ ગઈ" : "બાદ થઈ ગઈ"
-            }!`
-          : `Amount ${
-              addReduceMode === "ADD" ? "added" : "reduced"
-            } successfully!`
+          ? `રકમ સફળતાપૂર્વક ${addReduceMode === "ADD" ? "ઉમેરાઈ ગઈ" : "બાદ થઈ ગઈ"
+          }!`
+          : `Amount ${addReduceMode === "ADD" ? "added" : "reduced"
+          } successfully!`
       );
       setTimeout(() => setToastMessage(null), 4000);
       await fetchData();
@@ -1372,7 +1369,7 @@ export default function CashAndBankPage() {
         </div>
       )}
 
-      {/* Top Header matching MyBillBook */}
+      {/* Top Header matching myownBillBook*/}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
         <div>
           <h1 className="typo-page-title text-[#182230]">
@@ -1380,7 +1377,7 @@ export default function CashAndBankPage() {
           </h1>
         </div>
 
-        {/* 3 Top Action Buttons Matching MyBillBook Screenshot Exactly - Responsive Grid on Mobile */}
+        {/* 3 Top Action Buttons Matching myownBillBookScreenshot Exactly - Responsive Grid on Mobile */}
         <div className="grid grid-cols-3 gap-1.5 sm:flex sm:items-center sm:gap-2 w-full sm:w-auto">
           {/* Button 1: + Add/Reduce Money */}
           <button
@@ -1455,7 +1452,7 @@ export default function CashAndBankPage() {
         </div>
       </div>
 
-      {/* Main Dual-Panel Layout: Matching MyBillBook Screenshot Exactly */}
+      {/* Main Dual-Panel Layout: Matching myownBillBookScreenshot Exactly */}
       <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-2xs overflow-hidden flex flex-col lg:flex-row min-h-[580px]">
         {/* MOBILE VIEW (< lg): Compact Horizontal Account Chips Bar */}
         <div className="block lg:hidden border-b border-[#E2E8F0] bg-white">
@@ -1474,11 +1471,10 @@ export default function CashAndBankPage() {
             {/* Cash In Hand Chip */}
             <button
               onClick={() => setSelectedAccountId("cash_in_hand")}
-              className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs flex items-center gap-2 transition-all cursor-pointer ${
-                selectedAccountId === "cash_in_hand"
+              className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs flex items-center gap-2 transition-all cursor-pointer ${selectedAccountId === "cash_in_hand"
                   ? "bg-[#EEF0FF] border-[#0F172A] text-[#0F172A] font-semibold shadow-2xs"
                   : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-              }`}
+                }`}
             >
               <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[10px] font-bold">
                 <Banknote className="w-3.5 h-3.5" />
@@ -1501,11 +1497,10 @@ export default function CashAndBankPage() {
                 <button
                   key={b.id}
                   onClick={() => setSelectedAccountId(b.id)}
-                  className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs flex items-center gap-2 transition-all cursor-pointer ${
-                    isSelected
+                  className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs flex items-center gap-2 transition-all cursor-pointer ${isSelected
                       ? "bg-[#EEF0FF] border-[#0F172A] text-[#0F172A] font-semibold shadow-2xs"
                       : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-                  }`}
+                    }`}
                 >
                   <BankLogo bankNameOrIfsc={b.bankIfsc || b.name} className="w-5 h-5" />
                   <span className="truncate max-w-[120px]">{b.name}</span>
@@ -1519,11 +1514,10 @@ export default function CashAndBankPage() {
             {/* Unlinked Transactions Chip */}
             <button
               onClick={() => setSelectedAccountId("unlinked")}
-              className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs flex items-center gap-2 transition-all cursor-pointer ${
-                selectedAccountId === "unlinked"
+              className={`shrink-0 px-3 py-1.5 rounded-lg border text-xs flex items-center gap-2 transition-all cursor-pointer ${selectedAccountId === "unlinked"
                   ? "bg-[#EEF0FF] border-[#0F172A] text-[#0F172A] font-semibold shadow-2xs"
                   : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
-              }`}
+                }`}
             >
               <span>{lang === "gu" ? "અનલિંક્ડ" : "Unlinked"}</span>
               <span className="tabular-nums text-[11px] font-bold">₹ 0</span>
@@ -1577,11 +1571,10 @@ export default function CashAndBankPage() {
             <div className="px-2 pb-2">
               <button
                 onClick={() => setSelectedAccountId("cash_in_hand")}
-                className={`w-full px-3 py-2.5 rounded-lg flex items-center justify-between transition-all text-left cursor-pointer ${
-                  selectedAccountId === "cash_in_hand"
+                className={`w-full px-3 py-2.5 rounded-lg flex items-center justify-between transition-all text-left cursor-pointer ${selectedAccountId === "cash_in_hand"
                     ? "bg-[#EEF0FF] text-[#0F172A] font-semibold"
                     : "hover:bg-slate-50 text-slate-800 font-medium"
-                }`}
+                  }`}
               >
                 <span className="text-xs">
                   {lang === "gu" ? "હાથ પર રોકડ (Cash in hand)" : "Cash in hand"}
@@ -1630,11 +1623,10 @@ export default function CashAndBankPage() {
                 {/* Default Unlinked Transactions Item */}
                 <button
                   onClick={() => setSelectedAccountId("unlinked")}
-                  className={`w-full px-3 py-2.5 rounded-lg flex items-center justify-between transition-all text-left cursor-pointer ${
-                    selectedAccountId === "unlinked"
+                  className={`w-full px-3 py-2.5 rounded-lg flex items-center justify-between transition-all text-left cursor-pointer ${selectedAccountId === "unlinked"
                       ? "bg-[#EEF0FF] text-[#0F172A] font-semibold"
                       : "hover:bg-slate-50 text-slate-800 font-medium"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center gap-2.5 truncate">
                     <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 shrink-0 border border-slate-200">
@@ -1664,11 +1656,10 @@ export default function CashAndBankPage() {
                     <button
                       key={b.id}
                       onClick={() => setSelectedAccountId(b.id)}
-                      className={`w-full px-3 py-2.5 rounded-lg flex items-center justify-between transition-all text-left cursor-pointer ${
-                        isSelected
+                      className={`w-full px-3 py-2.5 rounded-lg flex items-center justify-between transition-all text-left cursor-pointer ${isSelected
                           ? "bg-[#EEF0FF] text-[#0F172A] font-semibold"
                           : "hover:bg-slate-50 text-slate-800 font-medium"
-                      }`}
+                        }`}
                     >
                       <div className="flex items-center gap-2.5 truncate min-w-0">
                         {/* Bank Logo */}
@@ -1738,7 +1729,7 @@ export default function CashAndBankPage() {
 
         {/* RIGHT COLUMN: Transactions Pane & Details */}
         <div className="flex-1 flex flex-col bg-white min-w-0">
-          {/* Top Tab Bar: Matching MyBillBook Screenshot ('Transactions' Tab) */}
+          {/* Top Tab Bar: Matching myownBillBookScreenshot ('Transactions' Tab) */}
           <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-white px-2 pt-2">
             <div className="flex items-center gap-1">
               <button className="h-9 px-3.5 text-[13px] font-medium text-[#0F172A] bg-[#EEF0FF] border-b-2 border-[#0F172A] rounded-t-lg transition-colors cursor-pointer">
@@ -1945,7 +1936,7 @@ export default function CashAndBankPage() {
                 <p>{lang === "gu" ? "વ્યવહારો લોડ થઈ રહ્યા છે..." : "Loading transactions..."}</p>
               </div>
             ) : filteredTransactions.length === 0 ? (
-              /* EMPTY STATE: Matches MyBillBook Screenshot Exactly */
+              /* EMPTY STATE: Matches myownBillBookScreenshot Exactly */
               <div className="py-24 px-4 flex flex-col items-center justify-center text-center">
                 <svg className="w-20 h-20 text-slate-300" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <rect x="16" y="20" width="48" height="42" rx="6" stroke="currentColor" strokeWidth="2.5" />
@@ -2007,13 +1998,12 @@ export default function CashAndBankPage() {
                         <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-slate-500">
                           <div className="flex items-center gap-1.5 flex-wrap">
                             <span
-                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                                isTransfer
+                              className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold ${isTransfer
                                   ? "bg-teal-50 text-teal-700"
                                   : isPaymentIn
-                                  ? "bg-emerald-50 text-emerald-700"
-                                  : "bg-rose-50 text-rose-700"
-                              }`}
+                                    ? "bg-emerald-50 text-emerald-700"
+                                    : "bg-rose-50 text-rose-700"
+                                }`}
                             >
                               {t.type}
                             </span>
@@ -2076,22 +2066,20 @@ export default function CashAndBankPage() {
                             onClick={() => {
                               if (t.link) router.push(t.link);
                             }}
-                            className={`hover:bg-[#F8FAFC] transition-colors ${
-                              t.link ? "cursor-pointer hover:bg-[#F0FDF4]/50" : ""
-                            }`}
+                            className={`hover:bg-[#F8FAFC] transition-colors ${t.link ? "cursor-pointer hover:bg-[#F0FDF4]/50" : ""
+                              }`}
                           >
                             <td className="py-2.5 px-3 text-slate-800 whitespace-nowrap font-normal">
                               {formatDisplayDate(t.date)}
                             </td>
                             <td className="py-2.5 px-3 whitespace-nowrap">
                               <span
-                                className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${
-                                  isTransfer
+                                className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${isTransfer
                                     ? "bg-teal-50 text-teal-700"
                                     : isPaymentIn
-                                    ? "bg-emerald-50 text-emerald-700"
-                                    : "bg-rose-50 text-rose-700"
-                                }`}
+                                      ? "bg-emerald-50 text-emerald-700"
+                                      : "bg-rose-50 text-rose-700"
+                                  }`}
                               >
                                 {t.type}
                               </span>
@@ -2168,7 +2156,7 @@ export default function CashAndBankPage() {
         </div>
       </div>
 
-      {/* ================= MODAL 1: Add Bank Account (Matching MyBillBook Screenshot Exactly) ================= */}
+      {/* ================= MODAL 1: Add Bank Account (Matching myownBillBookScreenshot Exactly) ================= */}
       <Modal
         isOpen={isAddBankModalOpen}
         onClose={() => setIsAddBankModalOpen(false)}
@@ -2247,14 +2235,12 @@ export default function CashAndBankPage() {
             <button
               type="button"
               onClick={() => setIsBankDetailsToggled(!isBankDetailsToggled)}
-              className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${
-                isBankDetailsToggled ? "bg-[#5850EC]" : "bg-slate-300"
-              }`}
+              className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${isBankDetailsToggled ? "bg-[#5850EC]" : "bg-slate-300"
+                }`}
             >
               <div
-                className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
-                  isBankDetailsToggled ? "translate-x-5" : "translate-x-0"
-                }`}
+                className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${isBankDetailsToggled ? "translate-x-5" : "translate-x-0"
+                  }`}
               />
             </button>
           </div>
@@ -2436,22 +2422,20 @@ export default function CashAndBankPage() {
               <button
                 type="button"
                 onClick={() => setAddReduceMode("ADD")}
-                className={`px-4 py-1.5 text-xs font-semibold rounded-full cursor-pointer transition-all ${
-                  addReduceMode === "ADD"
+                className={`px-4 py-1.5 text-xs font-semibold rounded-full cursor-pointer transition-all ${addReduceMode === "ADD"
                     ? "bg-[#EEF0FF] border border-[#5850EC] text-[#5850EC]"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 border border-transparent"
-                }`}
+                  }`}
               >
                 + Add Money
               </button>
               <button
                 type="button"
                 onClick={() => setAddReduceMode("REDUCE")}
-                className={`px-4 py-1.5 text-xs font-semibold rounded-full cursor-pointer transition-all ${
-                  addReduceMode === "REDUCE"
+                className={`px-4 py-1.5 text-xs font-semibold rounded-full cursor-pointer transition-all ${addReduceMode === "REDUCE"
                     ? "bg-rose-50 border border-rose-500 text-rose-600"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 border border-transparent"
-                }`}
+                  }`}
               >
                 - Reduce Money
               </button>
@@ -2688,7 +2672,7 @@ export default function CashAndBankPage() {
                     name: updateBankForm.bankName.trim(),
                     code: updateBankForm.accountNumber.trim() || undefined,
                   })
-                  .catch(() => {});
+                  .catch(() => { });
               }
               await apiClient
                 .patch(`/tenants/company`, {
@@ -2698,7 +2682,7 @@ export default function CashAndBankPage() {
                   bankBranch: updateBankForm.branchName.trim(),
                   upiVpa: updateBankForm.upiId.trim(),
                 })
-                .catch(() => {});
+                .catch(() => { });
 
               setIsUpdateBankModalOpen(false);
               setToastMessage(lang === "gu" ? "વિગતો સુધારી દેવાઈ છે!" : "Bank details updated!");
@@ -2832,11 +2816,10 @@ export default function CashAndBankPage() {
                     "accountNumber"
                   )
                 }
-                className={`px-3 py-1 text-xs font-semibold rounded border transition-all cursor-pointer ${
-                  copiedField === "accountNumber"
+                className={`px-3 py-1 text-xs font-semibold rounded border transition-all cursor-pointer ${copiedField === "accountNumber"
                     ? "bg-emerald-50 text-emerald-700 border-emerald-300"
                     : "bg-white text-[#5850EC] border-slate-300 hover:bg-slate-50 hover:border-slate-400"
-                }`}
+                  }`}
               >
                 {copiedField === "accountNumber" ? "COPIED!" : "COPY"}
               </button>
@@ -2860,11 +2843,10 @@ export default function CashAndBankPage() {
                     "ifsc"
                   )
                 }
-                className={`px-3 py-1 text-xs font-semibold rounded border transition-all cursor-pointer ${
-                  copiedField === "ifsc"
+                className={`px-3 py-1 text-xs font-semibold rounded border transition-all cursor-pointer ${copiedField === "ifsc"
                     ? "bg-emerald-50 text-emerald-700 border-emerald-300"
                     : "bg-white text-[#5850EC] border-slate-300 hover:bg-slate-50 hover:border-slate-400"
-                }`}
+                  }`}
               >
                 {copiedField === "ifsc" ? "COPIED!" : "COPY"}
               </button>
@@ -2888,11 +2870,10 @@ export default function CashAndBankPage() {
                     "branch"
                   )
                 }
-                className={`px-3 py-1 text-xs font-semibold rounded border transition-all cursor-pointer ${
-                  copiedField === "branch"
+                className={`px-3 py-1 text-xs font-semibold rounded border transition-all cursor-pointer ${copiedField === "branch"
                     ? "bg-emerald-50 text-emerald-700 border-emerald-300"
                     : "bg-white text-[#5850EC] border-slate-300 hover:bg-slate-50 hover:border-slate-400"
-                }`}
+                  }`}
               >
                 {copiedField === "branch" ? "COPIED!" : "COPY"}
               </button>
@@ -2917,11 +2898,10 @@ export default function CashAndBankPage() {
                       "upi"
                     )
                   }
-                  className={`px-3 py-1 text-xs font-semibold rounded border transition-all cursor-pointer ${
-                    copiedField === "upi"
+                  className={`px-3 py-1 text-xs font-semibold rounded border transition-all cursor-pointer ${copiedField === "upi"
                       ? "bg-emerald-50 text-emerald-700 border-emerald-300"
                       : "bg-white text-[#5850EC] border-slate-300 hover:bg-slate-50 hover:border-slate-400"
-                  }`}
+                    }`}
                 >
                   {copiedField === "upi" ? "COPIED!" : "COPY"}
                 </button>

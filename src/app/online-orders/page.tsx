@@ -504,7 +504,7 @@ export default function OnlineOrdersPage() {
     };
   }, [orders]);
 
-  // Scorecard segments matching MyBillBook UI standards
+  // Scorecard segments matching myownBillBookUI standards
   const scorecardSegments: ScorecardSegment[] = useMemo(() => {
     return [
       {
@@ -653,7 +653,7 @@ export default function OnlineOrdersPage() {
         }
       }
 
-      // Prepare standard MyBillBook Invoice Item Payload
+      // Prepare standard myownBillBookInvoice Item Payload
       const invoiceItems = targetOrder.items.map((it) => {
         // Try to map to real item in catalog if found
         const matchingCatalogItem = availableItems.find(
@@ -742,9 +742,9 @@ export default function OnlineOrdersPage() {
       console.error("Conversion error:", err);
       setConvertErrorMessage(
         err.message ||
-          (isGu
-            ? "ઇન્વોઇસ બનાવવામાં સમસ્યા આવી. કૃપા કરીને ફરી પ્રયાસ કરો."
-            : "Failed to convert order to invoice.")
+        (isGu
+          ? "ઇન્વોઇસ બનાવવામાં સમસ્યા આવી. કૃપા કરીને ફરી પ્રયાસ કરો."
+          : "Failed to convert order to invoice.")
       );
     } finally {
       setIsConverting(false);
@@ -868,7 +868,7 @@ export default function OnlineOrdersPage() {
               className="inline-flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#1677E8] hover:bg-[#125CC0] active:scale-[0.98] rounded-xl transition shadow-md shadow-blue-500/20"
             >
               <Plus className="w-4 h-4" />
-              <span>{isGu ? "+ નવો ઓર્ડર ઉમેરો" : "+ New Online Order"}</span>
+              <span>{isGu ? "નવો ઓર્ડર ઉમેરો" : "New Online Order"}</span>
             </button>
           </div>
         </div>
@@ -899,11 +899,10 @@ export default function OnlineOrdersPage() {
                       setStatusFilter(tab.id);
                       setCurrentPage(1);
                     }}
-                    className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl whitespace-nowrap transition-all ${
-                      isActive
+                    className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl whitespace-nowrap transition-all ${isActive
                         ? "bg-[#1677E8] text-white shadow-xs"
                         : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70"
-                    }`}
+                      }`}
                   >
                     {isGu ? tab.gu : tab.en}
                   </button>
@@ -1034,9 +1033,8 @@ export default function OnlineOrdersPage() {
                     return (
                       <tr
                         key={order.id}
-                        className={`hover:bg-slate-50/60 transition group ${
-                          isSelected ? "bg-blue-50/30" : ""
-                        }`}
+                        className={`hover:bg-slate-50/60 transition group ${isSelected ? "bg-blue-50/30" : ""
+                          }`}
                       >
                         {/* Checkbox */}
                         <td className="py-3.5 px-4">
@@ -1128,20 +1126,18 @@ export default function OnlineOrdersPage() {
                           </div>
                           <div className="flex items-center justify-end gap-1.5 mt-0.5">
                             <span
-                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                                order.paymentMode === "COD"
+                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${order.paymentMode === "COD"
                                   ? "bg-amber-100 text-amber-800"
                                   : "bg-blue-100 text-blue-800"
-                              }`}
+                                }`}
                             >
                               {order.paymentMode}
                             </span>
                             <span
-                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                                order.paymentStatus === "PAID"
+                              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${order.paymentStatus === "PAID"
                                   ? "bg-emerald-100 text-emerald-800"
                                   : "bg-slate-100 text-slate-600"
-                              }`}
+                                }`}
                             >
                               {order.paymentStatus}
                             </span>
@@ -1886,7 +1882,7 @@ function AddManualOrderModal({
               className="text-[#1677E8] hover:text-[#125CC0] font-semibold text-xs flex items-center gap-1"
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>{isGu ? "+ આઇટમ ઉમેરો" : "+ Add Item"}</span>
+              <span>{isGu ? "આઇટમ ઉમેરો" : "Add Item"}</span>
             </button>
           </div>
 

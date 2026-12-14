@@ -5,12 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { apiClient, extractList } from "@/lib/api-client";
+import { sendAppEmail } from "@/lib/send-app-email";
 import { Modal } from "@/components/ui/modal";
 import { StatusBadge } from "@/components/ui/badge";
 import { DataTable, ColumnDef } from "@/components/ui/data-table";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { DraggableReportTable } from "@/components/reports/draggable-report-table";
 import { executeExport } from "@/lib/export/export-engine";
+import { buildSpreadsheetAttachment } from "@/lib/email-document-attachments";
 import { CaSharingModal } from "@/app/reports/components/ca-sharing-modal";
 import { EmailExcelModal } from "@/app/reports/components/email-excel-modal";
 import { ReportPrintHeader, ReportPrintFooter } from "@/components/ui/report-print-header";
@@ -1265,6 +1267,20 @@ export default function FinanceLedgersPage() {
           onClose={() => setIsCaModalOpen(false)}
           lang={lang}
           companyName={currentCompany?.tradeName || currentCompany?.legalName || "My Business"}
+          reportName="General Ledger & Chart of Accounts"
+          onSendReportEmail={async (to, caName) => {
+            const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
+            const result = await sendAppEmail({
+              to, category: "report", companyName,
+              subject: `General Ledger & Chart of Accounts — ${companyName}`,
+              heading: "General Ledger & Chart of Accounts",
+              intro: `${companyName} has shared the attached ledger report with ${caName || "your CA"}.`,
+              details: [{ label: "Accounts", value: String(sortedReportLedgers.length) }],
+              note: "The complete Excel ledger report is attached.", text: "Attached: General Ledger Excel report.",
+              attachments: [buildSpreadsheetAttachment({ filename: "General-Ledger-Chart-of-Accounts", sheetName: "General Ledger", rows: sortedReportLedgers })],
+            });
+            if (!result.delivered) throw new Error(result.message || "Email delivery was not confirmed.");
+          }}
         />
       )}
 
@@ -1276,23 +1292,25 @@ export default function FinanceLedgersPage() {
           lang={lang}
           onSendEmail={async (email, notes) => {
             const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
-            const reportsUrl = typeof window !== "undefined" ? window.location.href : undefined;
-            const result = await apiClient.post<any>("/mail/send", {
+            const result = await sendAppEmail({
               to: email,
               category: "report",
               companyName,
               subject: `General Ledger & Chart of Accounts — ${companyName}`,
               heading: "General Ledger & Chart of Accounts",
               intro: notes?.trim() || `${companyName} has shared the General Ledger report with you.`,
-              actionUrl: reportsUrl,
-              actionLabel: "Open Report in myownbillbook →",
               details: [
                 { label: "Report", value: "General Ledger & Chart of Accounts" },
                 { label: "Accounts", value: `${sortedReportLedgers.length} ledger accounts` },
                 { label: "Business", value: companyName },
               ],
-              note: "Open this report in myownbillbook and click Download Excel to export the spreadsheet.",
-              text: "Open the report in myownbillbook and use Download Excel if you also need the spreadsheet.",
+              note: "The complete Excel ledger report is attached to this email.",
+              text: `Please find attached the General Ledger & Chart of Accounts report from ${companyName}.`,
+              attachments: [buildSpreadsheetAttachment({
+                filename: "General-Ledger-Chart-of-Accounts",
+                sheetName: "General Ledger",
+                rows: sortedReportLedgers,
+              })],
             });
             if (result && result.delivered === false) {
               throw new Error(result.message || "Email was not delivered. Configure SMTP on the server.");

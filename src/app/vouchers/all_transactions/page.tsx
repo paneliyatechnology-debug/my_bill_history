@@ -8,7 +8,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import { DataTablePagination } from "@/components/ui/data-table-pagination";
-import { X } from "lucide-react";
+import { Plus, ReceiptText, X } from "lucide-react";
 
 interface TransactionItem {
   id: string;
@@ -312,11 +312,10 @@ export default function AllTransactionsPage() {
           key={i}
           type="button"
           onClick={() => setPage(i)}
-          className={`min-w-[32px] h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            page === i
+          className={`min-w-[32px] h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ${page === i
               ? "bg-indigo-600 text-white shadow-xs"
               : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-          }`}
+            }`}
         >
           {i}
         </button>
@@ -327,18 +326,32 @@ export default function AllTransactionsPage() {
 
   const startRecord = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const endRecord = Math.min(total, page * pageSize);
+  const pageSummary = useMemo(() => {
+    const received = transactions
+      .filter((transaction) => /sales|payment in|receipt/i.test(transaction.type))
+      .reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0);
+    const paid = transactions
+      .filter((transaction) => /purchase|payment out|expense/i.test(transaction.type))
+      .reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0);
+    return { received, paid };
+  }, [transactions]);
 
   return (
     <div className="min-h-screen bg-[#f4f7fc] p-4 sm:p-6 font-sans antialiased text-slate-800">
-      {/* Header Row */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
-        <div>
+      {/* Purpose-led header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+        <div className="flex min-w-0 items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1677E8]">
+            <ReceiptText className="h-5 w-5" />
+          </div>
+          <div>
           <h1 className="text-[22px] font-semibold text-[#182230] tracking-tight">
             All Transactions
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            View, track and export complete sales, purchases, payments, and expense transactions.
+            One timeline for sales, purchases, collections, payments and expenses. Click a row to open its source document.
           </p>
+        </div>
         </div>
 
         {/* Action Buttons: Export & New */}
@@ -369,15 +382,23 @@ export default function AllTransactionsPage() {
             href="/sales/invoices/new"
             className="flex items-center gap-1.5 rounded-lg bg-indigo-600 h-9 px-3 text-[13px] font-medium text-white hover:bg-indigo-700 shadow-sm transition-colors"
           >
-            <span>+ Create Invoice</span>
+            <Plus className="h-3.5 w-3.5" />
+            <span>Create Invoice</span>
           </Link>
         </div>
       </div>
 
-      {/* Filter Toolbar (Matches MyBillBook Search + Date Dropdown) */}
-      <div className="bg-white rounded-xl border border-slate-200/90 p-3 shadow-xs mb-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      <div className="mb-4 grid grid-cols-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs sm:grid-cols-3">
+        <div className="px-5 py-3 text-xs text-slate-500">Records in selected period <strong className="float-right tabular-nums text-slate-900">{total}</strong></div>
+        <div className="border-y border-slate-100 px-5 py-3 text-xs text-slate-500 sm:border-x sm:border-y-0">Inflow on this page <strong className="float-right tabular-nums text-emerald-700">₹{pageSummary.received.toLocaleString("en-IN")}</strong></div>
+        <div className="px-5 py-3 text-xs text-slate-500">Outflow on this page <strong className="float-right tabular-nums text-rose-700">₹{pageSummary.paid.toLocaleString("en-IN")}</strong></div>
+      </div>
+
+      {/* Filter Toolbar (Matches myownBillBookSearch + Date Dropdown) */}
+      <div className="bg-white rounded-xl border border-slate-200/90 p-3 shadow-xs mb-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         {/* Search Input */}
-        <div className="relative flex-1 max-w-md">
+        <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="relative w-full max-w-md">
           <svg
             className="absolute left-3 top-2.5 h-4 w-4 text-slate-400"
             fill="none"
@@ -393,6 +414,20 @@ export default function AllTransactionsPage() {
             placeholder="Search by Txn No, Party Name, Type..."
             className="w-full rounded-lg border border-slate-200 bg-slate-50/70 py-2 pl-9 pr-3 text-[13px] font-medium text-slate-800 placeholder-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 h-10"
           />
+        </div>
+        <select
+          value={selectedType}
+          onChange={(event) => { setSelectedType(event.target.value); setPage(1); }}
+          className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500"
+          aria-label="Filter transactions by type"
+        >
+          <option value="ALL">All types</option>
+          <option value="Sales">Sales</option>
+          <option value="Purchase">Purchase</option>
+          <option value="Payment In">Payment In</option>
+          <option value="Payment Out">Payment Out</option>
+          <option value="Expense">Expenses</option>
+        </select>
         </div>
 
         {/* Date Filter Dropdown */}
@@ -423,11 +458,10 @@ export default function AllTransactionsPage() {
                     key={opt}
                     type="button"
                     onClick={() => handleDateFilterSelect(opt)}
-                    className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                      dateFilter === opt
+                    className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${dateFilter === opt
                         ? "bg-indigo-50 text-indigo-600 font-bold"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     {opt}
                   </button>
@@ -438,7 +472,7 @@ export default function AllTransactionsPage() {
         </div>
       </div>
 
-      {/* Main Table (1:1 Exact Match to MyBillBook columns: Date, Transaction Number, Type, Party Name, Amount) */}
+      {/* Main Table (1:1 Exact Match to myownBillBookcolumns: Date, Transaction Number, Type, Party Name, Amount) */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -527,7 +561,7 @@ export default function AllTransactionsPage() {
                       {tx.partyName || "-"}
                     </td>
 
-                    {/* Amount & Unpaid Info (Matches MyBillBook exact pattern) */}
+                    {/* Amount & Unpaid Info (Matches myownBillBookexact pattern) */}
                     <td className="py-3 px-4 text-right whitespace-nowrap font-medium">
                       <div className="font-bold text-slate-900">
                         ₹ {tx.amount.toLocaleString("en-IN")}

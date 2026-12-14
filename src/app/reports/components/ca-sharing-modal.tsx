@@ -2,14 +2,15 @@
 
 import React, { useState, useEffect } from "react";
 import { Modal } from "../../../components/ui/modal";
-import { mailResultMessage, sendAppEmail } from "../../../lib/send-app-email";
-import { X, Check } from "lucide-react";
+import { X, Check, Paperclip, Send } from "lucide-react";
 
 interface CaSharingModalProps {
   isOpen: boolean;
   onClose: () => void;
   lang?: string;
   companyName?: string;
+  reportName?: string;
+  onSendReportEmail?: (email: string, caName: string) => Promise<void>;
 }
 
 export function CaSharingModal({
@@ -17,12 +18,15 @@ export function CaSharingModal({
   onClose,
   lang = "en",
   companyName = "My Business",
+  reportName = "Current report",
+  onSendReportEmail,
 }: CaSharingModalProps) {
   const [caName, setCaName] = useState("");
   const [caWhatsapp, setCaWhatsapp] = useState("");
   const [caEmail, setCaEmail] = useState("");
   const [isSaved, setIsSaved] = useState(false);
   const [emailNote, setEmailNote] = useState<string | null>(null);
+  const [isSendingEmail, setIsSendingEmail] = useState(false);
   const [showLearnMore, setShowLearnMore] = useState(false);
 
   // Load saved CA details from localStorage
@@ -77,27 +81,19 @@ export function CaSharingModal({
       setEmailNote(lang === "gu" ? "CA નો ઈમેલ દાખલ કરો." : "Enter the CA email first.");
       return;
     }
+    if (!onSendReportEmail) {
+      setEmailNote("This screen cannot generate a document attachment. Open a report and use Email Excel.");
+      return;
+    }
+    setIsSendingEmail(true);
+    setEmailNote(null);
     try {
-      const reportsUrl = typeof window !== "undefined" ? `${window.location.origin}/reports` : undefined;
-      const result = await sendAppEmail({
-        to: caEmail.trim(),
-        category: "ca_invite",
-        companyName,
-        subject: `${companyName} — Books Ready for GST & Financial Review`,
-        heading: "Books Ready for Review",
-        intro: `Hello ${caName || "Sir"}, ${companyName} has shared its books for GST and financial review.`,
-        actionUrl: reportsUrl,
-        actionLabel: "Open Reports & Registers →",
-        details: [
-          { label: "Business", value: companyName },
-          { label: "Prepared For", value: caName || "Chartered Accountant" },
-        ],
-        note: "All ledgers, GSTR-1/3B summaries, and financial registers are ready in myownbillbook.",
-        text: "Open Reports and use Email Excel whenever a register needs to be sent.",
-      });
-      setEmailNote(mailResultMessage(result, lang === "gu" ? "gu" : "en"));
+      await onSendReportEmail(caEmail.trim(), caName.trim());
+      setEmailNote(`${reportName} was sent with its Excel attachment.`);
     } catch (err: any) {
       setEmailNote(err?.message || "Could not email the CA.");
+    } finally {
+      setIsSendingEmail(false);
     }
   };
 
@@ -131,7 +127,7 @@ export function CaSharingModal({
           <X className="w-4 h-4" />
         </button>
 
-        {/* Modal Header Illustration (Matching MyBillBook CA Sharing Modal) */}
+        {/* Modal Header Illustration (Matching myownBillBookCA Sharing Modal) */}
         <div className="bg-gradient-to-b from-indigo-50/70 via-purple-50/40 to-white pt-6 pb-2 px-6 flex flex-col items-center border-b border-slate-100 text-center">
           <div className="relative w-full max-w-[340px] h-32 flex items-center justify-center mb-1">
             {/* SVG Illustration of CA with laptop & GSTR files */}
@@ -175,13 +171,13 @@ export function CaSharingModal({
                 strokeDasharray="4 4"
               />
 
-              {/* Left myBillBook Folder */}
+              {/* Left myownBillBookFolder */}
               <g transform="translate(45, 60)">
                 <rect x="0" y="0" width="60" height="42" rx="5" fill="#4F46E5" />
                 <path d="M 0 5 Q 0 0 5 0 L 22 0 L 28 6 L 55 6 Q 60 6 60 11 L 60 42 L 0 42 Z" fill="#6366F1" />
                 <rect x="6" y="10" width="48" height="26" rx="3" fill="#FFFFFF" opacity="0.95" />
                 <text x="30" y="24" textAnchor="middle" fontSize="7" fontWeight="bold" fill="#4338CA">
-                  myBillBook
+                  myownBillBook
                 </text>
                 <polygon points="12,20 18,20 15,25" fill="#0F172A" />
               </g>
@@ -202,7 +198,7 @@ export function CaSharingModal({
             CA Reports Sharing
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            Automatically share statutory reports to your CA every month
+            Send the current report as a verified Excel attachment
           </p>
         </div>
 
@@ -272,24 +268,24 @@ export function CaSharingModal({
 
               {/* Note banner */}
               <div className="p-3 bg-amber-50/70 border border-amber-200/60 rounded-xl text-amber-900 text-[11px] leading-relaxed">
-                <strong>Note:</strong> Email Excel or Email CA sends the report when you choose to. Nothing is sent automatically.
+                <strong>Attachment required:</strong> Email CA sends <strong>{reportName}</strong> as an Excel file. Success appears only after the mail service confirms delivery.
               </div>
               {emailNote && (
                 <p className="text-[11px] font-semibold text-slate-700">{emailNote}</p>
               )}
 
               {/* Add Your CA Banner Card */}
-              <div className="p-3 bg-orange-50/50 border border-orange-100 rounded-xl flex items-center justify-between gap-3">
+              <div className="p-3.5 bg-indigo-50/50 border border-indigo-100 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-lg bg-[#0F3260] text-white flex items-center justify-center font-bold text-xs shrink-0 tracking-wider">
-                    CA
+                  <div className="w-9 h-9 rounded-lg bg-[#4C4CDD] text-white flex items-center justify-center shrink-0">
+                    <Paperclip className="w-4 h-4" />
                   </div>
                   <div>
                     <p className="text-xs font-bold text-slate-800">
-                      Add Your CA and forget about the hassle of report sharing
+                      Send {reportName} to your CA
                     </p>
                     <p className="text-[10px] text-slate-500">
-                      Authorized ICAI compliant portal sharing
+                      A real Excel file will be attached — no localhost link.
                     </p>
                   </div>
                 </div>
@@ -297,9 +293,10 @@ export function CaSharingModal({
                   <button
                     type="button"
                     onClick={handleEmailCa}
-                    className="h-9 px-3 text-[13px] font-medium bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 rounded-lg shadow-2xs transition-colors"
+                    disabled={isSendingEmail || !caEmail.includes("@")}
+                    className="h-9 px-3 text-[13px] font-medium bg-[#4C4CDD] text-white hover:bg-[#3D3DCB] rounded-lg shadow-2xs transition-colors disabled:opacity-50 flex items-center gap-1.5"
                   >
-                    Email CA
+                    {isSendingEmail ? "Sending…" : <><Send className="w-3.5 h-3.5" /> Email report</>}
                   </button>
                   <button
                     type="button"

@@ -6,6 +6,7 @@ import { apiClient, extractList } from "@/lib/api-client";
 import { formatInr } from "@/components/design-system/tokens";
 import { formatDate } from "@/lib/date-utils";
 import { CustomSelect } from "@/components/ui/dropdown-system";
+import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { Landmark, CheckCircle2, Clock, X } from "lucide-react";
 
 export default function BankReconciliationPage() {
@@ -164,11 +165,14 @@ export default function BankReconciliationPage() {
                       {e.creditAmount > 0 ? formatInr(e.creditAmount) : "—"}
                     </td>
                     <td className="px-4 py-3">
-                      <input
-                        type="date"
+                      <CustomDatePicker
                         value={e.clearanceDate || ""}
-                        onChange={(ev) => handleToggleClear(e, Boolean(ev.target.value), ev.target.value)}
-                        className="h-8 px-2 text-xs border border-slate-200 rounded-lg bg-white"
+                        onChange={(value) => handleToggleClear(e, Boolean(value), value)}
+                        placeholder="Clearance date"
+                        size="sm"
+                        clearable
+                        className="w-[142px]"
+                        triggerClassName="rounded-lg"
                       />
                     </td>
                     <td className="px-4 py-3 text-right">

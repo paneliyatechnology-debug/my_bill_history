@@ -11,9 +11,13 @@ import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { CleanNumberInput } from "@/components/ui/clean-number-input";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { computeDueDateFromCreditDays, formatDueDaysBadge } from "@/lib/date-utils";
-import { DocumentAdditionalInfoCard } from "@/components/document-studio/document-lower-sections";
+import {
+  AdditionalChargeRows,
+  DocumentAdditionalInfoCard,
+} from "@/components/document-studio/document-lower-sections";
 import { getPaymentModeOptions } from "@/lib/payment-modes";
 import { AddItemsModal } from "@/components/invoice/add-items-modal";
+import { DEFAULT_EXPENSE_CATEGORIES } from "@/lib/expense-categories";
 
 interface PartyOption {
   id: string;
@@ -48,6 +52,13 @@ interface InvoiceItemRow {
   isManualRate?: boolean;
 }
 
+interface AdditionalChargeItem {
+  id: string;
+  name: string;
+  amount: number | "";
+  taxRate: number;
+}
+
 export default function EditInvoicePage() {
   const params = useParams();
   const router = useRouter();
@@ -80,8 +91,9 @@ export default function EditInvoicePage() {
   const [notes, setNotes] = useState("");
   const [isTaxInclusive, setIsTaxInclusive] = useState(false);
 
-  // Additional Shipping & Freight Fields
-  const [freightAmount, setFreightAmount] = useState<number | "">("");
+  // Additional charges are stored as separate rows so their category and amount
+  // remain editable instead of being collapsed into one freight value.
+  const [additionalCharges, setAdditionalCharges] = useState<AdditionalChargeItem[]>([]);
   const [overallDiscount, setOverallDiscount] = useState<number | "">("");
   const [loadedTcsMeta, setLoadedTcsMeta] = useState<{ tcsSection?: string; tcsRate?: number; tcsAmount?: number } | null>(null);
   const [transportMode, setTransportMode] = useState("Road");
@@ -138,18 +150,37 @@ export default function EditInvoicePage() {
         setDraftReceivedAmount(Number(invRes.paidAmount || 0) > 0 ? Number(invRes.paidAmount || 0) : "");
 
         const shipAddr: any = invRes.shippingAddress || {};
-        const loadedFreight = Number(
-          invRes.freightAmount ??
-          invRes.freight ??
-          shipAddr.freightAmount ??
-          shipAddr.freight ??
-          (invRes.additionalCharges
-            ? Array.isArray(invRes.additionalCharges)
-              ? invRes.additionalCharges.reduce((a: number, b: any) => a + (Number(b.amount) || 0), 0)
-              : invRes.additionalCharges
-            : 0)
+        let rawAdditionalCharges: unknown =
+          invRes.additionalCharges ?? shipAddr.additionalCharges;
+        if (typeof rawAdditionalCharges === "string") {
+          try {
+            rawAdditionalCharges = JSON.parse(rawAdditionalCharges);
+          } catch {
+            rawAdditionalCharges = [];
+          }
+        }
+        const savedCharges = Array.isArray(rawAdditionalCharges)
+          ? rawAdditionalCharges
+              .filter((charge: any) => Number(charge?.amount) > 0)
+              .map((charge: any, index: number) => ({
+                id: String(charge.id || `saved-charge-${index}`),
+                name: String(charge.name || "Additional Charge"),
+                amount: Number(charge.amount),
+                taxRate: Number(charge.taxRate) || 0,
+              }))
+          : [];
+        // Older invoices stored a single freight value instead of charge rows.
+        // Display it as an editable charge while retaining backwards compatibility.
+        const legacyFreight = Number(
+          invRes.freightAmount ?? invRes.freight ?? shipAddr.freightAmount ?? shipAddr.freight ?? 0,
         );
-        setFreightAmount(loadedFreight > 0 ? loadedFreight : "");
+        setAdditionalCharges(
+          savedCharges.length > 0
+            ? savedCharges
+            : legacyFreight > 0
+              ? [{ id: "legacy-freight", name: "Freight", amount: legacyFreight, taxRate: Number(invRes.freightTaxRate ?? shipAddr.freightTaxRate) || 0 }]
+              : [],
+        );
         const loadedDisc = Number(invRes.discountAmount ?? invRes.billDiscount ?? invRes.overallDiscount ?? 0);
         setOverallDiscount(loadedDisc > 0 ? loadedDisc : "");
         if (shipAddr.tcsSection) {
@@ -303,6 +334,23 @@ export default function EditInvoicePage() {
     setRows(rows.filter((_, i) => i !== idx));
   };
 
+  const handleAddCharge = () => {
+    setAdditionalCharges((previous) => [
+      ...previous,
+      { id: `charge-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: "", amount: "", taxRate: 0 },
+    ]);
+  };
+
+  const handleUpdateCharge = (id: string, patch: Partial<Pick<AdditionalChargeItem, "name" | "amount">>) => {
+    setAdditionalCharges((previous) =>
+      previous.map((charge) => (charge.id === id ? { ...charge, ...patch } : charge)),
+    );
+  };
+
+  const handleRemoveCharge = (id: string) => {
+    setAdditionalCharges((previous) => previous.filter((charge) => charge.id !== id));
+  };
+
   // Statutory GST tax calculations
   const companyState = String(currentCompany?.stateCode || "24").trim().slice(0, 2);
   const normalizedPos = String(placeOfSupply || companyState).trim().slice(0, 2);
@@ -338,20 +386,21 @@ export default function EditInvoicePage() {
     }
   });
 
-  const freightVal = Number(freightAmount) || 0;
-  const freightTaxRate = rows.reduce((max, r) => Math.max(max, Number(r.taxRate) || 0), 0);
-  if (freightVal > 0 && freightTaxRate > 0) {
-    const freightTax = (freightVal * freightTaxRate) / 100;
+  let totalAdditionalCharges = 0;
+  additionalCharges.forEach((charge) => {
+    const amount = Number(charge.amount) || 0;
+    const chargeTax = (amount * (Number(charge.taxRate) || 0)) / 100;
+    totalAdditionalCharges += amount;
     if (isInterState) {
-      totalIgst += freightTax;
+      totalIgst += chargeTax;
     } else {
-      totalCgst += freightTax / 2;
-      totalSgst += freightTax / 2;
+      totalCgst += chargeTax / 2;
+      totalSgst += chargeTax / 2;
     }
-  }
+  });
   const totalTax = totalCgst + totalSgst + totalIgst;
   const overallDiscVal = Number(overallDiscount) || 0;
-  const rawTotal = Math.max(0, totalTaxable + totalTax + freightVal - overallDiscVal);
+  const rawTotal = Math.max(0, totalTaxable + totalTax + totalAdditionalCharges - overallDiscVal);
   const grandTotal = Math.round(rawTotal);
   const roundOff = Number((grandTotal - rawTotal).toFixed(2));
   const effectivePaidAmount =
@@ -375,6 +424,14 @@ export default function EditInvoicePage() {
     setIsSubmitting(true);
     setError(null);
 
+    const serializedAdditionalCharges = additionalCharges
+      .filter((charge) => Number(charge.amount) > 0)
+      .map((charge) => ({
+        name: charge.name.trim() || "Additional Charge",
+        amount: Number(charge.amount),
+        taxRate: Number(charge.taxRate) || 0,
+      }));
+
     const payload = {
       category,
       partyId,
@@ -389,14 +446,11 @@ export default function EditInvoicePage() {
       isTaxInclusive,
       discountType: "AFTER_TAX",
       discountAmount: overallDiscVal,
-      additionalCharges: freightVal > 0 ? [{ name: "Freight", amount: freightVal, taxRate: freightTaxRate }] : [],
-      freightAmount: freightVal > 0 ? freightVal : 0,
-      freightTaxRate,
+      overallDiscount: overallDiscVal,
+      additionalCharges: serializedAdditionalCharges,
       vehicleNumber: vehicleNo || undefined,
       shippingAddress: {
-        freight: freightVal,
-        freightAmount: freightVal,
-        freightTaxRate,
+        ...(serializedAdditionalCharges.length > 0 ? { additionalCharges: serializedAdditionalCharges } : {}),
         ...(vehicleNo ? { vehicleNo } : {}),
         ...(transportMode ? { transportMode } : {}),
         ...(ewayBillNo ? { ewayBillNo } : {}),
@@ -833,9 +887,21 @@ export default function EditInvoicePage() {
         onEwayBillNoChange={setEwayBillNo}
         dispatchDate={dispatchDate}
         onDispatchDateChange={setDispatchDate}
-        freightAmount={freightAmount}
-        onFreightAmountChange={setFreightAmount}
+        showFreight={false}
       />
+
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-subtle px-5 py-4">
+        <AdditionalChargeRows
+          charges={additionalCharges}
+          categories={Array.from(new Set([
+            ...DEFAULT_EXPENSE_CATEGORIES,
+            ...additionalCharges.map((charge) => charge.name).filter(Boolean),
+          ]))}
+          onAdd={handleAddCharge}
+          onUpdate={handleUpdateCharge}
+          onRemove={handleRemoveCharge}
+        />
+      </div>
 
       {/* 5. Calculation Summary Card */}
       <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-subtle flex flex-col md:flex-row items-start justify-between gap-6">
@@ -886,12 +952,12 @@ export default function EditInvoicePage() {
             <span className="tabular-nums text-slate-900">₹{totalTax.toFixed(2)}</span>
           </div>
 
-          {freightVal > 0 && (
-            <div className="flex justify-between text-slate-700 font-medium">
-              <span>Freight:</span>
-              <span className="tabular-nums text-slate-900">₹{freightVal.toFixed(2)}</span>
+          {additionalCharges.filter((charge) => Number(charge.amount) > 0).map((charge) => (
+            <div key={charge.id} className="flex justify-between text-slate-700 font-medium">
+              <span>{charge.name || "Additional Charge"}:</span>
+              <span className="tabular-nums text-slate-900">₹{Number(charge.amount).toFixed(2)}</span>
             </div>
-          )}
+          ))}
 
           <div className="flex items-center justify-between gap-2 text-slate-700">
             <span>{lang === "gu" ? "કુલ ડિસ્કાઉન્ટ (₹):" : "Overall Discount (₹):"}</span>

@@ -79,6 +79,8 @@ interface SalesReturnRow {
     invoiceDate?: string;
     grandTotal?: number;
   } | null;
+  originalInvoiceId?: string | null;
+  originalInvoiceNumber?: string | null;
   items?: Array<{
     id: string;
     quantity: number;
@@ -93,6 +95,14 @@ interface SalesReturnRow {
 
 function formatDisplayDate(val?: string): string {
   return formatDate(val, "—");
+}
+
+function getOriginalInvoiceNumber(row: SalesReturnRow): string | null {
+  return row.salesInvoice?.invoiceNumber || row.originalInvoiceNumber || null;
+}
+
+function getOriginalInvoiceId(row: SalesReturnRow): string | null {
+  return row.salesInvoice?.id || row.originalInvoiceId || null;
 }
 
 function isoDate(date: Date): string {
@@ -342,7 +352,7 @@ export default function SalesReturnsPage() {
       (r) =>
         (r.party?.name && r.party.name.toLowerCase().includes(q)) ||
         (r.returnNumber && r.returnNumber.toLowerCase().includes(q)) ||
-        (r.salesInvoice?.invoiceNumber && r.salesInvoice.invoiceNumber.toLowerCase().includes(q)) ||
+        (getOriginalInvoiceNumber(r)?.toLowerCase().includes(q)) ||
         (r.reason && r.reason.toLowerCase().includes(q)),
     );
   }, [rows, statusFilter, searchQuery]);
@@ -422,7 +432,7 @@ export default function SalesReturnsPage() {
       formatDisplayDate(r.returnDate),
       `"${r.returnNumber || ""}"`,
       `"${(r.party?.name || "Cash Sale").replace(/"/g, '""')}"`,
-      `"${r.salesInvoice?.invoiceNumber || "Direct Return"}"`,
+      `"${getOriginalInvoiceNumber(r) || "Direct Return"}"`,
       r.grandTotal || 0,
       `"${(r.reason || "").replace(/"/g, '""')}"`,
       r.status,
@@ -789,14 +799,18 @@ export default function SalesReturnsPage() {
 
                       {/* Original Invoice */}
                       <td className="px-4 py-3 whitespace-nowrap typo-card-desc">
-                        {row.salesInvoice?.invoiceNumber ? (
+                        {getOriginalInvoiceNumber(row) && getOriginalInvoiceId(row) ? (
                           <Link
-                            href={`/sales/invoices/${row.salesInvoice.id}`}
+                            href={`/sales/invoices/${getOriginalInvoiceId(row)}`}
                             onClick={(e) => e.stopPropagation()}
                             className="text-[#0F172A] hover:underline typo-invoice-no"
                           >
-                            #{row.salesInvoice.invoiceNumber}
+                            #{getOriginalInvoiceNumber(row)}
                           </Link>
+                        ) : getOriginalInvoiceNumber(row) ? (
+                          <span className="text-[#0F172A] typo-invoice-no">
+                            #{getOriginalInvoiceNumber(row)}
+                          </span>
                         ) : (
                           <span className="text-slate-400">Direct Return</span>
                         )}
@@ -952,8 +966,8 @@ export default function SalesReturnsPage() {
               <div className="bg-[#F6F7F1] p-3 rounded-xl border border-[#E2E8E5]">
                 <p className="text-slate-500 font-semibold">Original Invoice:</p>
                 <p className="font-bold text-slate-900">
-                  {selectedReturnForView.salesInvoice?.invoiceNumber
-                    ? `#${selectedReturnForView.salesInvoice.invoiceNumber}`
+                  {getOriginalInvoiceNumber(selectedReturnForView)
+                    ? `#${getOriginalInvoiceNumber(selectedReturnForView)}`
                     : "Direct Return"}
                 </p>
                 <p className="text-[#0F172A] font-bold mt-1 text-sm">

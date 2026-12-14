@@ -281,9 +281,8 @@ function ItemActionMenu({
           right: menuPosition.right,
           zIndex: 9999,
         }}
-        className={`${
-          menuPosition.openUp ? "origin-bottom-right" : "origin-top-right"
-        } w-44 bg-white border border-slate-200 rounded-xl shadow-xl py-1 text-xs divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100`}
+        className={`${menuPosition.openUp ? "origin-bottom-right" : "origin-top-right"
+          } w-44 bg-white border border-slate-200 rounded-xl shadow-xl py-1 text-xs divide-y divide-slate-100 animate-in fade-in zoom-in-95 duration-100`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="py-1">
@@ -352,9 +351,8 @@ function ItemActionMenu({
       <button
         type="button"
         onClick={handleToggle}
-        className={`w-8 h-8 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer text-base font-bold ${
-          isOpen ? "bg-slate-100 text-slate-800 shadow-2xs" : ""
-        }`}
+        className={`w-8 h-8 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 flex items-center justify-center transition-colors cursor-pointer text-base font-bold ${isOpen ? "bg-slate-100 text-slate-800 shadow-2xs" : ""
+          }`}
         title="Options"
       >
         ⋮
@@ -984,9 +982,9 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         lang === "gu" && res?.messageGujarati
           ? res.messageGujarati
           : res?.message ||
-            (lang === "gu"
-              ? "આઇટમ સફળતાપૂર્વક કાઢી નાખવામાં આવી."
-              : "Item deleted successfully.");
+          (lang === "gu"
+            ? "આઇટમ સફળતાપૂર્વક કાઢી નાખવામાં આવી."
+            : "Item deleted successfully.");
 
       setSuccessMessage(msg);
       if (selectedItemId === itemToDelete.id) {
@@ -1025,9 +1023,9 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         lang === "gu" && res?.messageGujarati
           ? res.messageGujarati
           : res?.message ||
-            (lang === "gu"
-              ? `${idsArray.length} વસ્તુઓ સફળતાપૂર્વક કાઢી નાખવામાં આવી.`
-              : `${idsArray.length} items deleted successfully.`);
+          (lang === "gu"
+            ? `${idsArray.length} વસ્તુઓ સફળતાપૂર્વક કાઢી નાખવામાં આવી.`
+            : `${idsArray.length} items deleted successfully.`);
 
       setSuccessMessage(msg);
       await fetchData();
@@ -1052,11 +1050,11 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       const qty = Number(it.currentStock || 0);
       const rate = Number(
         it.purchaseRate ??
-          (it as any).purchasePrice ??
-          (it as any).costPrice ??
-          (it as any).lastPurchasePrice ??
-          it.retailPrice ??
-          0
+        (it as any).purchasePrice ??
+        (it as any).costPrice ??
+        (it as any).lastPurchasePrice ??
+        it.retailPrice ??
+        0
       );
       return { qty, value: qty * rate };
     },
@@ -1086,11 +1084,11 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
 
     const rate = Number(
       it.purchaseRate ??
-        (it as any).purchasePrice ??
-        (it as any).costPrice ??
-        (it as any).lastPurchasePrice ??
-        it.retailPrice ??
-        0
+      (it as any).purchasePrice ??
+      (it as any).costPrice ??
+      (it as any).lastPurchasePrice ??
+      it.retailPrice ??
+      0
     );
     return qty * rate;
   }, [openingStockValueCache, stockSummaryValuationMap, openingStockMap]);
@@ -1456,606 +1454,601 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       ) : (
         <>
           {/* ============================================================ */}
-          {/* 1. TOP HEADER BAR matching MyBillBook                         */}
+          {/* 1. TOP HEADER BAR matching myownBillBook                        */}
           {/* ============================================================ */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <h1 className="typo-page-title text-[#182230]">
-          {lang === "gu" ? "વસ્તુઓ (Items)" : "Items"}
-        </h1>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <h1 className="typo-page-title text-[#182230]">
+              {lang === "gu" ? "વસ્તુઓ (Items)" : "Items"}
+            </h1>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Bulk Actions Dropdown */}
-          <div className="relative" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => setIsBulkMenuOpen(!isBulkMenuOpen)}
-              className="h-9 px-3 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
-            >
-              <Layers className="w-3.5 h-3.5 text-slate-600 shrink-0" strokeWidth={1.75} />
-              <span>Bulk Actions</span>
-              {selectedIds.size > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.2 bg-purple-100 text-purple-700 rounded-full text-[10px] font-bold">
-                  {selectedIds.size}
-                </span>
-              )}
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
-            </button>
-            {isBulkMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-48 bg-white border border-slate-200 rounded-xl shadow-lg z-30 py-1 text-xs divide-y divide-slate-100">
-                <div className="py-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsBulkMenuOpen(false);
-                      handleSelectAll(true);
-                    }}
-                    className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer font-medium"
-                  >
-                    <Check className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={2} /> Select All Items
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsBulkMenuOpen(false);
-                      handleSelectAll(false);
-                    }}
-                    className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer font-medium"
-                  >
-                    <X className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={2} /> Deselect All
-                  </button>
-                </div>
-                <div className="py-1">
-                  {hasPermission("items", "delete") && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsBulkMenuOpen(false);
-                        if (selectedIds.size === 0) {
-                          alert(lang === "gu" ? "કૃપા કરીને પહેલાં વસ્તુઓ પસંદ કરો" : "Please select items first");
-                          return;
-                        }
-                        setIsBulkDeleteModalOpen(true);
-                      }}
-                      className="w-full text-left h-9 px-3 hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer font-medium"
-                    >
-                      <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" strokeWidth={1.75} /> Delete Selected ({selectedIds.size})
-                    </button>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Import Excel Button */}
-          {hasPermission("items", "create") && (
-            <button
-              type="button"
-              onClick={() => setIsImportModalOpen(true)}
-              className="h-9 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-medium rounded-lg shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
-            >
-              <svg className="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-              </svg>
-              <span>{lang === "gu" ? "એક્સેલ ઈમ્પોર્ટ" : "Import Excel"}</span>
-            </button>
-          )}
-
-          {/* Reports Dropdown */}
-          <div className="relative" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => {
-                setIsBulkMenuOpen(false);
-                setIsReportsMenuOpen((prev) => !prev);
-              }}
-              className="h-9 px-3 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
-            >
-              <BarChart2 className="w-3.5 h-3.5 text-slate-600 shrink-0" strokeWidth={1.75} />
-              <span>{lang === "gu" ? "રિપોર્ટ્સ" : "Reports"}</span>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
-            </button>
-            {isReportsMenuOpen && (
-              <div className="absolute right-0 mt-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-lg z-30 py-1 text-xs divide-y divide-slate-100">
-                <div className="py-1">
-                  <Link
-                    href="/reports?tab=stock-summary"
-                    onClick={() => setIsReportsMenuOpen(false)}
-                    className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 font-medium"
-                  >
-                    <BarChart2 className="w-3.5 h-3.5 text-purple-600 shrink-0" strokeWidth={1.75} />
-                    <span>{lang === "gu" ? "સ્ટોક સિલક રિપોર્ટ" : "Stock Summary"}</span>
-                  </Link>
-                  <Link
-                    href="/reports?tab=item-sales-report"
-                    onClick={() => setIsReportsMenuOpen(false)}
-                    className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 font-medium"
-                  >
-                    <BarChart2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" strokeWidth={1.75} />
-                    <span>{lang === "gu" ? "આઇટમ મુજબ વેચાણ" : "Item-Wise Sales"}</span>
-                  </Link>
-                  <Link
-                    href="/reports?tab=low-stock-alert"
-                    onClick={() => setIsReportsMenuOpen(false)}
-                    className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 font-medium"
-                  >
-                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" strokeWidth={1.75} />
-                    <span>{lang === "gu" ? "ઓછા સ્ટોકની ચેતવણી" : "Low Stock Report"}</span>
-                  </Link>
-                  <Link
-                    href="/reports?tab=stock-movement"
-                    onClick={() => setIsReportsMenuOpen(false)}
-                    className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 font-medium"
-                  >
-                    <Package className="w-3.5 h-3.5 text-emerald-600 shrink-0" strokeWidth={1.75} />
-                    <span>{lang === "gu" ? "સ્ટોક હિલચાલ" : "Stock Movements"}</span>
-                  </Link>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Create Item Primary CTA */}
-          {hasPermission("items", "create") && (
-            <button
-              type="button"
-              onClick={handleOpenCreateModal}
-              className="h-9 px-4 bg-[#5c56df] hover:bg-[#4d47d4] text-white text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
-            >
-              <span>+ {lang === "gu" ? "નવી વસ્તુ" : "Create Item"}</span>
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Success Banner */}
-      {successMessage && (
-        <div className="flex items-center justify-between p-3.5 bg-emerald-50 border border-emerald-200 typo-card-desc text-emerald-800 font-medium rounded-xl shadow-xs">
-          <div className="flex items-center gap-2">
-            <Check className="w-4 h-4 text-emerald-600 shrink-0" strokeWidth={2} />
-            <span>{successMessage}</span>
-          </div>
-          <button
-            onClick={() => setSuccessMessage(null)}
-            className="text-emerald-600 hover:text-emerald-800 p-1 cursor-pointer"
-          >
-            <X className="w-4 h-4" strokeWidth={2} />
-          </button>
-        </div>
-      )}
-
-      {/* Error Banner */}
-      {error && (
-        <div className="p-3.5 bg-rose-50 border border-rose-200 typo-card-desc text-rose-700 font-medium rounded-xl">
-          {error}
-        </div>
-      )}
-
-      {/* Promo Offer Banner */}
-      {showPromoBanner && (
-        <div className="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border border-orange-200 rounded-xl p-4 flex items-center justify-between gap-4 shadow-xs">
-          <div className="flex items-center gap-3">
-            <Gift className="w-6 h-6 text-amber-600 shrink-0" strokeWidth={1.75} />
-            <div>
-              <p className="typo-card-heading text-slate-900">
-                {lang === "gu" ? "તમારા માલ પર ઑફર્સ અને ડિસ્કાઉન્ટ સ્કીમ શરૂ કરો" : "Launch Offers on Your Items"}
-              </p>
-              <p className="typo-card-desc text-slate-600">
-                {lang === "gu" ? "ગ્રાહકોને આકર્ષવા માટે જથ્થાબંધ ડિસ્કાઉન્ટ અને સ્કીમ ભાવ સેટ કરો" : "Boost sales with volume discounts, seasonal prices and wholesale customer rates"}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              onClick={() => handleOpenCreateModal()}
-              className="h-9 px-3 bg-white hover:bg-slate-50 text-slate-800 typo-btn-secondary rounded-lg border border-slate-200 shadow-2xs transition-all cursor-pointer"
-            >
-              Create Offer Now
-            </button>
-            <button
-              onClick={() => setShowPromoBanner(false)}
-              className="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
-            >
-              <X className="w-4 h-4" strokeWidth={2} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* ============================================================ */}
-      {/* 2. TOP STOCK KPI CARDS matching MyBillBook                   */}
-      {/* ============================================================ */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Stock Value Card */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
-          <div>
-            <div className="flex items-center gap-1.5 typo-card-heading text-slate-600">
-              <svg className="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-              </svg>
-              <span>{lang === "gu" ? "સ્ટોક કિંમત" : "Stock Value"}</span>
-              <span className="cursor-help text-slate-400" title="Total stock valuation based on purchase rates">ⓘ</span>
-            </div>
-            <p className="typo-kpi text-slate-900 mt-2">
-              ₹ {totalStockValue.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}
-            </p>
-          </div>
-          <span className="p-1 text-slate-400 hover:text-slate-600 rounded cursor-pointer text-sm">↗</span>
-        </div>
-
-        {/* Low Stock Card */}
-        <div
-          onClick={() => setLowStockOnly(!lowStockOnly)}
-          className={`p-5 rounded-xl border shadow-xs flex items-center justify-between cursor-pointer transition-all ${
-            lowStockOnly
-              ? "bg-amber-50/60 border-amber-300 ring-2 ring-amber-400/40"
-              : "bg-white border-slate-200 hover:border-slate-300"
-          }`}
-        >
-          <div>
-            <div className="flex items-center gap-1.5 typo-card-heading text-amber-700">
-              <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" strokeWidth={1.75} />
-              <span>{lang === "gu" ? "ઓછો સ્ટોક (Low Stock)" : "Low Stock"}</span>
-            </div>
-            <p className={`typo-kpi mt-2 ${lowStockCount > 0 ? "text-amber-600" : "text-slate-900"}`}>
-              {lowStockCount}
-            </p>
-          </div>
-          <span className="p-1 text-slate-400 hover:text-slate-600 rounded cursor-pointer text-sm">↗</span>
-        </div>
-      </div>
-
-      {/* ============================================================ */}
-      {/* 3. ITEMS CATALOG DATA TABLE matching MyBillBook UI           */}
-      {/* ============================================================ */}
-      <DataTable<Item>
-        data={displayItems}
-        columns={itemColumns}
-        keyExtractor={(it) => it.id}
-        searchPlaceholder={
-          lang === "gu"
-            ? "સીરીયલ નંબર અથવા નામ દ્વારા શોધો..."
-            : "Search by Serial No."
-        }
-        searchKeys={["name", "sku", "barcode", "hsnCode"]}
-        customSearchFn={(it, q) =>
-          Boolean(
-            it.name.toLowerCase().includes(q) ||
-              (it.nameGujarati && it.nameGujarati.toLowerCase().includes(q)) ||
-              (it.sku && it.sku.toLowerCase().includes(q)) ||
-              (it.barcode && it.barcode.toLowerCase().includes(q)) ||
-              (it.hsnCode && it.hsnCode.includes(q))
-          )
-        }
-        isLoading={isLoading}
-        lang={lang}
-        onRowClick={(it) => {
-          setSelectedItemId(it.id);
-          if (typeof window !== "undefined") {
-            const url = new URL(window.location.href);
-            url.searchParams.set("selectedId", it.id);
-            window.history.pushState({}, "", url.toString());
-          }
-        }}
-        themeColor="purple"
-        exportable
-        exportFileName="items_catalog"
-        filtersSlot={
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Category Dropdown with Direct + Add Category Shortcut */}
-            <div className="w-44 sm:w-48">
-              <CustomCombobox
-                size="sm"
-                value={categoryFilter}
-                clearable={categoryFilter !== "ALL"}
-                onChange={(val: any) => setCategoryFilter(val || "ALL")}
-                options={[
-                  { value: "ALL", label: lang === "gu" ? "બધી કેટેગરી" : "Search Categories" },
-                  ...categories.map((c) => ({
-                    value: c.id,
-                    label: c.name,
-                  })),
-                ]}
-                placeholder={lang === "gu" ? "કેટેગરી શોધો" : "Search Categories"}
-                searchPlaceholder={lang === "gu" ? "કેટેગરી શોધો..." : "Search categories..."}
-                triggerClassName="rounded-lg border-slate-300 bg-white text-slate-700 font-medium h-9"
-                panelFooter={
-                  hasPermission("items", "create")
-                    ? (close) => (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            close();
-                            setNewCategoryName("");
-                            setNewCategoryNameGu("");
-                            setCategoryModalError(null);
-                            setIsAddCategoryModalOpen(true);
-                          }}
-                          className="w-full h-9 rounded-lg border border-dashed border-[#5c56df]/60 bg-indigo-50/40 hover:bg-indigo-50 text-[#5c56df] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
-                          <span>{lang === "gu" ? "નવી કેટેગરી ઉમેરો" : "Add Category"}</span>
-                        </button>
-                      )
-                    : undefined
-                }
-              />
-            </div>
-
-            {/* Unit (UOM) Dropdown with Direct + Add Unit Shortcut */}
-            <div className="w-40 sm:w-44">
-              <CustomCombobox
-                size="sm"
-                value={uomFilter}
-                clearable={uomFilter !== "ALL"}
-                onChange={(val: any) => setUomFilter(val || "ALL")}
-                options={[
-                  { value: "ALL", label: lang === "gu" ? "બધા એકમો (UOM)" : "Search Units (UOM)" },
-                  ...units.map((u) => ({
-                    value: u.id,
-                    label: u.code ? `${u.name} (${u.code})` : u.name,
-                  })),
-                ]}
-                placeholder={lang === "gu" ? "એકમ શોધો (UOM)" : "Search Units (UOM)"}
-                searchPlaceholder={lang === "gu" ? "એકમ શોધો..." : "Search units..."}
-                triggerClassName="rounded-lg border-slate-300 bg-white text-slate-700 font-medium h-9"
-                panelFooter={
-                  hasPermission("items", "create")
-                    ? (close) => (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            close();
-                            setNewUnitForm({ name: "", code: "", decimalPlaces: 0 });
-                            setUnitModalError(null);
-                            setIsAddUnitModalOpen(true);
-                          }}
-                          className="w-full h-9 rounded-lg border border-dashed border-[#5c56df]/60 bg-indigo-50/40 hover:bg-indigo-50 text-[#5c56df] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
-                          <span>{lang === "gu" ? "નવો એકમ (UOM) ઉમેરો" : "Add Unit (UOM)"}</span>
-                        </button>
-                      )
-                    : undefined
-                }
-              />
-            </div>
-
-            {/* Date Range Filter Dropdown */}
-            <div className="relative" ref={datePickerRef}>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsDatePickerOpen((prev) => !prev);
-                }}
-                className={`flex items-center gap-2 rounded-lg border h-9 px-3 text-xs font-medium transition-colors shadow-2xs cursor-pointer ${
-                  dateRangePreset !== "ALL"
-                    ? "border-purple-300 bg-purple-50 text-purple-900 font-semibold"
-                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
-                }`}
-              >
-                <Calendar className="w-3.5 h-3.5 text-purple-600 shrink-0" strokeWidth={1.75} />
-                <span className="whitespace-nowrap">
-                  {dateRangePreset === "CUSTOM" && (customStartDate || customEndDate)
-                    ? `${customStartDate || "..."} → ${customEndDate || "..."}`
-                    : DATE_PRESET_LABELS[dateRangePreset]}
-                </span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              </button>
-
-              {isDatePickerOpen && (
-                <div
-                  className="absolute right-0 sm:left-0 z-30 mt-1.5 w-64 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl text-xs"
-                  onClick={(e) => e.stopPropagation()}
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Bulk Actions Dropdown */}
+              <div className="relative" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  onClick={() => setIsBulkMenuOpen(!isBulkMenuOpen)}
+                  className="h-9 px-3 text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
                 >
-                  <div className="max-h-56 overflow-y-auto py-1">
-                    {Object.entries(DATE_PRESET_LABELS)
-                      .filter(([key]) => key !== "CUSTOM")
-                      .map(([key, label]) => (
-                        <button
-                          key={key}
-                          type="button"
-                          onClick={() => {
-                            setDateRangePreset(key as DateRangePreset);
-                            setIsDatePickerOpen(false);
-                          }}
-                          className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors cursor-pointer ${
-                            dateRangePreset === key
-                              ? "font-bold text-purple-900 bg-purple-50"
-                              : "text-slate-700 hover:bg-slate-50"
-                          }`}
-                        >
-                          <span>{label}</span>
-                          {dateRangePreset === key && <Check className="w-3.5 h-3.5 text-purple-600" />}
-                        </button>
-                      ))}
-                  </div>
-
-                  {/* Pinned Custom Range Option (always visible without scrolling) */}
-                  <div className="border-t border-slate-100 pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setDateRangePreset("CUSTOM")}
-                      className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors cursor-pointer ${
-                        dateRangePreset === "CUSTOM"
-                          ? "font-bold text-purple-900 bg-purple-50"
-                          : "text-purple-700 font-medium hover:bg-purple-50/60"
-                      }`}
-                    >
-                      <span>{DATE_PRESET_LABELS.CUSTOM}</span>
-                      {dateRangePreset === "CUSTOM" && <Check className="w-3.5 h-3.5 text-purple-600" />}
-                    </button>
-                  </div>
-
-                  {dateRangePreset === "CUSTOM" && (
-                    <div className="border-t border-slate-200 p-3 space-y-2 bg-slate-50 rounded-b-xl">
-                      <div>
-                        <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-0.5">
-                          Start Date
-                        </label>
-                        <CustomDatePicker
-                          value={customStartDate}
-                          onChange={(val) => setCustomStartDate(val)}
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-0.5">
-                          End Date
-                        </label>
-                        <CustomDatePicker
-                          value={customEndDate}
-                          onChange={(val) => setCustomEndDate(val)}
-                        />
-                      </div>
+                  <Layers className="w-3.5 h-3.5 text-slate-600 shrink-0" strokeWidth={1.75} />
+                  <span>Bulk Actions</span>
+                  {selectedIds.size > 0 && (
+                    <span className="ml-0.5 px-1.5 py-0.2 bg-purple-100 text-purple-700 rounded-full text-[10px] font-bold">
+                      {selectedIds.size}
+                    </span>
+                  )}
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+                </button>
+                {isBulkMenuOpen && (
+                  <div className="absolute right-0 mt-1.5 w-48 bg-white border border-slate-200 rounded-xl shadow-lg z-30 py-1 text-xs divide-y divide-slate-100">
+                    <div className="py-1">
                       <button
                         type="button"
-                        onClick={() => setIsDatePickerOpen(false)}
-                        className="w-full h-8 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs transition-colors cursor-pointer"
+                        onClick={() => {
+                          setIsBulkMenuOpen(false);
+                          handleSelectAll(true);
+                        }}
+                        className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer font-medium"
                       >
-                        Apply Range
+                        <Check className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={2} /> Select All Items
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsBulkMenuOpen(false);
+                          handleSelectAll(false);
+                        }}
+                        className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 cursor-pointer font-medium"
+                      >
+                        <X className="w-3.5 h-3.5 text-slate-500 shrink-0" strokeWidth={2} /> Deselect All
+                      </button>
+                    </div>
+                    <div className="py-1">
+                      {hasPermission("items", "delete") && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setIsBulkMenuOpen(false);
+                            if (selectedIds.size === 0) {
+                              alert(lang === "gu" ? "કૃપા કરીને પહેલાં વસ્તુઓ પસંદ કરો" : "Please select items first");
+                              return;
+                            }
+                            setIsBulkDeleteModalOpen(true);
+                          }}
+                          className="w-full text-left h-9 px-3 hover:bg-rose-50 text-rose-600 flex items-center gap-2 cursor-pointer font-medium"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 text-rose-500 shrink-0" strokeWidth={1.75} /> Delete Selected ({selectedIds.size})
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Import Excel Button */}
+              {hasPermission("items", "create") && (
+                <button
+                  type="button"
+                  onClick={() => setIsImportModalOpen(true)}
+                  className="h-9 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-medium rounded-lg shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <svg className="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                  </svg>
+                  <span>{lang === "gu" ? "એક્સેલ ઈમ્પોર્ટ" : "Import Excel"}</span>
+                </button>
+              )}
+
+              {/* Reports Dropdown */}
+              <div className="relative" onClick={(e) => e.stopPropagation()}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsBulkMenuOpen(false);
+                    setIsReportsMenuOpen((prev) => !prev);
+                  }}
+                  className="h-9 px-3 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+                >
+                  <BarChart2 className="w-3.5 h-3.5 text-slate-600 shrink-0" strokeWidth={1.75} />
+                  <span>{lang === "gu" ? "રિપોર્ટ્સ" : "Reports"}</span>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" strokeWidth={2} />
+                </button>
+                {isReportsMenuOpen && (
+                  <div className="absolute right-0 mt-1.5 w-52 bg-white border border-slate-200 rounded-xl shadow-lg z-30 py-1 text-xs divide-y divide-slate-100">
+                    <div className="py-1">
+                      <Link
+                        href="/reports?tab=stock-summary"
+                        onClick={() => setIsReportsMenuOpen(false)}
+                        className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 font-medium"
+                      >
+                        <BarChart2 className="w-3.5 h-3.5 text-purple-600 shrink-0" strokeWidth={1.75} />
+                        <span>{lang === "gu" ? "સ્ટોક સિલક રિપોર્ટ" : "Stock Summary"}</span>
+                      </Link>
+                      <Link
+                        href="/reports?tab=item-sales-report"
+                        onClick={() => setIsReportsMenuOpen(false)}
+                        className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 font-medium"
+                      >
+                        <BarChart2 className="w-3.5 h-3.5 text-indigo-600 shrink-0" strokeWidth={1.75} />
+                        <span>{lang === "gu" ? "આઇટમ મુજબ વેચાણ" : "Item-Wise Sales"}</span>
+                      </Link>
+                      <Link
+                        href="/reports?tab=low-stock-alert"
+                        onClick={() => setIsReportsMenuOpen(false)}
+                        className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 font-medium"
+                      >
+                        <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" strokeWidth={1.75} />
+                        <span>{lang === "gu" ? "ઓછા સ્ટોકની ચેતવણી" : "Low Stock Report"}</span>
+                      </Link>
+                      <Link
+                        href="/reports?tab=stock-movement"
+                        onClick={() => setIsReportsMenuOpen(false)}
+                        className="w-full text-left h-9 px-3 hover:bg-slate-50 text-slate-700 flex items-center gap-2 font-medium"
+                      >
+                        <Package className="w-3.5 h-3.5 text-emerald-600 shrink-0" strokeWidth={1.75} />
+                        <span>{lang === "gu" ? "સ્ટોક હિલચાલ" : "Stock Movements"}</span>
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Create Item Primary CTA */}
+              {hasPermission("items", "create") && (
+                <button
+                  type="button"
+                  onClick={handleOpenCreateModal}
+                  className="h-9 px-4 bg-[#5c56df] hover:bg-[#4d47d4] text-white text-xs font-semibold rounded-lg shadow-sm flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <span>+ {lang === "gu" ? "નવી વસ્તુ" : "Create Item"}</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Success Banner */}
+          {successMessage && (
+            <div className="flex items-center justify-between p-3.5 bg-emerald-50 border border-emerald-200 typo-card-desc text-emerald-800 font-medium rounded-xl shadow-xs">
+              <div className="flex items-center gap-2">
+                <Check className="w-4 h-4 text-emerald-600 shrink-0" strokeWidth={2} />
+                <span>{successMessage}</span>
+              </div>
+              <button
+                onClick={() => setSuccessMessage(null)}
+                className="text-emerald-600 hover:text-emerald-800 p-1 cursor-pointer"
+              >
+                <X className="w-4 h-4" strokeWidth={2} />
+              </button>
+            </div>
+          )}
+
+          {/* Error Banner */}
+          {error && (
+            <div className="p-3.5 bg-rose-50 border border-rose-200 typo-card-desc text-rose-700 font-medium rounded-xl">
+              {error}
+            </div>
+          )}
+
+          {/* Promo Offer Banner */}
+          {showPromoBanner && (
+            <div className="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border border-orange-200 rounded-xl p-4 flex items-center justify-between gap-4 shadow-xs">
+              <div className="flex items-center gap-3">
+                <Gift className="w-6 h-6 text-amber-600 shrink-0" strokeWidth={1.75} />
+                <div>
+                  <p className="typo-card-heading text-slate-900">
+                    {lang === "gu" ? "તમારા માલ પર ઑફર્સ અને ડિસ્કાઉન્ટ સ્કીમ શરૂ કરો" : "Launch Offers on Your Items"}
+                  </p>
+                  <p className="typo-card-desc text-slate-600">
+                    {lang === "gu" ? "ગ્રાહકોને આકર્ષવા માટે જથ્થાબંધ ડિસ્કાઉન્ટ અને સ્કીમ ભાવ સેટ કરો" : "Boost sales with volume discounts, seasonal prices and wholesale customer rates"}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  onClick={() => handleOpenCreateModal()}
+                  className="h-9 px-3 bg-white hover:bg-slate-50 text-slate-800 typo-btn-secondary rounded-lg border border-slate-200 shadow-2xs transition-all cursor-pointer"
+                >
+                  Create Offer Now
+                </button>
+                <button
+                  onClick={() => setShowPromoBanner(false)}
+                  className="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
+                >
+                  <X className="w-4 h-4" strokeWidth={2} />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ============================================================ */}
+          {/* 2. TOP STOCK KPI CARDS matching myownBillBook                  */}
+          {/* ============================================================ */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Stock Value Card */}
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-1.5 typo-card-heading text-slate-600">
+                  <svg className="w-4 h-4 text-sky-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                  </svg>
+                  <span>{lang === "gu" ? "સ્ટોક કિંમત" : "Stock Value"}</span>
+                  <span className="cursor-help text-slate-400" title="Total stock valuation based on purchase rates">ⓘ</span>
+                </div>
+                <p className="typo-kpi text-slate-900 mt-2">
+                  ₹ {totalStockValue.toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 2 })}
+                </p>
+              </div>
+              <span className="p-1 text-slate-400 hover:text-slate-600 rounded cursor-pointer text-sm">↗</span>
+            </div>
+
+            {/* Low Stock Card */}
+            <div
+              onClick={() => setLowStockOnly(!lowStockOnly)}
+              className={`p-5 rounded-xl border shadow-xs flex items-center justify-between cursor-pointer transition-all ${lowStockOnly
+                  ? "bg-amber-50/60 border-amber-300 ring-2 ring-amber-400/40"
+                  : "bg-white border-slate-200 hover:border-slate-300"
+                }`}
+            >
+              <div>
+                <div className="flex items-center gap-1.5 typo-card-heading text-amber-700">
+                  <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" strokeWidth={1.75} />
+                  <span>{lang === "gu" ? "ઓછો સ્ટોક (Low Stock)" : "Low Stock"}</span>
+                </div>
+                <p className={`typo-kpi mt-2 ${lowStockCount > 0 ? "text-amber-600" : "text-slate-900"}`}>
+                  {lowStockCount}
+                </p>
+              </div>
+              <span className="p-1 text-slate-400 hover:text-slate-600 rounded cursor-pointer text-sm">↗</span>
+            </div>
+          </div>
+
+          {/* ============================================================ */}
+          {/* 3. ITEMS CATALOG DATA TABLE matching myownBillBookUI           */}
+          {/* ============================================================ */}
+          <DataTable<Item>
+            data={displayItems}
+            columns={itemColumns}
+            keyExtractor={(it) => it.id}
+            searchPlaceholder={
+              lang === "gu"
+                ? "સીરીયલ નંબર અથવા નામ દ્વારા શોધો..."
+                : "Search by Serial No."
+            }
+            searchKeys={["name", "sku", "barcode", "hsnCode"]}
+            customSearchFn={(it, q) =>
+              Boolean(
+                it.name.toLowerCase().includes(q) ||
+                (it.nameGujarati && it.nameGujarati.toLowerCase().includes(q)) ||
+                (it.sku && it.sku.toLowerCase().includes(q)) ||
+                (it.barcode && it.barcode.toLowerCase().includes(q)) ||
+                (it.hsnCode && it.hsnCode.includes(q))
+              )
+            }
+            isLoading={isLoading}
+            lang={lang}
+            onRowClick={(it) => {
+              setSelectedItemId(it.id);
+              if (typeof window !== "undefined") {
+                const url = new URL(window.location.href);
+                url.searchParams.set("selectedId", it.id);
+                window.history.pushState({}, "", url.toString());
+              }
+            }}
+            themeColor="purple"
+            exportable
+            exportFileName="items_catalog"
+            filtersSlot={
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Category Dropdown with Direct + Add Category Shortcut */}
+                <div className="w-44 sm:w-48">
+                  <CustomCombobox
+                    size="sm"
+                    value={categoryFilter}
+                    clearable={categoryFilter !== "ALL"}
+                    onChange={(val: any) => setCategoryFilter(val || "ALL")}
+                    options={[
+                      { value: "ALL", label: lang === "gu" ? "બધી કેટેગરી" : "Search Categories" },
+                      ...categories.map((c) => ({
+                        value: c.id,
+                        label: c.name,
+                      })),
+                    ]}
+                    placeholder={lang === "gu" ? "કેટેગરી શોધો" : "Search Categories"}
+                    searchPlaceholder={lang === "gu" ? "કેટેગરી શોધો..." : "Search categories..."}
+                    triggerClassName="rounded-lg border-slate-300 bg-white text-slate-700 font-medium h-9"
+                    panelFooter={
+                      hasPermission("items", "create")
+                        ? (close) => (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              close();
+                              setNewCategoryName("");
+                              setNewCategoryNameGu("");
+                              setCategoryModalError(null);
+                              setIsAddCategoryModalOpen(true);
+                            }}
+                            className="w-full h-9 rounded-lg border border-dashed border-[#5c56df]/60 bg-indigo-50/40 hover:bg-indigo-50 text-[#5c56df] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
+                            <span>{lang === "gu" ? "નવી કેટેગરી ઉમેરો" : "Add Category"}</span>
+                          </button>
+                        )
+                        : undefined
+                    }
+                  />
+                </div>
+
+                {/* Unit (UOM) Dropdown with Direct + Add Unit Shortcut */}
+                <div className="w-40 sm:w-44">
+                  <CustomCombobox
+                    size="sm"
+                    value={uomFilter}
+                    clearable={uomFilter !== "ALL"}
+                    onChange={(val: any) => setUomFilter(val || "ALL")}
+                    options={[
+                      { value: "ALL", label: lang === "gu" ? "બધા એકમો (UOM)" : "Search Units (UOM)" },
+                      ...units.map((u) => ({
+                        value: u.id,
+                        label: u.code ? `${u.name} (${u.code})` : u.name,
+                      })),
+                    ]}
+                    placeholder={lang === "gu" ? "એકમ શોધો (UOM)" : "Search Units (UOM)"}
+                    searchPlaceholder={lang === "gu" ? "એકમ શોધો..." : "Search units..."}
+                    triggerClassName="rounded-lg border-slate-300 bg-white text-slate-700 font-medium h-9"
+                    panelFooter={
+                      hasPermission("items", "create")
+                        ? (close) => (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              close();
+                              setNewUnitForm({ name: "", code: "", decimalPlaces: 0 });
+                              setUnitModalError(null);
+                              setIsAddUnitModalOpen(true);
+                            }}
+                            className="w-full h-9 rounded-lg border border-dashed border-[#5c56df]/60 bg-indigo-50/40 hover:bg-indigo-50 text-[#5c56df] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          >
+                            <Plus className="w-3.5 h-3.5" strokeWidth={2.2} />
+                            <span>{lang === "gu" ? "નવો એકમ (UOM) ઉમેરો" : "Add Unit (UOM)"}</span>
+                          </button>
+                        )
+                        : undefined
+                    }
+                  />
+                </div>
+
+                {/* Date Range Filter Dropdown */}
+                <div className="relative" ref={datePickerRef}>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsDatePickerOpen((prev) => !prev);
+                    }}
+                    className={`flex items-center gap-2 rounded-lg border h-9 px-3 text-xs font-medium transition-colors shadow-2xs cursor-pointer ${dateRangePreset !== "ALL"
+                        ? "border-purple-300 bg-purple-50 text-purple-900 font-semibold"
+                        : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                  >
+                    <Calendar className="w-3.5 h-3.5 text-purple-600 shrink-0" strokeWidth={1.75} />
+                    <span className="whitespace-nowrap">
+                      {dateRangePreset === "CUSTOM" && (customStartDate || customEndDate)
+                        ? `${customStartDate || "..."} → ${customEndDate || "..."}`
+                        : DATE_PRESET_LABELS[dateRangePreset]}
+                    </span>
+                    <ChevronDown className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  </button>
+
+                  {isDatePickerOpen && (
+                    <div
+                      className="absolute right-0 sm:left-0 z-30 mt-1.5 w-64 rounded-xl border border-slate-200 bg-white py-1.5 shadow-xl text-xs"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="max-h-56 overflow-y-auto py-1">
+                        {Object.entries(DATE_PRESET_LABELS)
+                          .filter(([key]) => key !== "CUSTOM")
+                          .map(([key, label]) => (
+                            <button
+                              key={key}
+                              type="button"
+                              onClick={() => {
+                                setDateRangePreset(key as DateRangePreset);
+                                setIsDatePickerOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors cursor-pointer ${dateRangePreset === key
+                                  ? "font-bold text-purple-900 bg-purple-50"
+                                  : "text-slate-700 hover:bg-slate-50"
+                                }`}
+                            >
+                              <span>{label}</span>
+                              {dateRangePreset === key && <Check className="w-3.5 h-3.5 text-purple-600" />}
+                            </button>
+                          ))}
+                      </div>
+
+                      {/* Pinned Custom Range Option (always visible without scrolling) */}
+                      <div className="border-t border-slate-100 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setDateRangePreset("CUSTOM")}
+                          className={`flex w-full items-center justify-between px-3 py-2 text-left transition-colors cursor-pointer ${dateRangePreset === "CUSTOM"
+                              ? "font-bold text-purple-900 bg-purple-50"
+                              : "text-purple-700 font-medium hover:bg-purple-50/60"
+                            }`}
+                        >
+                          <span>{DATE_PRESET_LABELS.CUSTOM}</span>
+                          {dateRangePreset === "CUSTOM" && <Check className="w-3.5 h-3.5 text-purple-600" />}
+                        </button>
+                      </div>
+
+                      {dateRangePreset === "CUSTOM" && (
+                        <div className="border-t border-slate-200 p-3 space-y-2 bg-slate-50 rounded-b-xl">
+                          <div>
+                            <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-0.5">
+                              Start Date
+                            </label>
+                            <CustomDatePicker
+                              value={customStartDate}
+                              onChange={(val) => setCustomStartDate(val)}
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[10px] font-semibold text-slate-500 uppercase mb-0.5">
+                              End Date
+                            </label>
+                            <CustomDatePicker
+                              value={customEndDate}
+                              onChange={(val) => setCustomEndDate(val)}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setIsDatePickerOpen(false)}
+                            className="w-full h-8 rounded-lg bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs transition-colors cursor-pointer"
+                          >
+                            Apply Range
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
-              )}
-            </div>
 
-            {/* Low Stock Toggle Pill */}
-            <button
-              type="button"
-              onClick={() => setLowStockOnly(!lowStockOnly)}
-              className={`h-9 text-xs px-3 rounded-lg border font-medium flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs whitespace-nowrap ${
-                lowStockOnly
-                  ? "bg-amber-100 text-amber-900 border-amber-300 font-semibold"
-                  : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
-              }`}
-            >
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" strokeWidth={1.75} />
-              <span>Low Stock</span>
-            </button>
-          </div>
-        }
-        mobileCardRender={(it) => (
-          <div key={it.id} className="p-3.5 hover:bg-slate-50 transition-colors space-y-2 border-b border-slate-100 last:border-b-0">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <input
-                  type="checkbox"
-                  checked={selectedIds.has(it.id)}
-                  onChange={() => handleToggleSelect(it.id)}
-                  className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0 accent-indigo-600"
-                />
-                <span
-                  onClick={() => {
-                    setSelectedItemId(it.id);
-                    if (typeof window !== "undefined") {
-                      const url = new URL(window.location.href);
-                      url.searchParams.set("selectedId", it.id);
-                      window.history.pushState({}, "", url.toString());
-                    }
-                  }}
-                  className="font-semibold text-slate-900 text-sm truncate cursor-pointer hover:text-indigo-600"
-                >
-                  {it.name}
-                </span>
-              </div>
-              <Badge variant={it.type === "PRODUCT" ? "info" : "purple"}>{it.type}</Badge>
-            </div>
-            {lang === "gu" && it.nameGujarati && <p className="text-xs text-slate-500">{it.nameGujarati}</p>}
-            <div className="flex items-center justify-between text-xs text-slate-600 tabular-nums">
-              <span>Code: {it.sku || it.barcode || "—"}</span>
-              <span>HSN: {it.hsnCode}</span>
-            </div>
-            <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 grid grid-cols-2 gap-2 text-xs">
-              <div>
-                <span className="text-[10px] text-slate-500 uppercase block">
-                  {lang === "gu" ? "વેચાણ ભાવ" : "Selling Price"}
-                </span>
-                <span className="tabular-nums font-bold text-slate-900">
-                  ₹{Number(it.retailPrice).toLocaleString("en-IN")}
-                </span>
-              </div>
-              <div className="text-right">
-                <span className="text-[10px] text-slate-500 uppercase block">
-                  {lang === "gu" ? "સ્ટોક" : "Stock"}
-                </span>
-                <StockQuantityDisplay
-                  quantity={it.currentStock}
-                  uom={it.primaryUom?.code || it.primaryUom?.symbol || (it as any).unit || "PCS"}
-                  minStockLevel={it.minStockLevel}
-                  isService={it.type === "SERVICE"}
-                  layout="compact"
-                  lang={lang}
-                />
-              </div>
-            </div>
-            <div className="flex items-center justify-end gap-2 pt-1">
-              {it.type === "PRODUCT" && (
+                {/* Low Stock Toggle Pill */}
                 <button
                   type="button"
-                  onClick={() => setAdjustStockItem(it)}
-                  className="px-2.5 py-1 text-[13px] font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg cursor-pointer flex items-center gap-1.5"
+                  onClick={() => setLowStockOnly(!lowStockOnly)}
+                  className={`h-9 text-xs px-3 rounded-lg border font-medium flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs whitespace-nowrap ${lowStockOnly
+                      ? "bg-amber-100 text-amber-900 border-amber-300 font-semibold"
+                      : "bg-white text-slate-600 border-slate-300 hover:bg-slate-50"
+                    }`}
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600 shrink-0" strokeWidth={1.75} />
-                  <span>Adjust</span>
+                  <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" strokeWidth={1.75} />
+                  <span>Low Stock</span>
                 </button>
-              )}
+              </div>
+            }
+            mobileCardRender={(it) => (
+              <div key={it.id} className="p-3.5 hover:bg-slate-50 transition-colors space-y-2 border-b border-slate-100 last:border-b-0">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(it.id)}
+                      onChange={() => handleToggleSelect(it.id)}
+                      className="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0 accent-indigo-600"
+                    />
+                    <span
+                      onClick={() => {
+                        setSelectedItemId(it.id);
+                        if (typeof window !== "undefined") {
+                          const url = new URL(window.location.href);
+                          url.searchParams.set("selectedId", it.id);
+                          window.history.pushState({}, "", url.toString());
+                        }
+                      }}
+                      className="font-semibold text-slate-900 text-sm truncate cursor-pointer hover:text-indigo-600"
+                    >
+                      {it.name}
+                    </span>
+                  </div>
+                  <Badge variant={it.type === "PRODUCT" ? "info" : "purple"}>{it.type}</Badge>
+                </div>
+                {lang === "gu" && it.nameGujarati && <p className="text-xs text-slate-500">{it.nameGujarati}</p>}
+                <div className="flex items-center justify-between text-xs text-slate-600 tabular-nums">
+                  <span>Code: {it.sku || it.barcode || "—"}</span>
+                  <span>HSN: {it.hsnCode}</span>
+                </div>
+                <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-100 grid grid-cols-2 gap-2 text-xs">
+                  <div>
+                    <span className="text-[10px] text-slate-500 uppercase block">
+                      {lang === "gu" ? "વેચાણ ભાવ" : "Selling Price"}
+                    </span>
+                    <span className="tabular-nums font-bold text-slate-900">
+                      ₹{Number(it.retailPrice).toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[10px] text-slate-500 uppercase block">
+                      {lang === "gu" ? "સ્ટોક" : "Stock"}
+                    </span>
+                    <StockQuantityDisplay
+                      quantity={it.currentStock}
+                      uom={it.primaryUom?.code || it.primaryUom?.symbol || (it as any).unit || "PCS"}
+                      minStockLevel={it.minStockLevel}
+                      isService={it.type === "SERVICE"}
+                      layout="compact"
+                      lang={lang}
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  {it.type === "PRODUCT" && (
+                    <button
+                      type="button"
+                      onClick={() => setAdjustStockItem(it)}
+                      className="px-2.5 py-1 text-[13px] font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg cursor-pointer flex items-center gap-1.5"
+                    >
+                      <SlidersHorizontal className="w-3.5 h-3.5 text-indigo-600 shrink-0" strokeWidth={1.75} />
+                      <span>Adjust</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditModal(it)}
+                    className="px-2.5 py-1 text-[13px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer"
+                  >
+                    {lang === "gu" ? "સુધારો" : "Edit"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setItemToDelete(it)}
+                    className="px-2.5 py-1 text-[13px] font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg cursor-pointer"
+                  >
+                    {lang === "gu" ? "કાઢી નાખો" : "Delete"}
+                  </button>
+                </div>
+              </div>
+            )}
+          />
+
+          {/* ============================================================ */}
+          {/* 4. BOTTOM MIGRATION & BULK UPLOAD BANNER                     */}
+          {/* ============================================================ */}
+          <div className="bg-gradient-to-r from-blue-50/70 via-indigo-50/40 to-slate-50 border border-blue-200/80 rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xs">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 shadow-xs">
+                <Package className="w-6 h-6 text-blue-600" strokeWidth={1.75} />
+              </div>
+              <div>
+
+                <p className="text-xs text-slate-600 mt-0.5">
+                  {lang === "gu"
+                    ? "પ્રોડક્ટ લાયબ્રેરી અથવા વ્યાપાર, ટેલી, માર્ગ અને બીઝી સોફ્ટવેર માંથી સીધો ડેટા ઇમ્પોર્ટ કરો"
+                    : "Bulk Upload items from Product Library or Other Software like Vyapar, Tally, Marg & Busy"}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
               <button
-                type="button"
-                onClick={() => handleOpenEditModal(it)}
-                className="px-2.5 py-1 text-[13px] font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-lg cursor-pointer"
+                onClick={() => alert("Product Library: 50,000+ FMCG, Grocery, Hardware & Pharmacy items ready to import!")}
+                className="h-9 px-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-[13px] font-medium rounded-xl shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
               >
-                {lang === "gu" ? "સુધારો" : "Edit"}
+                <Library className="w-4 h-4 text-slate-600 shrink-0" strokeWidth={1.75} />
+                <span>Product Library</span>
               </button>
               <button
-                type="button"
-                onClick={() => setItemToDelete(it)}
-                className="px-2.5 py-1 text-[13px] font-medium text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg cursor-pointer"
+                onClick={() => setIsImportModalOpen(true)}
+                className="h-9 px-3 bg-[#1677E8] hover:bg-[#1268D3] text-white text-[13px] font-medium rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
               >
-                {lang === "gu" ? "કાઢી નાખો" : "Delete"}
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+                <span>{lang === "gu" ? "એક્સેલ થી અપલોડ કરો" : "Upload Excel / CSV"}</span>
               </button>
             </div>
           </div>
-        )}
-      />
-
-      {/* ============================================================ */}
-      {/* 4. BOTTOM MIGRATION & BULK UPLOAD BANNER                     */}
-      {/* ============================================================ */}
-      <div className="bg-gradient-to-r from-blue-50/70 via-indigo-50/40 to-slate-50 border border-blue-200/80 rounded-2xl p-5 flex flex-col md:flex-row items-center justify-between gap-4 shadow-xs">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center shrink-0 shadow-xs">
-            <Package className="w-6 h-6 text-blue-600" strokeWidth={1.75} />
-          </div>
-          <div>
-          
-            <p className="text-xs text-slate-600 mt-0.5">
-              {lang === "gu"
-                ? "પ્રોડક્ટ લાયબ્રેરી અથવા વ્યાપાર, ટેલી, માર્ગ અને બીઝી સોફ્ટવેર માંથી સીધો ડેટા ઇમ્પોર્ટ કરો"
-                : "Bulk Upload items from Product Library or Other Software like Vyapar, Tally, Marg & Busy"}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={() => alert("Product Library: 50,000+ FMCG, Grocery, Hardware & Pharmacy items ready to import!")}
-            className="h-9 px-3 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-[13px] font-medium rounded-xl shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <Library className="w-4 h-4 text-slate-600 shrink-0" strokeWidth={1.75} />
-            <span>Product Library</span>
-          </button>
-          <button
-            onClick={() => setIsImportModalOpen(true)}
-            className="h-9 px-3 bg-[#1677E8] hover:bg-[#1268D3] text-white text-[13px] font-medium rounded-xl shadow-xs flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-            </svg>
-            <span>{lang === "gu" ? "એક્સેલ થી અપલોડ કરો" : "Upload Excel / CSV"}</span>
-          </button>
-        </div>
-      </div>
         </>
       )}
 
@@ -2099,7 +2092,7 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       />
 
       {/* ============================================================ */}
-      {/* 7. ADJUST STOCK MODAL matching MyBillBook                    */}
+      {/* 7. ADJUST STOCK MODAL matching myownBillBook                   */}
       {/* ============================================================ */}
       <AdjustStockModal
         isOpen={!!adjustStockItem}
@@ -2160,11 +2153,10 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-bold text-slate-900">{itemToDelete?.name}</span>
               <span
-                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                  itemToDelete?.isActive
+                className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${itemToDelete?.isActive
                     ? "bg-emerald-100 text-emerald-800"
                     : "bg-rose-100 text-rose-800"
-                }`}
+                  }`}
               >
                 {itemToDelete?.isActive ? "ACTIVE" : "INACTIVE"}
               </span>
@@ -2424,13 +2416,12 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
                         decimalPlaces: preset.decimalPlaces,
                       })
                     }
-                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${
-                      alreadyAdded
+                    className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all ${alreadyAdded
                         ? "bg-emerald-50/70 text-emerald-700 border-emerald-200 cursor-default opacity-75"
                         : isSelected
                           ? "bg-[#5c56df] text-white border-[#5c56df] shadow-2xs cursor-pointer"
                           : "bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-700 cursor-pointer"
-                    }`}
+                      }`}
                   >
                     {preset.name} ({preset.code}){alreadyAdded ? " ✓" : ""}
                   </button>
@@ -2483,11 +2474,10 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
                   key={dp}
                   type="button"
                   onClick={() => setNewUnitForm({ ...newUnitForm, decimalPlaces: dp })}
-                  className={`py-2 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${
-                    newUnitForm.decimalPlaces === dp
+                  className={`py-2 rounded-lg border text-xs font-semibold transition-all cursor-pointer ${newUnitForm.decimalPlaces === dp
                       ? "border-[#5c56df] bg-indigo-50 text-[#5c56df]"
                       : "border-slate-200 hover:bg-slate-50 text-slate-700"
-                  }`}
+                    }`}
                 >
                   {dp} {dp === 1 ? "Decimal" : "Decimals"}
                 </button>

@@ -373,18 +373,17 @@ function FinancialYearSettingsView() {
             className="inline-flex items-center gap-1.5 h-9 px-4 bg-[#1677E8] hover:bg-[#1268D3] text-white rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>{gu ? "+ નવું નાણાકીય વર્ષ" : "+ Add Financial Year"}</span>
+            <span>{gu ? "નવું નાણાકીય વર્ષ" : "Add Financial Year"}</span>
           </button>
         </div>
       </div>
 
       {banner && (
         <div
-          className={`p-4 rounded-xl border text-xs font-medium flex items-center justify-between shadow-xs ${
-            banner.type === "success"
+          className={`p-4 rounded-xl border text-xs font-medium flex items-center justify-between shadow-xs ${banner.type === "success"
               ? "bg-emerald-50 text-emerald-800 border-emerald-200"
               : "bg-rose-50 text-rose-800 border-rose-200"
-          }`}
+            }`}
         >
           <div className="flex items-center gap-2">
             {banner.type === "success" ? (
@@ -505,7 +504,7 @@ function FinancialYearSettingsView() {
                   const isCurrentContext = fy.id === currentFY?.id;
                   const isBusy = actionId === fy.id;
 
-  return (
+                  return (
                     <tr key={fy.id} className="hover:bg-slate-50/50 transition-colors">
                       <td className="py-3 px-4 text-slate-400 font-medium">{idx + 1}</td>
                       <td className="py-3 px-4">
@@ -574,11 +573,10 @@ function FinancialYearSettingsView() {
                             type="button"
                             onClick={() => handleToggleLock(fy)}
                             disabled={isBusy}
-                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                              fy.isLocked
+                            className={`p-1.5 rounded-lg transition-colors cursor-pointer ${fy.isLocked
                                 ? "text-amber-600 hover:text-amber-700 hover:bg-amber-50"
                                 : "text-slate-400 hover:text-amber-600 hover:bg-slate-100"
-                            }`}
+                              }`}
                             title={fy.isLocked ? (gu ? "અનલૉક કરો" : "Unlock Year") : (gu ? "લૉક કરો" : "Lock Year")}
                           >
                             {fy.isLocked ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
@@ -868,7 +866,7 @@ function FinancialYearSettingsView() {
 }
 
 // =========================================================================
-// 1. ACCOUNT SETTINGS VIEW (Exact MyBillBook Layout from Screenshot)
+// 1. ACCOUNT SETTINGS VIEW (Exact myownBillBookLayout from Screenshot)
 // =========================================================================
 function AccountSettingsView() {
   const { user, currentCompany, entitlements, isMetadataLoading, lang, patchUser, refreshTenantMetadata } = useAuth();
@@ -912,8 +910,8 @@ function AccountSettingsView() {
     entitlements?.daysRemaining !== undefined && entitlements?.daysRemaining !== null
       ? Number(entitlements.daysRemaining)
       : subEndDate
-      ? Math.ceil((subEndDate.getTime() - renderNow) / (1000 * 60 * 60 * 24))
-      : 0;
+        ? Math.ceil((subEndDate.getTime() - renderNow) / (1000 * 60 * 60 * 24))
+        : 0;
   const daysRemaining = Number.isFinite(rawDaysRemaining) ? Math.max(0, rawDaysRemaining) : 0;
   const planEndsOn = subEndDate ? formatReadableDate(rawSubEnds) : null;
 
@@ -959,8 +957,8 @@ function AccountSettingsView() {
           customerPhone: user?.phone || c?.phone,
           customerEmail: user?.email || c?.email,
           billedBy: {
-            name: "myBillBook Technologies Private Limited",
-            tradeName: "myBillBook Billing & ERP Services",
+            name: "myownBillBookTechnologies Private Limited",
+            tradeName: "myownBillBookBilling & ERP Services",
             gstin: "24AABCM9124P1ZX",
             sacCode: "998314",
             address: "402, Titanium City Centre, Satellite, Ahmedabad, Gujarat - 380015",
@@ -1115,7 +1113,7 @@ function AccountSettingsView() {
       doc.rect(0, 0, pageWidth, 3, "F");
 
       // Seller / Brand Header
-      const sellerName = item.billedBy?.tradeName || "myBillBook Technologies Pvt Ltd";
+      const sellerName = item.billedBy?.tradeName || "myownBillBookTechnologies Pvt Ltd";
       const sellerAddr = item.billedBy?.address || "Satellite, Ahmedabad, Gujarat - 380015";
       const sellerGstin = item.billedBy?.gstin || "24AABCM9124P1ZX";
       const sacCode = item.billedBy?.sacCode || "998314";
@@ -1538,17 +1536,15 @@ function AccountSettingsView() {
           )}
         </div>
 
-        <div className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all ${
-          isExpired
+        <div className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all ${isExpired
             ? "border-rose-200 bg-gradient-to-r from-rose-50/70 via-white to-rose-50/50"
             : "border-slate-200 bg-gradient-to-r from-slate-50/80 via-white to-blue-50/30"
-        }`}>
+          }`}>
           <div className="flex items-center gap-3.5">
-            <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 shadow-2xs ${
-              isExpired
+            <div className={`w-11 h-11 rounded-xl border flex items-center justify-center shrink-0 shadow-2xs ${isExpired
                 ? "bg-rose-50 border-rose-100 text-rose-600"
                 : "bg-[#EFF6FF] border-[#BFDBFE] text-[#1677E8]"
-            }`}>
+              }`}>
               <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z" />
               </svg>
@@ -1593,8 +1589,8 @@ function AccountSettingsView() {
                         ? "આજે સમાપ્ત થાય છે"
                         : "Expires today"
                       : lang === "gu"
-                      ? `બાકી ${daysRemaining} દિવસ`
-                      : `${daysRemaining} ${daysRemaining === 1 ? "day" : "days"} remaining`}
+                        ? `બાકી ${daysRemaining} દિવસ`
+                        : `${daysRemaining} ${daysRemaining === 1 ? "day" : "days"} remaining`}
                   </span>
                   <span className="text-xs text-slate-500 tabular-nums">
                     {lang === "gu" ? `સમાપ્ત: ${planEndsOn}` : `Ends ${planEndsOn}`}
@@ -1616,11 +1612,10 @@ function AccountSettingsView() {
 
             <Link
               href="/settings/pricing"
-              className={`h-9 px-4 rounded-xl text-white text-xs font-semibold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer ${
-                isExpired
+              className={`h-9 px-4 rounded-xl text-white text-xs font-semibold transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer ${isExpired
                   ? "bg-rose-600 hover:bg-rose-700 ring-2 ring-rose-300"
                   : "bg-[#1677E8] hover:bg-[#1268D3]"
-              }`}
+                }`}
             >
               <span>{isExpired ? (lang === "gu" ? "હમણાં રિન્યૂ કરો" : "Renew Plan") : (lang === "gu" ? "પ્લાન અપગ્રેડ કરો" : "Upgrade Plan")}</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
@@ -1771,7 +1766,7 @@ function AccountSettingsView() {
             {suggestionSuccess ? (
               <div className="py-6 text-center text-emerald-600 font-bold text-sm flex items-center justify-center gap-1.5">
                 <Check className="w-4 h-4 text-emerald-600" />
-                <span>Thank you! Your suggestion has been shared with the myBillBook product team.</span>
+                <span>Thank you! Your suggestion has been shared with the myownBillBookproduct team.</span>
               </div>
             ) : (
               <form onSubmit={handleSendSuggestion} className="space-y-3">
@@ -1975,7 +1970,7 @@ function ManageBusinessSettingsView() {
       loadImagePreview("logo");
       loadImagePreview("signature");
     })();
-  return () => {
+    return () => {
       isMounted = false;
     };
   }, [currentCompany?.id]);
@@ -2003,7 +1998,7 @@ function ManageBusinessSettingsView() {
         if (!cancelled) setPinStatus(lang === "gu" ? "પિનકોડ મળ્યો નહીં" : "Pincode not found");
       }
     }, 350);
-  return () => {
+    return () => {
       cancelled = true;
       clearTimeout(t);
     };
@@ -2705,7 +2700,7 @@ function PrintSettingsView() {
             return next;
           });
         }
-      } catch {}
+      } catch { }
     })();
 
     // Generate real-time scannable UPI QR code for the thermal slip
@@ -2713,7 +2708,7 @@ function PrintSettingsView() {
       if (active) setUpiQrPreview(dataUrl);
     });
 
-  return () => {
+    return () => {
       active = false;
     };
   }, [currentCompany?.id, displayName, displayUpi]);
@@ -2999,8 +2994,8 @@ function PrintSettingsView() {
                   ? "પ્રિન્ટ સેટિંગ્સ (થર્મલ POS)"
                   : "Print Settings"
                 : lang === "gu"
-                ? "બારકોડ સ્ટીકર પ્રિન્ટ"
-                : "Barcode Sticker Print"}
+                  ? "બારકોડ સ્ટીકર પ્રિન્ટ"
+                  : "Barcode Sticker Print"}
             </h1>
             <span className="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
               {activeTab === "thermal"
@@ -3016,8 +3011,8 @@ function PrintSettingsView() {
                 ? "થર્મલ POS સ્લિપ પ્રિન્ટર કસ્ટમાઇઝેશન, સાઈઝ અને રીઅલ-ટાઇમ રસીદ પ્રિવ્યૂ"
                 : "Thermal POS slip printer customization, size profiles and real receipt preview"
               : lang === "gu"
-              ? "ઇન્વેન્ટરી આઇટમ્સ માટે બારકોડ લેબલ સ્ટીકર પ્રિન્ટર સેટિંગ્સ અને પ્રિવ્યૂ"
-              : "Thermal barcode sticker printer customization, label sizes and live sticker preview"}
+                ? "ઇન્વેન્ટરી આઇટમ્સ માટે બારકોડ લેબલ સ્ટીકર પ્રિન્ટર સેટિંગ્સ અને પ્રિવ્યૂ"
+                : "Thermal barcode sticker printer customization, label sizes and live sticker preview"}
           </p>
         </div>
 
@@ -3100,9 +3095,8 @@ function PrintSettingsView() {
         <div className="flex-1 w-full bg-[#E5E7EB]/70 rounded-2xl p-4 sm:p-6 lg:p-8 flex justify-center items-start overflow-x-auto border border-slate-200 min-h-[820px]">
           {activeTab === "thermal" ? (
             <div
-              className={`bg-white shadow-xl border border-slate-400 text-black p-4 sm:p-5 tabular-nums space-y-1.5 rounded-xs select-none transition-all duration-200 ${
-                is2Inch ? "w-[260px] max-w-[260px] text-[9.5px]" : "w-[330px] max-w-[330px] text-[10.5px]"
-              }`}
+              className={`bg-white shadow-xl border border-slate-400 text-black p-4 sm:p-5 tabular-nums space-y-1.5 rounded-xs select-none transition-all duration-200 ${is2Inch ? "w-[260px] max-w-[260px] text-[9.5px]" : "w-[330px] max-w-[330px] text-[10.5px]"
+                }`}
               style={{
                 fontFamily: "'Courier New', Courier, 'Lucida Console', Monaco, monospace",
                 fontWeight: 600,
@@ -3351,8 +3345,8 @@ function PrintSettingsView() {
                   {barcodeSize === "38x25"
                     ? "38mm × 25mm Label Sticker"
                     : barcodeSize === "50x35"
-                    ? "50mm × 35mm Label Sticker"
-                    : "50mm × 25mm Standard Label Sticker"}
+                      ? "50mm × 35mm Label Sticker"
+                      : "50mm × 25mm Standard Label Sticker"}
                 </span>
                 <p className="text-[11px] text-slate-500 mt-1">
                   High-contrast thermal sticker preview for barcode printers (TSC, TVS, Zebra, Xprinter)
@@ -3361,13 +3355,12 @@ function PrintSettingsView() {
 
               {/* Physical sticker look */}
               <div
-                className={`bg-white rounded-lg shadow-xl border-2 border-dashed border-slate-400 p-3.5 text-center flex flex-col items-center justify-between transition-all ${
-                  barcodeSize === "38x25"
+                className={`bg-white rounded-lg shadow-xl border-2 border-dashed border-slate-400 p-3.5 text-center flex flex-col items-center justify-between transition-all ${barcodeSize === "38x25"
                     ? "w-[240px] min-h-[160px]"
                     : barcodeSize === "50x35"
-                    ? "w-[310px] min-h-[220px]"
-                    : "w-[300px] min-h-[175px]"
-                }`}
+                      ? "w-[310px] min-h-[220px]"
+                      : "w-[300px] min-h-[175px]"
+                  }`}
               >
                 {barcodeShowCompany && (
                   <p className="text-[11px] font-semibold uppercase text-slate-900 tracking-wider truncate w-full">
@@ -3409,22 +3402,20 @@ function PrintSettingsView() {
             <button
               type="button"
               onClick={() => setActiveTab("thermal")}
-              className={`text-xs font-bold pb-1 transition-all border-b-2 cursor-pointer ${
-                activeTab === "thermal"
+              className={`text-xs font-bold pb-1 transition-all border-b-2 cursor-pointer ${activeTab === "thermal"
                   ? "border-[#1677E8] text-[#1677E8]"
                   : "border-transparent text-slate-500 hover:text-slate-800"
-              }`}
+                }`}
             >
               Thermal Settings
             </button>
             <button
               type="button"
               onClick={() => setActiveTab("barcode")}
-              className={`text-xs font-bold pb-1 transition-all border-b-2 cursor-pointer ${
-                activeTab === "barcode"
+              className={`text-xs font-bold pb-1 transition-all border-b-2 cursor-pointer ${activeTab === "barcode"
                   ? "border-[#1677E8] text-[#1677E8]"
                   : "border-transparent text-slate-500 hover:text-slate-800"
-              }`}
+                }`}
             >
               Barcode Print
             </button>
@@ -3454,20 +3445,18 @@ function PrintSettingsView() {
                   <button
                     type="button"
                     onClick={() => updateSetting("paperSize", "2inch")}
-                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative flex flex-col justify-between min-h-[110px] ${
-                      is2Inch
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative flex flex-col justify-between min-h-[110px] ${is2Inch
                         ? "border-[#1677E8] bg-[#EFF6FF]/60 ring-2 ring-[#1677E8]/20 shadow-xs"
                         : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-start justify-between">
                       <div className="w-7 h-7 rounded-lg bg-blue-100/70 text-[#1677E8] flex items-center justify-center text-sm">
                         <Smartphone className="w-4 h-4" />
                       </div>
                       <span
-                        className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                          is2Inch ? "border-[#1677E8] bg-[#1677E8]" : "border-slate-300"
-                        }`}
+                        className={`w-4 h-4 rounded-full border flex items-center justify-center ${is2Inch ? "border-[#1677E8] bg-[#1677E8]" : "border-slate-300"
+                          }`}
                       >
                         {is2Inch && <span className="w-1.5 h-1.5 rounded-full bg-white"></span>}
                       </span>
@@ -3484,20 +3473,18 @@ function PrintSettingsView() {
                   <button
                     type="button"
                     onClick={() => updateSetting("paperSize", "3inch")}
-                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative flex flex-col justify-between min-h-[110px] ${
-                      !is2Inch
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer relative flex flex-col justify-between min-h-[110px] ${!is2Inch
                         ? "border-[#1677E8] bg-[#EFF6FF]/60 ring-2 ring-[#1677E8]/20 shadow-xs"
                         : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60"
-                    }`}
+                      }`}
                   >
                     <div className="flex items-start justify-between">
                       <div className="w-7 h-7 rounded-lg bg-blue-100/70 text-[#1677E8] flex items-center justify-center text-sm">
                         <Printer className="w-4 h-4" />
                       </div>
                       <span
-                        className={`w-4 h-4 rounded-full border flex items-center justify-center ${
-                          !is2Inch ? "border-[#1677E8] bg-[#1677E8]" : "border-slate-300"
-                        }`}
+                        className={`w-4 h-4 rounded-full border flex items-center justify-center ${!is2Inch ? "border-[#1677E8] bg-[#1677E8]" : "border-slate-300"
+                          }`}
                       >
                         {!is2Inch && <span className="w-1.5 h-1.5 rounded-full bg-white"></span>}
                       </span>
@@ -3520,22 +3507,20 @@ function PrintSettingsView() {
                     <button
                       type="button"
                       onClick={() => updateSetting("styleDensity", "standard")}
-                      className={`px-2 py-0.5 text-[10.5px] font-semibold rounded-md transition-all cursor-pointer ${
-                        settings.styleDensity === "standard"
+                      className={`px-2 py-0.5 text-[10.5px] font-semibold rounded-md transition-all cursor-pointer ${settings.styleDensity === "standard"
                           ? "bg-white text-[#1677E8] shadow-2xs"
                           : "text-slate-600 hover:text-slate-900"
-                      }`}
+                        }`}
                     >
                       Standard Detailed
                     </button>
                     <button
                       type="button"
                       onClick={() => updateSetting("styleDensity", "compact")}
-                      className={`px-2 py-0.5 text-[10.5px] font-semibold rounded-md transition-all cursor-pointer ${
-                        settings.styleDensity === "compact"
+                      className={`px-2 py-0.5 text-[10.5px] font-semibold rounded-md transition-all cursor-pointer ${settings.styleDensity === "compact"
                           ? "bg-white text-[#1677E8] shadow-2xs"
                           : "text-slate-600 hover:text-slate-900"
-                      }`}
+                        }`}
                     >
                       Express Compact
                     </button>
@@ -3907,11 +3892,10 @@ function PrintSettingsView() {
                   <button
                     type="button"
                     onClick={() => setBarcodeSize("50x25")}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[90px] ${
-                      barcodeSize === "50x25"
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[90px] ${barcodeSize === "50x25"
                         ? "border-[#1677E8] bg-[#EFF6FF]/60 ring-2 ring-[#1677E8]/20 shadow-xs"
                         : "border-slate-200 bg-white hover:border-slate-300"
-                    }`}
+                      }`}
                   >
                     <span className="text-[10px] font-bold text-[#1677E8]">50 × 25 mm</span>
                     <p className="text-[11px] font-bold text-slate-900 mt-1">Standard</p>
@@ -3921,11 +3905,10 @@ function PrintSettingsView() {
                   <button
                     type="button"
                     onClick={() => setBarcodeSize("38x25")}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[90px] ${
-                      barcodeSize === "38x25"
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[90px] ${barcodeSize === "38x25"
                         ? "border-[#1677E8] bg-[#EFF6FF]/60 ring-2 ring-[#1677E8]/20 shadow-xs"
                         : "border-slate-200 bg-white hover:border-slate-300"
-                    }`}
+                      }`}
                   >
                     <span className="text-[10px] font-bold text-[#1677E8]">38 × 25 mm</span>
                     <p className="text-[11px] font-bold text-slate-900 mt-1">Compact</p>
@@ -3935,11 +3918,10 @@ function PrintSettingsView() {
                   <button
                     type="button"
                     onClick={() => setBarcodeSize("50x35")}
-                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[90px] ${
-                      barcodeSize === "50x35"
+                    className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col justify-between min-h-[90px] ${barcodeSize === "50x35"
                         ? "border-[#1677E8] bg-[#EFF6FF]/60 ring-2 ring-[#1677E8]/20 shadow-xs"
                         : "border-slate-200 bg-white hover:border-slate-300"
-                    }`}
+                      }`}
                   >
                     <span className="text-[10px] font-bold text-[#1677E8]">50 × 35 mm</span>
                     <p className="text-[11px] font-bold text-slate-900 mt-1">Detailed</p>
@@ -4224,7 +4206,7 @@ function RemindersView() {
         if (parsed.reminders) setReminders(parsed.reminders);
         if (parsed.templateText) setTemplateText(parsed.templateText);
       }
-    } catch {}
+    } catch { }
   }, []);
 
   const handleSave = () => {
@@ -4232,7 +4214,7 @@ function RemindersView() {
       localStorage.setItem("billing_payment_reminders", JSON.stringify({ reminders, templateText }));
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
-    } catch {}
+    } catch { }
   };
 
   const previewMessage = templateText
@@ -4527,61 +4509,6 @@ function CaSharingView() {
         )}
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
-        <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Direct 1-Click Monthly Audit Exports</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3">
-            <div>
-              <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#1677E8] flex items-center justify-center mb-1">
-                <BarChart3 className="w-4 h-4" />
-              </div>
-              <p className="text-xs font-bold text-slate-900 mt-1">GSTR-1 JSON Package</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">B2B, B2C, HSN summary ready for official GST portal offline upload</p>
-            </div>
-            <button
-              type="button"
-              onClick={downloadGstr1}
-              className="text-xs font-bold text-[#1677E8] hover:text-[#1268D3] hover:underline self-start flex items-center gap-1 cursor-pointer"
-            >
-              <span>Download JSON ↓</span>
-            </button>
-          </div>
-
-          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3">
-            <div>
-              <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#1677E8] flex items-center justify-center mb-1">
-                <FileText className="w-4 h-4" />
-              </div>
-              <p className="text-xs font-bold text-slate-900 mt-1">GSTR-3B Tax Summary</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">Section 3.1 outward liability & eligible ITC summary CSV</p>
-            </div>
-            <button
-              type="button"
-              onClick={downloadGstr3b}
-              className="text-xs font-bold text-[#1677E8] hover:text-[#1268D3] hover:underline self-start flex items-center gap-1 cursor-pointer"
-            >
-              <span>Download CSV ↓</span>
-            </button>
-          </div>
-
-          <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 flex flex-col justify-between gap-3">
-            <div>
-              <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#1677E8] flex items-center justify-center mb-1">
-                <Folder className="w-4 h-4" />
-              </div>
-              <p className="text-xs font-bold text-slate-900 mt-1">Complete Trial Balance</p>
-              <p className="text-[11px] text-slate-500 mt-0.5">Opening balance, debit/credit totals & closing balances for all heads</p>
-            </div>
-            <button
-              type="button"
-              onClick={downloadTrialBalance}
-              className="text-xs font-bold text-[#1677E8] hover:text-[#1268D3] hover:underline self-start flex items-center gap-1 cursor-pointer"
-            >
-              <span>Download CSV ↓</span>
-            </button>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -4788,7 +4715,7 @@ function PricingSettingsView() {
         if (isMounted) setIsLoadingPlans(false);
       });
 
-  return () => {
+    return () => {
       isMounted = false;
     };
   }, []);
@@ -4854,7 +4781,7 @@ function PricingSettingsView() {
         amount: order.amount, // Net prorated and coupon-discounted amount in paise from backend!
         keyId: order.keyId,
         currency: order.currency || "INR",
-        name: "myBillBook Technologies",
+        name: "myownBillBookTechnologies",
         description: `${selectedPlan.name} (${billingCycle === "yearly" ? "Annual" : "Monthly"})`,
         prefill: {
           name: user?.fullName || "",
@@ -4967,9 +4894,9 @@ function PricingSettingsView() {
         });
         setCouponSuccess(
           res.message ||
-            (gu
-              ? `કૂપન ${res.code} સફળતાપૂર્વક લાગુ થયું! (બચત ₹${Number(res.discountAmount || 0).toLocaleString("en-IN")})`
-              : `Coupon ${res.code} applied successfully! (Saved ₹${Number(res.discountAmount || 0).toLocaleString("en-IN")})`),
+          (gu
+            ? `કૂપન ${res.code} સફળતાપૂર્વક લાગુ થયું! (બચત ₹${Number(res.discountAmount || 0).toLocaleString("en-IN")})`
+            : `Coupon ${res.code} applied successfully! (Saved ₹${Number(res.discountAmount || 0).toLocaleString("en-IN")})`),
         );
         setCouponError(null);
       } else {
@@ -5022,24 +4949,21 @@ function PricingSettingsView() {
           <button
             type="button"
             onClick={() => setBillingCycle("monthly")}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
-              billingCycle === "monthly" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
-            }`}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer ${billingCycle === "monthly" ? "bg-white text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
+              }`}
           >
             {gu ? "માસિક" : "Monthly"}
           </button>
           <button
             type="button"
             onClick={() => setBillingCycle("yearly")}
-            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
-              billingCycle === "yearly" ? "bg-[#1677E8] text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
-            }`}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${billingCycle === "yearly" ? "bg-[#1677E8] text-white shadow-xs" : "text-slate-600 hover:text-slate-900"
+              }`}
           >
             <span>{gu ? "વાર્ષિક" : "Yearly"}</span>
             <span
-              className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                billingCycle === "yearly" ? "bg-white text-[#1677E8]" : "bg-emerald-100 text-emerald-800"
-              }`}
+              className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${billingCycle === "yearly" ? "bg-white text-[#1677E8]" : "bg-emerald-100 text-emerald-800"
+                }`}
             >
               Save 20%
             </span>
@@ -5121,20 +5045,19 @@ function PricingSettingsView() {
           const displayMonthly = billingCycle === "yearly" ? p.yearlyPrice : p.monthlyPrice;
           const displayAnnual = p.annualTotal;
 
-  return (
+          return (
             <motion.div
               key={p.tier}
               whileHover={!isDowngrade ? { y: -3 } : undefined}
               transition={{ duration: 0.18 }}
-              className={`p-4 rounded-2xl border bg-white shadow-2xs flex flex-col justify-between gap-4 transition-all relative ${
-                isCurrent
+              className={`p-4 rounded-2xl border bg-white shadow-2xs flex flex-col justify-between gap-4 transition-all relative ${isCurrent
                   ? "border-emerald-500 ring-2 ring-emerald-500/25 bg-emerald-50/15"
                   : p.popular
                     ? "border-[#1677E8] ring-2 ring-[#1677E8]/20 bg-[#EFF6FF]/10"
                     : isDowngrade
                       ? "border-slate-200/80 bg-slate-50/50 opacity-80"
                       : "border-slate-200 hover:border-slate-300 hover:shadow-xs"
-              }`}
+                }`}
             >
               {/* Badge on top */}
               {isCurrent ? (
@@ -5230,13 +5153,12 @@ function PricingSettingsView() {
                   <button
                     type="button"
                     onClick={() => setSelectedPlan(p)}
-                    className={`w-full py-2 px-3 rounded-xl text-xs font-semibold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5 ${
-                      isCurrent
+                    className={`w-full py-2 px-3 rounded-xl text-xs font-semibold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5 ${isCurrent
                         ? "bg-emerald-600 hover:bg-emerald-700 text-white"
                         : p.popular
                           ? "bg-[#1677E8] hover:bg-[#1268D3] text-white"
                           : "bg-slate-900 hover:bg-slate-800 text-white"
-                    }`}
+                      }`}
                   >
                     {isCurrent ? (
                       <>
@@ -5773,11 +5695,10 @@ function SidebarSettingsView() {
                   : "Auto-collapse Sidebar on Page Load"}
               </h2>
               <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${
-                  autoCollapse
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${autoCollapse
                     ? "bg-blue-50 text-[#1677E8] border border-blue-200"
                     : "bg-slate-100 text-slate-600 border border-slate-200"
-                }`}
+                  }`}
               >
                 {autoCollapse ? (lang === "gu" ? "ચાલુ (ON)" : "ON") : lang === "gu" ? "બંધ (OFF)" : "OFF"}
               </span>
@@ -5794,14 +5715,12 @@ function SidebarSettingsView() {
             role="switch"
             aria-checked={autoCollapse}
             onClick={handleToggleAutoCollapse}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#1677E8]/30 ${
-              autoCollapse ? "bg-[#1677E8]" : "bg-slate-200"
-            }`}
+            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#1677E8]/30 ${autoCollapse ? "bg-[#1677E8]" : "bg-slate-200"
+              }`}
           >
             <span
-              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                autoCollapse ? "translate-x-5" : "translate-x-0"
-              }`}
+              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${autoCollapse ? "translate-x-5" : "translate-x-0"
+                }`}
             />
           </button>
         </div>
@@ -5826,11 +5745,10 @@ function SidebarSettingsView() {
               type="button"
               disabled={autoCollapse}
               onClick={() => handleDefaultModeChange(false)}
-              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                !defaultCollapsed && !autoCollapse
+              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${!defaultCollapsed && !autoCollapse
                   ? "border-[#1677E8] bg-[#EFF6FF]/60 ring-2 ring-[#1677E8]/15"
                   : "border-slate-200 hover:border-slate-300 bg-white"
-              }`}
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-[#0F172A]">
@@ -5851,11 +5769,10 @@ function SidebarSettingsView() {
               type="button"
               disabled={autoCollapse}
               onClick={() => handleDefaultModeChange(true)}
-              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                defaultCollapsed && !autoCollapse
+              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${defaultCollapsed && !autoCollapse
                   ? "border-[#1677E8] bg-[#EFF6FF]/60 ring-2 ring-[#1677E8]/15"
                   : "border-slate-200 hover:border-slate-300 bg-white"
-              }`}
+                }`}
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-[#0F172A]">

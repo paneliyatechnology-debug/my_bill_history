@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "../../../../context/auth-context";
 import { apiClient } from "../../../../lib/api-client";
 import { mailResultMessage, sendAppEmail } from "../../../../lib/send-app-email";
+import { buildVoucherPdfAttachment } from "@/lib/email-document-attachments";
 import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
 import {
   DynamicThemedInvoice,
@@ -77,6 +78,8 @@ interface SalesReturnDetail {
     invoiceDate?: string;
     grandTotal?: number;
   };
+  originalInvoiceId?: string | null;
+  originalInvoiceNumber?: string | null;
   items?: Array<{
     id: string;
     quantity: number;
@@ -297,15 +300,12 @@ export default function SalesReturnViewPage() {
     if (!to) return;
     try {
       const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
-      const viewUrl = typeof window !== "undefined" ? window.location.href : "";
       const result = await sendAppEmail({
         to: to.trim(),
         category: "return",
         subject: `Sales Return ${data.returnNumber} from ${companyName}`,
         heading: `Sales Return ${data.returnNumber}`,
         intro: `${companyName} has shared this sales return voucher with you.`,
-        actionUrl: viewUrl,
-        actionLabel: "View Sales Return →",
         companyName,
         details: [
           { label: "Return Number", value: data.returnNumber },
@@ -313,8 +313,17 @@ export default function SalesReturnViewPage() {
           { label: "Date", value: formatDisplayDate(data.returnDate) },
           { label: "Total Amount", value: formatInr(data.grandTotal) },
         ],
-        note: "Please review the returned item details and credit adjustment in myownbillbook.",
-        text: `Open the sales return in myownbillbook to print or download it: ${viewUrl}`,
+        note: "The signed sales return PDF is attached for your records.",
+        text: `Please find attached Sales Return ${data.returnNumber} from ${companyName}.`,
+        attachments: [buildVoucherPdfAttachment({
+          filename: `Sales-Return-${data.returnNumber}`,
+          title: "Sales Return",
+          companyName,
+          documentNumber: data.returnNumber,
+          date: formatDisplayDate(data.returnDate),
+          partyName: data.party?.name || "—",
+          grandTotal: formatInr(data.grandTotal),
+        })],
       });
       showToast(mailResultMessage(result, lang === "gu" ? "gu" : "en"));
     } catch (err: any) {
@@ -422,7 +431,9 @@ export default function SalesReturnViewPage() {
     ),
     notes: [
       data.reason ? `Return Reason: ${data.reason}` : "",
-      data.salesInvoice?.invoiceNumber ? `Original Invoice: #${data.salesInvoice.invoiceNumber}` : "",
+      data.salesInvoice?.invoiceNumber || data.originalInvoiceNumber
+        ? `Original Invoice: #${data.salesInvoice?.invoiceNumber || data.originalInvoiceNumber}`
+        : "",
       data.warehouse?.name ? `Warehouse: ${data.warehouse.name}` : "",
       data.disposition ? `Disposition: ${data.disposition}` : "",
       data.notes || "",

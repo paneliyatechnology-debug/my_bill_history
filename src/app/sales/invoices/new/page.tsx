@@ -168,7 +168,7 @@ export default function NewInvoicePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // View Mode: Edit Mode vs Preview Mode (Exact myBillBook Header Switcher)
+  // View Mode: Edit Mode vs Preview Mode (Exact myownBillBookHeader Switcher)
   const [viewMode, setViewMode] = useState<"edit" | "preview">("edit");
 
   // Left AI Panel State (Drawer)
@@ -253,11 +253,11 @@ export default function NewInvoicePage() {
   const [showBankAccount, setShowBankAccount] = useState(false);
   const [showPaymentQr, setShowPaymentQr] = useState(false);
 
-  // Additional Charges matching MyBillBook exact inline row
+  // Additional Charges matching myownBillBookexact inline row
   const [additionalCharges, setAdditionalCharges] = useState<AdditionalChargeItem[]>([]);
   const [showAdditionalCharges, setShowAdditionalCharges] = useState(false);
 
-  // Overall Discount matching MyBillBook exact inline row
+  // Overall Discount matching myownBillBookexact inline row
   const [showOverallDiscount, setShowOverallDiscount] = useState(false);
   const [discountTiming, setDiscountTiming] = useState<"AFTER_TAX" | "BEFORE_TAX">("AFTER_TAX");
   const [overallDiscountPercent, setOverallDiscountPercent] = useState<number | "">("");
@@ -441,7 +441,7 @@ export default function NewInvoicePage() {
         setPaymentBankName((prev) => prev || banks[0].name);
       }
 
-      // Keep form BLANK by default (Exact MyBillBook standard - do not auto-select party or items)
+      // Keep form BLANK by default (Exact myownBillBookstandard - do not auto-select party or items)
       // Check if duplicating an existing invoice from dashboard
       if (typeof window !== "undefined") {
         const cloneRaw = localStorage.getItem("billing_clone_invoice");
@@ -515,13 +515,13 @@ export default function NewInvoicePage() {
       apiClient
         .get("/masters/units")
         .then((res) => setUnits(extractList<any>(res)))
-        .catch(() => {});
+        .catch(() => { });
     }
     if (categories.length === 0) {
       apiClient
         .get("/masters/categories")
         .then((res) => setCategories(extractList<any>(res)))
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [isCreateItemModalOpen, isAddItemsModalOpen, units.length, categories.length]);
 
@@ -539,7 +539,7 @@ export default function NewInvoicePage() {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [showAiPanel, tenantContext.companyId]);
 
   useEffect(() => {
@@ -583,7 +583,7 @@ export default function NewInvoicePage() {
           if (q.termsAndConditions) setTermsAndConditions(q.termsAndConditions);
           if (q.shippingAddress?.salespersonName) setSalespersonName(q.shippingAddress.salespersonName);
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, []);
 
@@ -646,7 +646,7 @@ export default function NewInvoicePage() {
               if (computed) setDueDate(computed);
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       } else {
         setPaymentTermsDays(0);
         setDueDate("");
@@ -1505,12 +1505,12 @@ export default function NewInvoicePage() {
         : 0;
 
       const serializedAdditionalCharges = additionalCharges
-          .filter((c) => Number(c.amount) > 0)
-          .map((c) => ({
-            name: c.name?.trim() || "Additional Charge",
-            amount: Number(c.amount),
-            taxRate: Number(c.taxRate) || 0,
-          }));
+        .filter((c) => Number(c.amount) > 0)
+        .map((c) => ({
+          name: c.name?.trim() || "Additional Charge",
+          amount: Number(c.amount),
+          taxRate: Number(c.taxRate) || 0,
+        }));
 
       const invoicePayload: any = {
         category,
@@ -1554,6 +1554,9 @@ export default function NewInvoicePage() {
         vehicleNumber: (vehicleNo || vehicleNumber).trim() || undefined,
         ewayBillNumber: (ewayBillNo || ewayBillNumber).trim() || undefined,
         shippingAddress: {
+          // Kept with the document metadata as well, because older API versions
+          // return shippingAddress consistently even when they omit top-level charges.
+          ...(serializedAdditionalCharges.length > 0 ? { additionalCharges: serializedAdditionalCharges } : {}),
           ...((quickSettings.showShippingAddress && shippingAddress) ? { address: shippingAddress } : {}),
           ...(vehicleNo || vehicleNumber ? { vehicleNo: (vehicleNo || vehicleNumber).trim() } : {}),
           ...((ewayBillNo || ewayBillNumber).trim() ? { ewayBillNo: (ewayBillNo || ewayBillNumber).trim() } : {}),
@@ -1567,10 +1570,10 @@ export default function NewInvoicePage() {
           ...(upiId.trim() ? { upiId: upiId.trim() } : {}),
           ...(tcsSection
             ? {
-                tcsSection,
-                tcsRate: tcsSection === "206C_1H" ? 0.1 : 1,
-                tcsAmount: Math.round((roundedGrandTotal * (tcsSection === "206C_1H" ? 0.1 : 1)) / 100 * 100) / 100,
-              }
+              tcsSection,
+              tcsRate: tcsSection === "206C_1H" ? 0.1 : 1,
+              tcsAmount: Math.round((roundedGrandTotal * (tcsSection === "206C_1H" ? 0.1 : 1)) / 100 * 100) / 100,
+            }
             : {}),
         },
       };
@@ -1899,8 +1902,8 @@ export default function NewInvoicePage() {
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     className={`border-2 border-dashed rounded-2xl p-8 text-center cursor-pointer transition-all ${isDragOver
-                        ? "border-orange-500 bg-orange-100/70 scale-[1.01]"
-                        : "border-orange-300 bg-orange-50/40 hover:bg-orange-50/80 hover:border-orange-400"
+                      ? "border-orange-500 bg-orange-100/70 scale-[1.01]"
+                      : "border-orange-300 bg-orange-50/40 hover:bg-orange-50/80 hover:border-orange-400"
                       }`}
                   >
                     <input
@@ -1929,8 +1932,8 @@ export default function NewInvoicePage() {
                     disabled={!uploadedFile || isAiProcessing}
                     onClick={() => executeAiScan()}
                     className={`w-full py-2.5 font-bold text-xs rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 ${!uploadedFile || isAiProcessing
-                        ? "bg-slate-100 text-slate-400 cursor-not-allowed"
-                        : "bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-orange-500/20 active:scale-95 cursor-pointer"
+                      ? "bg-slate-100 text-slate-400 cursor-not-allowed"
+                      : "bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-orange-500/20 active:scale-95 cursor-pointer"
                       }`}
                   >
                     {isAiProcessing ? (
@@ -2271,25 +2274,29 @@ export default function NewInvoicePage() {
                   type: "combobox",
                   value: placeOfSupply,
                   onChange: setPlaceOfSupply,
-                  options: Object.entries(INDIAN_STATES).map(([code, st]) => ({
-                    label: `${st.name} (${code})`,
-                    value: code,
-                  })),
+                  options: Object.entries(INDIAN_STATES)
+                    .sort(([, firstState], [, secondState]) =>
+                      firstState.name.localeCompare(secondState.name)
+                    )
+                    .map(([code, state]) => ({
+                      label: `${state.name} (${code})`,
+                      value: code,
+                    })),
                 },
                 ...(warehouses.length > 0
                   ? [
-                      {
-                        id: "warehouseId",
-                        label: "Dispatch Warehouse",
-                        type: "select" as const,
-                        value: warehouseId,
-                        onChange: setWarehouseId,
-                        options: warehouses.map((w: any) => ({
-                          label: w.isDefault ? `${w.name} (Default)` : w.name,
-                          value: w.id,
-                        })),
-                      },
-                    ]
+                    {
+                      id: "warehouseId",
+                      label: "Dispatch Warehouse",
+                      type: "select" as const,
+                      value: warehouseId,
+                      onChange: setWarehouseId,
+                      options: warehouses.map((w: any) => ({
+                        label: w.isDefault ? `${w.name} (Default)` : w.name,
+                        value: w.id,
+                      })),
+                    },
+                  ]
                   : []),
               ]}
             />
@@ -2533,10 +2540,10 @@ export default function NewInvoicePage() {
                       })),
                     ...(totalAdditionalCharges > 0
                       ? [{
-                          label: "Taxable Amount",
-                          value: totalTaxable + totalAdditionalCharges,
-                          className: "font-semibold pt-1 border-t border-slate-100",
-                        }]
+                        label: "Taxable Amount",
+                        value: totalTaxable + totalAdditionalCharges,
+                        className: "font-semibold pt-1 border-t border-slate-100",
+                      }]
                       : []),
                   ]}
                   cgst={!isInterState ? totalCgst : undefined}
@@ -2607,7 +2614,7 @@ export default function NewInvoicePage() {
         )}
       </main>
 
-      {/* FLOATING HELP BUTTON (?) matching MyBillBook */}
+      {/* FLOATING HELP BUTTON (?) matching myownBillBook*/}
       <button
         type="button"
         onClick={() => alert("Need help creating an invoice? Contact support at 9510442798 or visit help docs.")}
@@ -2617,7 +2624,7 @@ export default function NewInvoicePage() {
         ?
       </button>
 
-      {/* CREATE NEW PARTY MODAL (Exact MyBillBook Tabs & Layout) */}
+      {/* CREATE NEW PARTY MODAL (Exact myownBillBookTabs & Layout) */}
       {isCreatePartyModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-2xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl w-full max-w-4xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -2643,8 +2650,8 @@ export default function NewInvoicePage() {
                   type="button"
                   onClick={() => setPartyModalTab("basic")}
                   className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors ${partyModalTab === "basic"
-                      ? "bg-blue-50 text-blue-700"
-                      : "text-slate-600 hover:bg-slate-100"
+                    ? "bg-blue-50 text-blue-700"
+                    : "text-slate-600 hover:bg-slate-100"
                     }`}
                 >
                   <User className="w-3.5 h-3.5" />
@@ -2654,8 +2661,8 @@ export default function NewInvoicePage() {
                   type="button"
                   onClick={() => setPartyModalTab("address")}
                   className={`w-full text-left px-3 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-colors ${partyModalTab === "address"
-                      ? "bg-blue-50 text-blue-700"
-                      : "text-slate-600 hover:bg-slate-100"
+                    ? "bg-blue-50 text-blue-700"
+                    : "text-slate-600 hover:bg-slate-100"
                     }`}
                 >
                   <MapPin className="w-3.5 h-3.5" />
@@ -2670,8 +2677,8 @@ export default function NewInvoicePage() {
                   type="button"
                   onClick={() => setPartyModalTab("credit")}
                   className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition-colors ${partyModalTab === "credit"
-                      ? "bg-blue-50 text-blue-700 font-bold"
-                      : "text-slate-600 hover:bg-slate-100"
+                    ? "bg-blue-50 text-blue-700 font-bold"
+                    : "text-slate-600 hover:bg-slate-100"
                     }`}
                 >
                   <CreditCard className="w-3.5 h-3.5" />
@@ -2681,8 +2688,8 @@ export default function NewInvoicePage() {
                   type="button"
                   onClick={() => setPartyModalTab("contact")}
                   className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition-colors ${partyModalTab === "contact"
-                      ? "bg-blue-50 text-blue-700 font-bold"
-                      : "text-slate-600 hover:bg-slate-100"
+                    ? "bg-blue-50 text-blue-700 font-bold"
+                    : "text-slate-600 hover:bg-slate-100"
                     }`}
                 >
                   <Phone className="w-3.5 h-3.5" />
@@ -2692,8 +2699,8 @@ export default function NewInvoicePage() {
                   type="button"
                   onClick={() => setPartyModalTab("bank")}
                   className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition-colors ${partyModalTab === "bank"
-                      ? "bg-blue-50 text-blue-700 font-bold"
-                      : "text-slate-600 hover:bg-slate-100"
+                    ? "bg-blue-50 text-blue-700 font-bold"
+                    : "text-slate-600 hover:bg-slate-100"
                     }`}
                 >
                   <Building2 className="w-3.5 h-3.5" />
@@ -2703,8 +2710,8 @@ export default function NewInvoicePage() {
                   type="button"
                   onClick={() => setPartyModalTab("custom")}
                   className={`w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 transition-colors ${partyModalTab === "custom"
-                      ? "bg-blue-50 text-blue-700 font-bold"
-                      : "text-slate-600 hover:bg-slate-100"
+                    ? "bg-blue-50 text-blue-700 font-bold"
+                    : "text-slate-600 hover:bg-slate-100"
                     }`}
                 >
                   <Tag className="w-3.5 h-3.5" />
@@ -2728,8 +2735,8 @@ export default function NewInvoicePage() {
                               setPartyFormData({ ...partyFormData, type: "CUSTOMER" })
                             }
                             className={`flex-1 p-2.5 rounded-xl border flex items-center justify-between cursor-pointer font-bold ${partyFormData.type === "CUSTOMER"
-                                ? "bg-blue-50/60 border-blue-600 text-blue-700"
-                                : "bg-white border-slate-200 text-slate-700"
+                              ? "bg-blue-50/60 border-blue-600 text-blue-700"
+                              : "bg-white border-slate-200 text-slate-700"
                               }`}
                           >
                             <span>Customer</span>
@@ -2744,8 +2751,8 @@ export default function NewInvoicePage() {
                               setPartyFormData({ ...partyFormData, type: "SUPPLIER" })
                             }
                             className={`flex-1 p-2.5 rounded-xl border flex items-center justify-between cursor-pointer font-bold ${partyFormData.type === "SUPPLIER"
-                                ? "bg-blue-50/60 border-blue-600 text-blue-700"
-                                : "bg-white border-slate-200 text-slate-700"
+                              ? "bg-blue-50/60 border-blue-600 text-blue-700"
+                              : "bg-white border-slate-200 text-slate-700"
                               }`}
                           >
                             <span>Supplier</span>

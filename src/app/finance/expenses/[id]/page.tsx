@@ -150,8 +150,8 @@ export default function ExpenseDetailsPage() {
       paymentLine?.account?.name?.toLowerCase().includes("cash")
         ? "Cash"
         : paymentLine?.account?.name?.toLowerCase().includes("bank")
-        ? "Bank Transfer"
-        : "UPI";
+          ? "Bank Transfer"
+          : "UPI";
 
     return {
       partyName,
@@ -269,7 +269,7 @@ export default function ExpenseDetailsPage() {
 
   return (
     <div className="min-h-screen bg-[#F4F6F9] pb-16 font-sans">
-      {/* Top Header matching MyBillBook screenshot */}
+      {/* Top Header matching myownBillBookscreenshot */}
       <div className="bg-white border-b border-slate-200 px-4 sm:px-6 py-3 flex items-center justify-between sticky top-0 z-30 shadow-sm">
         <div className="flex items-center gap-3">
           <Link
@@ -341,10 +341,10 @@ export default function ExpenseDetailsPage() {
         </div>
       </div>
 
-      {/* Main Details Card matching MyBillBook screenshot */}
+      {/* Main Details Card matching myownBillBookscreenshot */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
-          {/* 4-Column Metadata Grid matching MyBillBook screenshot */}
+          {/* 4-Column Metadata Grid matching myownBillBookscreenshot */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-xs border-b border-slate-100 pb-6">
             {/* Column 1 */}
             <div className="space-y-4">
@@ -393,7 +393,7 @@ export default function ExpenseDetailsPage() {
             </div>
           </div>
 
-          {/* Items Table matching MyBillBook screenshot */}
+          {/* Items Table matching myownBillBookscreenshot */}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
@@ -435,7 +435,7 @@ export default function ExpenseDetailsPage() {
             </table>
           </div>
 
-          {/* Bottom Summary matching MyBillBook screenshot */}
+          {/* Bottom Summary matching myownBillBookscreenshot */}
           <div className="flex flex-col items-end border-t border-slate-100 pt-4 space-y-2 text-xs">
             <div className="flex items-center justify-between w-64 text-slate-600">
               <span>Total Discount</span>

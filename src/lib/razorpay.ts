@@ -88,7 +88,7 @@ export async function openRazorpayCheckout(options: RazorpayCheckoutOptions): Pr
     key: razorpayKey,
     amount: options.amount,
     currency: options.currency || "INR",
-    name: options.name || "myBillBook Technologies",
+    name: options.name || "myownBillBookTechnologies",
     description: options.description || "Subscription Plan",
     image: options.image || "/logo-icon.png",
     prefill: {

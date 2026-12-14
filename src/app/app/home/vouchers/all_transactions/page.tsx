@@ -302,11 +302,10 @@ export default function AllTransactionsPage() {
           key={i}
           type="button"
           onClick={() => setPage(i)}
-          className={`min-w-[32px] h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-            page === i
+          className={`min-w-[32px] h-8 rounded-lg text-xs font-bold transition-all cursor-pointer ${page === i
               ? "bg-indigo-600 text-white shadow-xs"
               : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-          }`}
+            }`}
         >
           {i}
         </button>
@@ -364,7 +363,7 @@ export default function AllTransactionsPage() {
         </div>
       </div>
 
-      {/* Filter Toolbar (Matches MyBillBook Search + Date Dropdown) */}
+      {/* Filter Toolbar (Matches myownBillBookSearch + Date Dropdown) */}
       <div className="bg-white rounded-xl border border-slate-200/90 p-3 shadow-xs mb-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         {/* Search Input */}
         <div className="relative flex-1 max-w-md">
@@ -413,11 +412,10 @@ export default function AllTransactionsPage() {
                     key={opt}
                     type="button"
                     onClick={() => handleDateFilterSelect(opt)}
-                    className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                      dateFilter === opt
+                    className={`w-full text-left px-3.5 py-2 text-xs font-medium transition-colors cursor-pointer ${dateFilter === opt
                         ? "bg-indigo-50 text-indigo-600 font-bold"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     {opt}
                   </button>
@@ -428,7 +426,7 @@ export default function AllTransactionsPage() {
         </div>
       </div>
 
-      {/* Main Table (1:1 Exact Match to MyBillBook columns: Date, Transaction Number, Type, Party Name, Amount) */}
+      {/* Main Table (1:1 Exact Match to myownBillBookcolumns: Date, Transaction Number, Type, Party Name, Amount) */}
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
@@ -517,7 +515,7 @@ export default function AllTransactionsPage() {
                       {tx.partyName || "-"}
                     </td>
 
-                    {/* Amount & Unpaid Info (Matches MyBillBook exact pattern) */}
+                    {/* Amount & Unpaid Info (Matches myownBillBookexact pattern) */}
                     <td className="py-3 px-4 text-right whitespace-nowrap font-medium">
                       <div className="font-bold text-slate-900">
                         ₹ {tx.amount.toLocaleString("en-IN")}

@@ -39,7 +39,13 @@ export function DropdownOptionItem<T = string>({
           if (!option.disabled) onSelect(option);
         }}
         className={`px-3 rounded-lg transition-colors cursor-pointer select-none ${
-          option.disabled ? "opacity-40 cursor-not-allowed" : ""
+          option.disabled
+            ? "opacity-40 cursor-not-allowed"
+            : isSelected
+            ? "bg-blue-50/80 ring-1 ring-blue-100"
+            : isFocused
+            ? "bg-slate-50"
+            : "hover:bg-slate-50"
         } ${className}`}
       >
         {renderOption(option, isSelected)}

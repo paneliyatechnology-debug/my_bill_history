@@ -452,8 +452,8 @@ export default function PurchaseOrdersListPage() {
           selectedPaperSize === "A5"
             ? "a5"
             : selectedPaperSize === "THERMAL_80"
-            ? [80, 200]
-            : "a4",
+              ? [80, 200]
+              : "a4",
       });
 
       const pdfWidth = pdf.internal.pageSize.getWidth();
@@ -527,10 +527,10 @@ export default function PurchaseOrdersListPage() {
       placeOfSupply: ord.placeOfSupply
         ? getStateDisplayName(ord.placeOfSupply)
         : ord.party?.stateCode
-        ? getStateDisplayName(ord.party.stateCode)
-        : currentCompany?.stateCode
-        ? getStateDisplayName(currentCompany.stateCode)
-        : "Gujarat (24)",
+          ? getStateDisplayName(ord.party.stateCode)
+          : currentCompany?.stateCode
+            ? getStateDisplayName(currentCompany.stateCode)
+            : "Gujarat (24)",
       isB2B: !!ord.party?.gstin,
       taxableAmount: Number(ord.taxableAmount || 0),
       cgstAmount: Number(ord.cgstAmount || 0),
@@ -755,7 +755,7 @@ export default function PurchaseOrdersListPage() {
   }
 
   /* -------------------------------------------------------------
-     MAIN LIST VIEW (EXACT MYBILLBOOK DESIGN)
+     MAIN LIST VIEW (EXACT myownBillBookDESIGN)
   -------------------------------------------------------------- */
   return (
     <div className="min-h-screen bg-[#F0F3F8] text-slate-800 p-4 sm:p-6 font-sans">
@@ -855,11 +855,10 @@ export default function PurchaseOrdersListPage() {
                         setDateFilter(preset);
                         setIsDateDropdownOpen(false);
                       }}
-                      className={`w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center justify-between ${
-                        dateFilter === preset
+                      className={`w-full text-left px-3 py-1.5 text-xs transition-colors flex items-center justify-between ${dateFilter === preset
                           ? "bg-indigo-50 text-indigo-700 font-bold"
                           : "text-slate-700 hover:bg-slate-50"
-                      }`}
+                        }`}
                     >
                       <span>{preset}</span>
                       {dateFilter === preset && <Check className="w-3.5 h-3.5 text-indigo-600" />}
@@ -880,8 +879,8 @@ export default function PurchaseOrdersListPage() {
                   {statusFilter === "ALL"
                     ? "Show All Orders"
                     : statusFilter === "OPEN"
-                    ? "Show Open Orders"
-                    : "Show Closed Orders"}
+                      ? "Show Open Orders"
+                      : "Show Closed Orders"}
                 </span>
                 <span className="text-[10px] text-slate-400">▼</span>
               </button>
@@ -894,11 +893,10 @@ export default function PurchaseOrdersListPage() {
                       setStatusFilter("ALL");
                       setIsStatusDropdownOpen(false);
                     }}
-                    className={`w-full text-left px-3 py-2 text-xs transition-colors ${
-                      statusFilter === "ALL"
+                    className={`w-full text-left px-3 py-2 text-xs transition-colors ${statusFilter === "ALL"
                         ? "bg-indigo-50 text-indigo-700 font-bold"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     Show All Orders
                   </button>
@@ -908,11 +906,10 @@ export default function PurchaseOrdersListPage() {
                       setStatusFilter("OPEN");
                       setIsStatusDropdownOpen(false);
                     }}
-                    className={`w-full text-left px-3 py-2 text-xs transition-colors ${
-                      statusFilter === "OPEN"
+                    className={`w-full text-left px-3 py-2 text-xs transition-colors ${statusFilter === "OPEN"
                         ? "bg-indigo-50 text-indigo-700 font-bold"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     Show Open Orders
                   </button>
@@ -922,11 +919,10 @@ export default function PurchaseOrdersListPage() {
                       setStatusFilter("CLOSED");
                       setIsStatusDropdownOpen(false);
                     }}
-                    className={`w-full text-left px-3 py-2 text-xs transition-colors ${
-                      statusFilter === "CLOSED"
+                    className={`w-full text-left px-3 py-2 text-xs transition-colors ${statusFilter === "CLOSED"
                         ? "bg-indigo-50 text-indigo-700 font-bold"
                         : "text-slate-700 hover:bg-slate-50"
-                    }`}
+                      }`}
                   >
                     Show Closed Orders
                   </button>
@@ -1031,13 +1027,12 @@ export default function PurchaseOrdersListPage() {
                       </td>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <span
-                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
-                            ord.status === "OPEN"
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${ord.status === "OPEN"
                               ? "bg-[#FEF6EE] text-[#B93815] border border-[#FECDCA]"
                               : ord.status === "CLOSED"
-                              ? "bg-[#ECFDF3] text-[#027A48] border border-[#ABEFC6]"
-                              : "bg-slate-100 text-slate-600"
-                          }`}
+                                ? "bg-[#ECFDF3] text-[#027A48] border border-[#ABEFC6]"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
                         >
                           {ord.status === "OPEN" ? "Open" : ord.status === "CLOSED" ? "Closed" : ord.status}
                         </span>

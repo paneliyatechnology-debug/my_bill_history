@@ -397,27 +397,25 @@ export function ItemDetailView({
                 <div
                   key={it.id}
                   onClick={() => onSelectItem(it.id)}
-                  className={`px-4 py-3 cursor-pointer transition-all flex items-center justify-between text-xs ${
-                    isSelected
+                  className={`px-4 py-3 cursor-pointer transition-all flex items-center justify-between text-xs ${isSelected
                       ? "bg-[#EDE9FE]/50 text-indigo-950 font-bold border-l-4 border-l-[#5c56df]"
                       : "hover:bg-slate-50 text-slate-700"
-                  }`}
+                    }`}
                 >
                   <span className="truncate pr-2">{it.name}</span>
                   <span
-                    className={`shrink-0 font-medium ${
-                      itStock < 0
+                    className={`shrink-0 font-medium ${itStock < 0
                         ? "text-rose-600 font-semibold"
                         : itStock > 0
-                        ? "text-slate-600"
-                        : "text-slate-400"
-                    }`}
+                          ? "text-slate-600"
+                          : "text-slate-400"
+                      }`}
                   >
                     {itStock < 0
                       ? `0 ${itUom}`
                       : itStock > 0
-                      ? `${itStock} ${itUom}`
-                      : "-"}
+                        ? `${itStock} ${itUom}`
+                        : "-"}
                   </span>
                 </div>
               );
@@ -430,7 +428,7 @@ export function ItemDetailView({
       {/* RIGHT COLUMN: ITEM DETAIL & 4 TABS                       */}
       {/* ======================================================== */}
       <div className="flex-1 bg-white flex flex-col overflow-y-auto min-w-0">
-        {/* 1. Header Bar matching myBillBook */}
+        {/* 1. Header Bar matching myownBillBook*/}
         <div className="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
@@ -449,23 +447,22 @@ export function ItemDetailView({
             </button>
             <h1 className="text-[22px] font-semibold text-[#182230]">{item.name}</h1>
             <span
-              className={`px-2 py-0.5 text-[11px] font-semibold rounded-md uppercase tracking-wide border ${
-                isNegativeStock
+              className={`px-2 py-0.5 text-[11px] font-semibold rounded-md uppercase tracking-wide border ${isNegativeStock
                   ? "bg-rose-50 text-rose-700 border-rose-300"
                   : isOutOfStock
-                  ? "bg-slate-100 text-slate-700 border-slate-200"
-                  : isLowStock
-                  ? "bg-amber-50 text-amber-700 border-amber-200"
-                  : "bg-emerald-50 text-emerald-700 border-emerald-200"
-              }`}
+                    ? "bg-slate-100 text-slate-700 border-slate-200"
+                    : isLowStock
+                      ? "bg-amber-50 text-amber-700 border-amber-200"
+                      : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                }`}
             >
               {isNegativeStock
                 ? "Stock Discrepancy"
                 : isOutOfStock
-                ? "Out of Stock"
-                : isLowStock
-                ? "Low Stock"
-                : "In Stock"}
+                  ? "Out of Stock"
+                  : isLowStock
+                    ? "Low Stock"
+                    : "In Stock"}
             </span>
           </div>
 
@@ -513,16 +510,15 @@ export function ItemDetailView({
           </div>
         </div>
 
-        {/* 2. Tabs Navigation Row matching myBillBook */}
+        {/* 2. Tabs Navigation Row matching myownBillBook*/}
         <div className="flex border-b border-slate-200 px-6 gap-8 bg-white print:hidden">
           <button
             type="button"
             onClick={() => setActiveTab("details")}
-            className={`py-3 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer relative ${
-              activeTab === "details"
+            className={`py-3 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer relative ${activeTab === "details"
                 ? "text-indigo-600 border-b-2 border-indigo-600"
                 : "text-slate-500 hover:text-slate-800"
-            }`}
+              }`}
           >
             <FileText className="w-3.5 h-3.5" />
             <span>Item Details</span>
@@ -531,11 +527,10 @@ export function ItemDetailView({
           <button
             type="button"
             onClick={() => setActiveTab("stock")}
-            className={`py-3 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer relative ${
-              activeTab === "stock"
+            className={`py-3 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer relative ${activeTab === "stock"
                 ? "text-indigo-600 border-b-2 border-indigo-600"
                 : "text-slate-500 hover:text-slate-800"
-            }`}
+              }`}
           >
             <Package className="w-3.5 h-3.5" />
             <span>Stock Details</span>
@@ -544,11 +539,10 @@ export function ItemDetailView({
           <button
             type="button"
             onClick={() => setActiveTab("party_report")}
-            className={`py-3 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer relative ${
-              activeTab === "party_report"
+            className={`py-3 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer relative ${activeTab === "party_report"
                 ? "text-indigo-600 border-b-2 border-indigo-600"
                 : "text-slate-500 hover:text-slate-800"
-            }`}
+              }`}
           >
             <BarChart3 className="w-3.5 h-3.5" />
             <span>Party Wise Report</span>
@@ -557,11 +551,10 @@ export function ItemDetailView({
           <button
             type="button"
             onClick={() => setActiveTab("party_prices")}
-            className={`py-3 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer relative ${
-              activeTab === "party_prices"
+            className={`py-3 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer relative ${activeTab === "party_prices"
                 ? "text-indigo-600 border-b-2 border-indigo-600"
                 : "text-slate-500 hover:text-slate-800"
-            }`}
+              }`}
           >
             <Tag className="w-3.5 h-3.5 text-indigo-600" />
             <span>Party Wise Prices</span>
@@ -643,11 +636,10 @@ export function ItemDetailView({
                   <div>
                     <p className="text-slate-400 font-medium">Low Stock Warning</p>
                     <p
-                      className={`mt-1 font-semibold ${
-                        item.minStockLevel && item.minStockLevel > 0
+                      className={`mt-1 font-semibold ${item.minStockLevel && item.minStockLevel > 0
                           ? "text-emerald-600"
                           : "text-rose-500"
-                      }`}
+                        }`}
                     >
                       {item.minStockLevel && item.minStockLevel > 0 ? "Enabled" : "Disabled"}
                     </p>
@@ -795,11 +787,10 @@ export function ItemDetailView({
                                 router.push(m.docLink);
                               }
                             }}
-                            className={`transition-colors ${
-                              hasLink
+                            className={`transition-colors ${hasLink
                                 ? "cursor-pointer hover:bg-indigo-50/70 group"
                                 : "hover:bg-slate-50/60"
-                            }`}
+                              }`}
                           >
                             <td className="px-5 py-3 whitespace-nowrap text-slate-700">
                               {formatDateDisplay(m.date)}
@@ -810,9 +801,8 @@ export function ItemDetailView({
                               </span>
                             </td>
                             <td
-                              className={`px-5 py-3 whitespace-nowrap font-semibold ${
-                                isMinus ? "text-rose-600" : "text-emerald-700"
-                              }`}
+                              className={`px-5 py-3 whitespace-nowrap font-semibold ${isMinus ? "text-rose-600" : "text-emerald-700"
+                                }`}
                             >
                               {m.quantity > 0 ? `+${m.quantity}` : `${m.quantity}`} {uomLabel}
                             </td>
@@ -1020,15 +1010,15 @@ export function ItemDetailView({
                             ? baseSales * (1 - pct / 100)
                             : Number(rule.price || 0);
                         return (
-                        <tr key={rule.partyId} className="hover:bg-slate-50/60">
-                          <td className="px-5 py-3 whitespace-nowrap font-medium text-slate-900">
-                            {rule.partyName}
-                          </td>
-                          <td className="px-5 py-3 whitespace-nowrap font-semibold text-slate-900">
-                            <span className="text-purple-700 mr-2">{pct}%</span>
-                            <span className="text-slate-500 font-normal">({formatInr(effectiveAmt)})</span>
-                          </td>
-                        </tr>
+                          <tr key={rule.partyId} className="hover:bg-slate-50/60">
+                            <td className="px-5 py-3 whitespace-nowrap font-medium text-slate-900">
+                              {rule.partyName}
+                            </td>
+                            <td className="px-5 py-3 whitespace-nowrap font-semibold text-slate-900">
+                              <span className="text-purple-700 mr-2">{pct}%</span>
+                              <span className="text-slate-500 font-normal">({formatInr(effectiveAmt)})</span>
+                            </td>
+                          </tr>
                         );
                       })}
                   </tbody>

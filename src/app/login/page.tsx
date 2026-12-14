@@ -101,7 +101,7 @@ function LoginContent() {
           );
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const [isLoading, setIsLoading] = useState(false);
@@ -265,7 +265,7 @@ function LoginContent() {
         amount: orderRes.amount,
         keyId: orderRes.keyId,
         currency: orderRes.currency || "INR",
-        name: "myBillBook Technologies",
+        name: "myownBillBookTechnologies",
         description: `${currentPlan.name} (${signupCycle === "yearly" ? "Annual" : "Monthly"})`,
         prefill: {
           name,
@@ -390,10 +390,34 @@ function LoginContent() {
     setError(null);
     setSuccessMsg(null);
     try {
+      const email = resetEmail.trim().toLowerCase();
+      const availability: any = await apiClient.post("/auth/check-availability", { email });
+      // `available: true` means no user owns this email, so a reset OTP cannot
+      // be issued. Stop here instead of showing the misleading generic notice.
+      if (availability?.available === true) {
+        setResetSent(false);
+        setError(
+          lang === "gu"
+            ? "આ ઈમેલ માટે કોઈ એકાઉન્ટ મળ્યું નથી. સાચો registered email દાખલ કરો અથવા નવું account બનાવો."
+            : "No account was found with this email. Enter your registered email or create an account.",
+        );
+        return;
+      }
       const otpRes: any = await apiClient.post("/auth/otp/send", {
-        email: resetEmail.trim().toLowerCase(),
+        email,
         purpose: "PASSWORD_RESET",
       });
+      // Never claim an OTP was emailed when the backend reports that SMTP
+      // delivery failed. This used to leave users waiting for a message that
+      // could not arrive.
+      if (otpRes?.delivered === false && !otpRes?.devOtp) {
+        setResetSent(false);
+        setError(
+          otpRes?.message ||
+            "Password-reset email could not be delivered. Please contact support or configure the mail server.",
+        );
+        return;
+      }
       setResetSent(true);
       setDevOtp(otpRes?.devOtp || null);
       setSuccessMsg(
@@ -401,7 +425,7 @@ function LoginContent() {
           ? "If an account exists for this email, a code has been sent."
           : otpRes?.devOtp
             ? "Email server is not configured. Use the code shown below."
-            : "If an account exists for this email, a code has been sent."
+            : "A password-reset code has been requested. Check your inbox and spam folder.",
       );
     } catch (err: any) {
       setError(
@@ -499,11 +523,10 @@ function LoginContent() {
               setMode("login");
               setError(null);
             }}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
-              mode === "login"
+            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${mode === "login"
                 ? "bg-white text-[#172033] shadow-xs"
                 : "text-[#667085] hover:text-[#172033]"
-            }`}
+              }`}
           >
             Sign In
           </button>
@@ -513,11 +536,10 @@ function LoginContent() {
               setMode("signup");
               setError(null);
             }}
-            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${
-              mode === "signup"
+            className={`flex-1 py-2 text-xs font-semibold rounded-lg transition-all ${mode === "signup"
                 ? "bg-white text-[#172033] shadow-xs"
                 : "text-[#667085] hover:text-[#172033]"
-            }`}
+              }`}
           >
             Create Account
           </button>
@@ -752,22 +774,20 @@ function LoginContent() {
                   <button
                     type="button"
                     onClick={() => setSignupCycle("monthly")}
-                    className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                      signupCycle === "monthly"
+                    className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all ${signupCycle === "monthly"
                         ? "bg-white text-slate-900 shadow-xs"
                         : "text-slate-500 hover:text-slate-900"
-                    }`}
+                      }`}
                   >
                     Monthly Billing
                   </button>
                   <button
                     type="button"
                     onClick={() => setSignupCycle("yearly")}
-                    className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
-                      signupCycle === "yearly"
+                    className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition-all flex items-center justify-center gap-1.5 ${signupCycle === "yearly"
                         ? "bg-[#2563EB] text-white shadow-xs"
                         : "text-slate-500 hover:text-slate-900"
-                    }`}
+                      }`}
                   >
                     <span>Yearly Billing</span>
                     <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950">
@@ -786,11 +806,10 @@ function LoginContent() {
                         key={p.id}
                         type="button"
                         onClick={() => setSelectedTier(p.tier)}
-                        className={`p-3 rounded-xl border text-left transition-all relative flex flex-col justify-between cursor-pointer ${
-                          isSelected
+                        className={`p-3 rounded-xl border text-left transition-all relative flex flex-col justify-between cursor-pointer ${isSelected
                             ? "bg-[#F0F7FF] border-[#2563EB] ring-2 ring-[#2563EB]/20 shadow-xs"
                             : "bg-[#F8FAFC] border-slate-200 hover:border-slate-300"
-                        }`}
+                          }`}
                       >
                         {p.popular && (
                           <span className="absolute -top-2 right-2 bg-[#2563EB] text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
@@ -905,7 +924,7 @@ function LoginContent() {
                   </div>
                 </div>
 
-               
+
 
                 <button
                   type="submit"

@@ -82,8 +82,8 @@ function CreatePaymentInForm() {
       searchParams?.get("id") ||
       (typeof window !== "undefined"
         ? new URLSearchParams(window.location.search).get("invoiceId") ||
-          new URLSearchParams(window.location.search).get("id") ||
-          ""
+        new URLSearchParams(window.location.search).get("id") ||
+        ""
         : ""),
   );
   const [paramAmount, setParamAmount] = useState<string>(
@@ -194,7 +194,7 @@ function CreatePaymentInForm() {
           setPaymentNumber(`${parsed.prefix}${parsed.sequence || "1"}`);
         }
       }
-    } catch {}
+    } catch { }
   }, []);
 
   // Create Party Modal
@@ -776,11 +776,10 @@ function CreatePaymentInForm() {
             type="button"
             disabled={!isSaveEnabled}
             onClick={savePayment}
-            className={`rounded-lg px-6 py-1.5 text-xs font-semibold shadow-xs transition-colors ${
-              isSaveEnabled
+            className={`rounded-lg px-6 py-1.5 text-xs font-semibold shadow-xs transition-colors ${isSaveEnabled
                 ? "bg-[#0F172A] text-white hover:bg-[#123B35] cursor-pointer"
                 : "bg-[#0F172A]/40 text-white/80 cursor-not-allowed"
-            }`}
+              }`}
           >
             {isSaving ? "Saving..." : "Save"}
           </button>
@@ -1156,7 +1155,7 @@ function CreatePaymentInForm() {
 
       {/* 3. Bottom Section: Settle Invoices With This Payment */}
       {!partyId ? (
-        /* Empty State 1: No Party Selected (Exact illustration matching myBillBook screenshot) */
+        /* Empty State 1: No Party Selected (Exact illustration matching myownBillBookscreenshot) */
         <div className="rounded-xl border border-slate-200 bg-white p-12 text-center shadow-2xs">
           <div className="flex flex-col items-center justify-center">
             {/* Soft illustration SVG */}

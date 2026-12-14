@@ -521,7 +521,7 @@ export default function CreateDeliveryChallanPage() {
 
   return (
     <div className="min-h-screen bg-[#F0F2F5] pb-24 text-slate-800 font-sans">
-      {/* 1. TOP HEADER (Exact myBillBook layout with Mode Switcher & Exit) */}
+      {/* 1. TOP HEADER (Exact myownBillBooklayout with Mode Switcher & Exit) */}
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-xs px-3 sm:px-6 py-2.5">
         <div className="w-full flex items-center justify-between gap-2 sm:gap-4 min-w-0">
           {/* Left: Exit & Title */}
@@ -544,8 +544,8 @@ export default function CreateDeliveryChallanPage() {
               type="button"
               onClick={() => setViewMode("edit")}
               className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${viewMode === "edit"
-                  ? "bg-white text-blue-600 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-blue-600 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
                 }`}
             >
               <Edit3 className="w-3.5 h-3.5" />
@@ -555,8 +555,8 @@ export default function CreateDeliveryChallanPage() {
               type="button"
               onClick={() => setViewMode("preview")}
               className={`flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${viewMode === "preview"
-                  ? "bg-white text-blue-600 shadow-xs"
-                  : "text-slate-600 hover:text-slate-900"
+                ? "bg-white text-blue-600 shadow-xs"
+                : "text-slate-600 hover:text-slate-900"
                 }`}
             >
               <Eye className="w-3.5 h-3.5" />
@@ -627,7 +627,7 @@ export default function CreateDeliveryChallanPage() {
         </div>
       )}
 
-      {/* 2. MAIN VOUCHER CANVAS (Exact myBillBook Structure) */}
+      {/* 2. MAIN VOUCHER CANVAS (Exact myownBillBookStructure) */}
       <main className="w-full max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 py-4 pb-28 sm:pb-32 space-y-4">
         {viewMode === "preview" ? (
           <div className="space-y-4 animate-fadeIn">
@@ -1065,13 +1065,13 @@ export default function CreateDeliveryChallanPage() {
                   preTaxRows={
                     Number(additionalChargeAmount) > 0
                       ? [
-                          { label: "Freight", value: Number(additionalChargeAmount) },
-                          {
-                            label: "Taxable Amount",
-                            value: totalTaxable + Number(additionalChargeAmount),
-                            className: "font-semibold pt-1 border-t border-slate-100",
-                          },
-                        ]
+                        { label: "Freight", value: Number(additionalChargeAmount) },
+                        {
+                          label: "Taxable Amount",
+                          value: totalTaxable + Number(additionalChargeAmount),
+                          className: "font-semibold pt-1 border-t border-slate-100",
+                        },
+                      ]
                       : []
                   }
                   cgst={!isInterState ? totalCgst : undefined}

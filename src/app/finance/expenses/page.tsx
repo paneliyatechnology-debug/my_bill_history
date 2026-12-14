@@ -249,24 +249,24 @@ export default function ExpensesPage() {
       // Distinguish between expense ledger and party ledger
       const isExpenseLedger = Boolean(
         debitAccount &&
-          (debitAccount.group?.nature === "EXPENSE" ||
-            expenseAccounts.some((e) => e.id === debitAccount.id) ||
-            debitAccount.name.toLowerCase().includes("expense") ||
-            debitAccount.name.toLowerCase().includes("charge") ||
-            debitAccount.name.toLowerCase().includes("salary") ||
-            debitAccount.name.toLowerCase().includes("rent") ||
-            debitAccount.name.toLowerCase().includes("tea") ||
-            debitAccount.name.toLowerCase().includes("advertising"))
+        (debitAccount.group?.nature === "EXPENSE" ||
+          expenseAccounts.some((e) => e.id === debitAccount.id) ||
+          debitAccount.name.toLowerCase().includes("expense") ||
+          debitAccount.name.toLowerCase().includes("charge") ||
+          debitAccount.name.toLowerCase().includes("salary") ||
+          debitAccount.name.toLowerCase().includes("rent") ||
+          debitAccount.name.toLowerCase().includes("tea") ||
+          debitAccount.name.toLowerCase().includes("advertising"))
       );
 
       // Check if debit account is a Party (Vendor / Creditor / Debtor or non-expense)
       const isPartyAccount = Boolean(
         debitAccount &&
-          (!isExpenseLedger ||
-            debitAccount.group?.nature === "LIABILITY" ||
-            debitAccount.group?.name?.toLowerCase().includes("creditor") ||
-            debitAccount.group?.name?.toLowerCase().includes("debtor") ||
-            parties.some((p) => p.name.toLowerCase() === debitAccount.name.toLowerCase()))
+        (!isExpenseLedger ||
+          debitAccount.group?.nature === "LIABILITY" ||
+          debitAccount.group?.name?.toLowerCase().includes("creditor") ||
+          debitAccount.group?.name?.toLowerCase().includes("debtor") ||
+          parties.some((p) => p.name.toLowerCase() === debitAccount.name.toLowerCase()))
       );
 
       if (partyName === "-" && isPartyAccount && debitAccount?.name) {
@@ -1073,9 +1073,8 @@ export default function ExpensesPage() {
                       <tr
                         key={v.id}
                         onClick={() => router.push(`/finance/expenses/${v.id}`)}
-                        className={`hover:bg-[#F8FBFF] transition-colors cursor-pointer select-none group ${
-                          v.isCancelled ? "opacity-60 bg-slate-50/50" : ""
-                        }`}
+                        className={`hover:bg-[#F8FBFF] transition-colors cursor-pointer select-none group ${v.isCancelled ? "opacity-60 bg-slate-50/50" : ""
+                          }`}
                         title="Click to view expense details"
                       >
                         {/* Date */}
@@ -1204,9 +1203,8 @@ export default function ExpensesPage() {
                   <div
                     key={v.id}
                     onClick={() => router.push(`/finance/expenses/${v.id}`)}
-                    className={`p-4 space-y-2 hover:bg-slate-50/80 transition-colors cursor-pointer ${
-                      v.isCancelled ? "opacity-60 bg-slate-50" : ""
-                    }`}
+                    className={`p-4 space-y-2 hover:bg-slate-50/80 transition-colors cursor-pointer ${v.isCancelled ? "opacity-60 bg-slate-50" : ""
+                      }`}
                   >
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-xs font-semibold text-[#1E293B]">
@@ -1298,7 +1296,7 @@ export default function ExpensesPage() {
         </Link>
       </div>
 
-      {/* Add/Manage Category Modal matching MyBillBook screenshot */}
+      {/* Add/Manage Category Modal matching myownBillBookscreenshot */}
       {isManageCategoryModalOpen && (
         <div
           onClick={(e) => {
@@ -1319,8 +1317,8 @@ export default function ExpensesPage() {
                 {categoryModalMode === "add"
                   ? "New Expense Category"
                   : categoryModalMode === "edit"
-                  ? "Edit Expense Category"
-                  : "Add/Manage Category"}
+                    ? "Edit Expense Category"
+                    : "Add/Manage Category"}
               </h2>
               <button
                 type="button"
@@ -1549,7 +1547,7 @@ export default function ExpensesPage() {
         </Modal>
       )}
 
-      {/* Delete Expense Modal matching MyBillBook */}
+      {/* Delete Expense Modal matching myownBillBook*/}
       {reversalTarget && (
         <Modal
           isOpen={!!reversalTarget}

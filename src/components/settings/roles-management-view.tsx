@@ -63,8 +63,6 @@ import {
   CheckSquare,
   Square,
   HelpCircle,
-  Maximize2,
-  Minimize2,
 } from "lucide-react";
 
 // ============================================================================
@@ -207,9 +205,8 @@ export default function RolesManagementView() {
   const [roleCurrentPage, setRoleCurrentPage] = useState(1);
   const [roleRowsPerPage, setRoleRowsPerPage] = useState(10);
 
-  // Configure Role Permissions Modal State (Dedicated Spacious Modal)
+  // Configure Role Permissions Drawer State
   const [configuringRole, setConfiguringRole] = useState<CustomRole | null>(null);
-  const [isModalFullScreen, setIsModalFullScreen] = useState(false);
   const [drawerTab, setDrawerTab] = useState<"permissions" | "rules" | "staff">("permissions");
   const [drawerSearch, setDrawerSearch] = useState("");
   const [roleMatrix, setRoleMatrix] = useState<Record<string, Record<string, boolean>>>({});
@@ -315,7 +312,7 @@ export default function RolesManagementView() {
 
   const totalRolePages = Math.max(1, Math.ceil(filteredRoles.length / roleRowsPerPage));
 
-  // Configure Drawer/Modal actions
+  // Configure drawer actions
   const openConfigureModal = (role: CustomRole) => {
     setConfiguringRole(role);
     setDrawerTab("permissions");
@@ -323,7 +320,6 @@ export default function RolesManagementView() {
     setRoleMatrix(extractPermissionMatrix(role.permissions));
     setRoleDataScope(role.dataScope || "ALL_ORGANIZATION");
     setIsDrawerDirty(false);
-    setIsModalFullScreen(false);
     setExpandedModules({ sales: true });
   };
 
@@ -683,7 +679,7 @@ export default function RolesManagementView() {
   }, [configuringRole, roleMatrix]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] pb-16">
+    <div className="min-h-screen bg-[#F8FAFC] pb-10">
       {/* Toast Banner Alerts */}
       {actionSuccessMessage && (
         <div className="fixed top-5 right-5 z-50 flex items-center gap-2.5 px-4 py-3 bg-emerald-600 text-white rounded-xl shadow-lg animate-in fade-in slide-in-from-top-2 text-sm font-medium">
@@ -705,68 +701,12 @@ export default function RolesManagementView() {
       )}
 
       {/* Main Container */}
-      <div className="max-w-[1720px] mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-        {/* Breadcrumb Navigation */}
-        <div className="flex items-center gap-2 text-xs text-slate-500 font-medium mb-2">
-          <span>Settings</span>
-          <span>&rsaquo;</span>
-          <span className="text-slate-900 font-semibold">Role & Permissions</span>
-        </div>
-
-        {/* Page Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Role & Permission Management</h1>
-            <p className="text-sm text-slate-500 mt-0.5">
-              Manage organizational roles, menu access permissions, and data security access rules.
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleExportRoles}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 shadow-2xs transition-colors cursor-pointer"
-            >
-              <Download className="w-4 h-4 text-slate-500" />
-              <span>Export</span>
-            </button>
-            <button
-              type="button"
-              onClick={fetchData}
-              disabled={isLoading}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-xl border border-slate-200 shadow-2xs transition-colors cursor-pointer"
-            >
-              <RefreshCw className={`w-4 h-4 text-slate-500 ${isLoading ? "animate-spin" : ""}`} />
-              <span>Refresh</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setNewRoleForm({
-                  name: "",
-                  description: "",
-                  cloneFromRoleId: "",
-                  dataScope: "ALL_ORGANIZATION",
-                  isActive: true,
-                });
-                setShowCreateRoleModal(true);
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1677E8] hover:bg-[#1268D3] text-white text-xs font-semibold rounded-xl shadow-2xs transition-all cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Create Role</span>
-            </button>
-          </div>
-        </div>
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-5">
 
         {/* 4 Summary KPI Cards (Strictly Roles-focused) */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
           {/* 1. Total Roles */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <Users className="w-6 h-6" />
-            </div>
+          <div className="bg-white px-7 py-4 rounded-lg border border-slate-200/80 shadow-2xs">
             <div>
               <div className="text-xs text-slate-500 font-medium">Total Roles</div>
               <div className="text-2xl font-bold text-slate-900 leading-tight mt-0.5">
@@ -776,10 +716,7 @@ export default function RolesManagementView() {
           </div>
 
           {/* 2. Active Roles */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
-              <Lock className="w-6 h-6" />
-            </div>
+          <div className="bg-white px-7 py-4 rounded-lg border border-slate-200/80 shadow-2xs">
             <div>
               <div className="text-xs text-slate-500 font-medium">Active Roles</div>
               <div className="text-2xl font-bold text-slate-900 leading-tight mt-0.5">
@@ -789,10 +726,7 @@ export default function RolesManagementView() {
           </div>
 
           {/* 3. Custom Roles */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center shrink-0">
-              <Sliders className="w-6 h-6" />
-            </div>
+          <div className="bg-white px-7 py-4 rounded-lg border border-slate-200/80 shadow-2xs">
             <div>
               <div className="text-xs text-slate-500 font-medium">Custom Roles</div>
               <div className="text-2xl font-bold text-slate-900 leading-tight mt-0.5">
@@ -802,10 +736,7 @@ export default function RolesManagementView() {
           </div>
 
           {/* 4. System Roles */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
-              <Shield className="w-6 h-6" />
-            </div>
+          <div className="bg-white px-7 py-4 rounded-lg border border-slate-200/80 shadow-2xs">
             <div>
               <div className="text-xs text-slate-500 font-medium">System Roles</div>
               <div className="text-2xl font-bold text-slate-900 leading-tight mt-0.5">
@@ -815,12 +746,19 @@ export default function RolesManagementView() {
           </div>
         </div>
 
+        <div className="mb-4 flex items-end gap-7 border-b border-slate-200">
+          <span className="border-b-2 border-[#159447] px-2 pb-2.5 text-xs font-semibold text-[#147d3d]">Roles</span>
+          <a href="/settings/manage-users" className="border-b-2 border-transparent px-2 pb-2.5 text-xs font-semibold text-slate-500 hover:text-slate-800">
+            Users
+          </a>
+        </div>
+
         {/* Roles Table Section */}
         <div className="w-full">
           {/* Filter controls */}
-          <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="bg-white p-3 rounded-lg border border-slate-200 shadow-2xs mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-3 flex-1">
-              <div className="relative min-w-[260px] flex-1 max-w-md">
+              <div className="relative min-w-[260px] flex-1 max-w-[414px]">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
@@ -871,7 +809,7 @@ export default function RolesManagementView() {
           </div>
 
           {/* Roles Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xs overflow-hidden">
+          <div className="bg-white rounded-lg border border-slate-200 shadow-2xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
@@ -880,7 +818,6 @@ export default function RolesManagementView() {
                     <th className="py-3 px-4">Role Name</th>
                     <th className="py-3 px-4">Description</th>
                     <th className="py-3 px-3 text-center">Type</th>
-                    <th className="py-3 px-4 w-44">Menu Access</th>
                     <th className="py-3 px-3 text-center">Assigned Staff</th>
                     <th className="py-3 px-3.5 text-center">Status</th>
                     <th className="py-3 px-4 text-right">Actions</th>
@@ -889,7 +826,7 @@ export default function RolesManagementView() {
                 <tbody className="divide-y divide-slate-100">
                   {paginatedRoles.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-12 text-center text-slate-400">
+                      <td colSpan={7} className="py-12 text-center text-slate-400">
                         No matching roles found.
                       </td>
                     </tr>
@@ -897,9 +834,6 @@ export default function RolesManagementView() {
                     paginatedRoles.map((role, idx) => {
                       const isSystem = Boolean(role.isPredefined || role.isSystem);
                       const isConfiguringThis = configuringRole?.id === role.id;
-                      const grantedCount = countGrantedPermissions(role.permissions, role.name);
-                      const totalCount = TOTAL_ACTIONS_COUNT || 87;
-                      const percent = Math.min(100, Math.round((grantedCount / totalCount) * 100));
                       const staffCount = role.userCount ?? role.usersCount ?? 0;
                       const rowNum = (roleCurrentPage - 1) * roleRowsPerPage + idx + 1;
 
@@ -931,32 +865,12 @@ export default function RolesManagementView() {
                             <span
                               className={`inline-block px-2.5 py-0.5 rounded text-[10px] font-bold ${
                                 isSystem
-                                  ? "bg-blue-50 text-blue-700 border border-blue-200"
-                                  : "bg-purple-50 text-purple-700 border border-purple-200"
+                                  ? "bg-transparent text-blue-700 border border-blue-200"
+                                  : "bg-transparent text-purple-700 border border-purple-200"
                               }`}
                             >
                               {isSystem ? "System" : "Custom"}
                             </span>
-                          </td>
-
-                          <td className="py-3.5 px-4">
-                            <div className="w-full">
-                              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-700 mb-1">
-                                <span>{grantedCount} / {totalCount}</span>
-                              </div>
-                              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                <div
-                                  className={`h-full rounded-full transition-all duration-300 ${
-                                    percent >= 80
-                                      ? "bg-emerald-500"
-                                      : percent >= 30
-                                      ? "bg-[#1677E8]"
-                                      : "bg-amber-500"
-                                  }`}
-                                  style={{ width: `${Math.max(percent, 4)}%` }}
-                                />
-                              </div>
-                            </div>
                           </td>
 
                           <td className="py-3.5 px-3 text-center font-bold text-slate-800">
@@ -967,8 +881,8 @@ export default function RolesManagementView() {
                             <span
                               className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
                                 role.isActive !== false
-                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                  : "bg-slate-100 text-slate-600 border border-slate-200"
+                                  ? "bg-transparent text-emerald-700 border border-emerald-200"
+                                  : "bg-transparent text-slate-600 border border-slate-200"
                               }`}
                             >
                               <span
@@ -1106,19 +1020,18 @@ export default function RolesManagementView() {
       </div>
 
       {/* =================================================================== */}
-      {/* CONFIGURE ROLE PERMISSIONS: DEDICATED MODAL POPUP & FULL-SCREEN VIEW */}
+      {/* CONFIGURE ROLE PERMISSIONS: RIGHT-SIDE CONFIGURATION DRAWER         */}
       {/* =================================================================== */}
       {configuringRole && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 md:p-6 animate-in fade-in duration-150">
+        <aside
+          aria-label={`Configure ${configuringRole.name} role`}
+          className="fixed inset-y-0 right-0 z-50 w-full max-w-[585px] bg-white border-l border-slate-200 shadow-2xl flex flex-col overflow-hidden animate-in slide-in-from-right duration-200"
+        >
           <div
-            className={`bg-white shadow-2xl border border-slate-200 flex flex-col overflow-hidden transition-all duration-200 ${
-              isModalFullScreen
-                ? "fixed inset-0 z-50 rounded-none w-screen h-screen"
-                : "w-full max-w-6xl max-h-[92vh] h-[92vh] rounded-2xl animate-in zoom-in-95"
-            }`}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
           >
-            {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0 bg-white">
+            {/* Drawer Header */}
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0 bg-white">
               <div className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-xl bg-blue-50 text-[#1677E8] flex items-center justify-center shrink-0 shadow-2xs">
                   {getRoleIcon(configuringRole)}
@@ -1141,15 +1054,6 @@ export default function RolesManagementView() {
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setIsModalFullScreen(!isModalFullScreen)}
-                  className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
-                  title={isModalFullScreen ? "Exit Fullscreen" : "Fullscreen View"}
-                >
-                  {isModalFullScreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                </button>
-
-                <button
-                  type="button"
                   onClick={closeConfigureModal}
                   className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors cursor-pointer"
                   title="Close"
@@ -1159,8 +1063,8 @@ export default function RolesManagementView() {
               </div>
             </div>
 
-            {/* Modal Tabs */}
-            <div className="flex items-center border-b border-slate-200 px-6 shrink-0 bg-slate-50/70">
+            {/* Drawer Tabs */}
+            <div className="flex items-center overflow-x-auto border-b border-slate-200 px-3 sm:px-4 shrink-0 bg-slate-50/70">
               <button
                 type="button"
                 onClick={() => setDrawerTab("permissions")}
@@ -1201,8 +1105,24 @@ export default function RolesManagementView() {
               </button>
             </div>
 
-            {/* Modal Body */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-4 bg-slate-50/40">
+            {/* Drawer Body */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4 bg-slate-50/40">
+              <section className="grid grid-cols-[1fr_auto] gap-3 rounded-xl border border-slate-200 bg-white px-3.5 py-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">Role</p>
+                  <p className="mt-0.5 truncate text-xs font-bold text-slate-900">{configuringRole.name}</p>
+                  <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-500">
+                    {configuringRole.description || "No description has been added for this role."}
+                  </p>
+                </div>
+                <span className={`self-start rounded-full border px-2 py-1 text-[10px] font-bold ${
+                  configuringRole.isPredefined || configuringRole.isSystem
+                    ? "border-blue-200 bg-blue-50 text-blue-700"
+                    : "border-violet-200 bg-violet-50 text-violet-700"
+                }`}>
+                  {configuringRole.isPredefined || configuringRole.isSystem ? "System" : "Custom"}
+                </span>
+              </section>
               {drawerTab === "permissions" && (
                 <>
                   <div className="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-2xs flex flex-wrap items-center justify-between gap-3">
@@ -1530,8 +1450,8 @@ export default function RolesManagementView() {
               )}
             </div>
 
-            {/* Modal Sticky Footer Actions */}
-            <div className="px-6 py-4 border-t border-slate-200 shrink-0 bg-slate-50 flex items-center justify-between gap-3">
+            {/* Drawer Sticky Footer Actions */}
+            <div className="px-4 sm:px-6 py-4 border-t border-slate-200 shrink-0 bg-white flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={handleResetToDefaults}
@@ -1561,7 +1481,7 @@ export default function RolesManagementView() {
               </div>
             </div>
           </div>
-        </div>
+        </aside>
       )}
 
       {/* MODAL: CREATE ROLE */}
