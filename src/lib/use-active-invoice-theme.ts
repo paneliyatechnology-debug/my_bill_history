@@ -61,6 +61,10 @@ export const DEFAULT_INVOICE_STUDIO_STATE: InvoiceStudioState = {
   fontSize: "12",
   tablePadding: "normal",
   borderStyle: "solid",
+  marginTop: 6,
+  marginRight: 6,
+  marginBottom: 6,
+  marginLeft: 6,
 };
 
 export function getCachedInvoiceStudioState(companyId?: string): InvoiceStudioState {
@@ -152,6 +156,10 @@ export function useActiveInvoiceTheme(companyId?: string) {
           termsAndConditions: s.termsAndConditions || DEFAULT_INVOICE_STUDIO_STATE.termsAndConditions,
           enableReceiverSignature: s.enableReceiverSignature ?? DEFAULT_INVOICE_STUDIO_STATE.enableReceiverSignature,
           signatureUrl: s.signatureUrl || DEFAULT_INVOICE_STUDIO_STATE.signatureUrl,
+          marginTop: typeof s.marginTop === "number" ? s.marginTop : DEFAULT_INVOICE_STUDIO_STATE.marginTop,
+          marginRight: typeof s.marginRight === "number" ? s.marginRight : DEFAULT_INVOICE_STUDIO_STATE.marginRight,
+          marginBottom: typeof s.marginBottom === "number" ? s.marginBottom : DEFAULT_INVOICE_STUDIO_STATE.marginBottom,
+          marginLeft: typeof s.marginLeft === "number" ? s.marginLeft : DEFAULT_INVOICE_STUDIO_STATE.marginLeft,
         };
         setState(merged);
         if (typeof window !== "undefined") {

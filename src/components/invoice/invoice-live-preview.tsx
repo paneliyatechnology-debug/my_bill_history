@@ -2,6 +2,7 @@
 
 import React from "react";
 import { resolveThemeDefinition, resolveThemeAssetUrl, getBackendOrigin } from "@/lib/invoice-theme-keys";
+import { getInvoicePaddingPx, hasCustomLetterpadMargins, mmToInches } from "@/lib/invoice-margins";
 
 export type InvoiceStudioState = {
   themeId: string;
@@ -32,6 +33,10 @@ export type InvoiceStudioState = {
   itemCustomColumns: Array<{ id: string; name: string; sampleValue: string }>;
   termsAndConditions: Record<string, string>;
   signatureUrl?: string | null;
+  marginTop?: number;
+  marginRight?: number;
+  marginBottom?: number;
+  marginLeft?: number;
 };
 
 export type PreviewLayout =
@@ -259,12 +264,57 @@ export function InvoiceLivePreview(props: {
   onFocus: (section: string, accordion: string) => void;
 }) {
   const layout = resolvePreviewLayout(props.state);
-  if (layout === "luxury") return <LuxuryInvoice {...props} />;
-  if (layout === "festival") return <FestivalInvoice {...props} />;
-  if (layout === "tally" || layout === "gst" || layout === "tallybook" || layout === "lite" || layout === "compact") {
-    return <TallyInvoice {...props} variant={layout} />;
+  const customMargins = hasCustomLetterpadMargins(props.state);
+  const pad = getInvoicePaddingPx(props.state, 24);
+
+  const inner =
+    layout === "luxury" ? (
+      <LuxuryInvoice {...props} />
+    ) : layout === "festival" ? (
+      <FestivalInvoice {...props} embeddedInMarginSheet={customMargins} />
+    ) : layout === "tally" ||
+      layout === "gst" ||
+      layout === "tallybook" ||
+      layout === "lite" ||
+      layout === "compact" ? (
+      <TallyInvoice {...props} variant={layout} />
+    ) : (
+      <StylishInvoice {...props} variant={layout} />
+    );
+
+  if (!customMargins) {
+    return inner;
   }
-  return <StylishInvoice {...props} variant={layout} />;
+
+  return (
+    <div
+      className="relative w-full max-w-[794px] min-h-[1123px] mx-auto bg-white rounded-sm shadow-md border border-slate-300 flex flex-col justify-between box-border"
+      style={{
+        paddingTop: `${pad.top}px`,
+        paddingRight: `${pad.right}px`,
+        paddingBottom: `${pad.bottom}px`,
+        paddingLeft: `${pad.left}px`,
+      }}
+    >
+      {pad.top > 34 && (
+        <div
+          className="absolute inset-x-0 top-0 flex items-center justify-center border-b border-dashed border-sky-300 bg-sky-50/40 text-[10px] font-semibold tracking-wide text-sky-700 pointer-events-none select-none"
+          style={{ height: `${pad.top}px` }}
+        >
+          Letterpad Header Space ({mmToInches(props.state.marginTop).toFixed(2)} in)
+        </div>
+      )}
+      <div className="flex-1 flex flex-col">{inner}</div>
+      {pad.bottom > 34 && (
+        <div
+          className="absolute inset-x-0 bottom-0 flex items-center justify-center border-t border-dashed border-sky-300 bg-sky-50/40 text-[10px] font-semibold tracking-wide text-sky-700 pointer-events-none select-none"
+          style={{ height: `${pad.bottom}px` }}
+        >
+          Letterpad Footer Space ({mmToInches(props.state.marginBottom).toFixed(2)} in)
+        </div>
+      )}
+    </div>
+  );
 }
 
 function ExtraInvoiceFields({ state }: { state: InvoiceStudioState }) {
@@ -399,12 +449,12 @@ function StylishInvoice(props: {
           {props.companyName.slice(0, 1)}
         </div>
       )}
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-baseline justify-between gap-2">
         <span className="text-[11px] font-bold tracking-wide" style={{ color }}>
           TAX INVOICE
         </span>
         <span className="text-[9.5px] font-semibold tracking-wider text-slate-500 uppercase">
-          · ORIGINAL FOR RECIPIENT
+          ORIGINAL FOR RECIPIENT
         </span>
       </div>
       <div
@@ -1502,6 +1552,7 @@ function FestivalInvoice(props: {
   items: Item[];
   focusedSection: string | null;
   onFocus: (section: string, accordion: string) => void;
+  embeddedInMarginSheet?: boolean;
 }) {
   const def = resolveThemeDefinition(
     props.state.uniqueThemeKey || props.state.festiveTheme || props.state.themeId,
@@ -1513,7 +1564,13 @@ function FestivalInvoice(props: {
   const { state } = props;
 
   return (
-    <div className="relative w-full max-w-[794px] mx-auto p-4 sm:p-6 text-[11px] bg-white rounded-sm shadow-md border border-slate-300 overflow-hidden min-h-[1123px] flex flex-col justify-between">
+    <div
+      className={
+        props.embeddedInMarginSheet
+          ? "relative w-full text-[11px] bg-white overflow-hidden flex-1 flex flex-col justify-between"
+          : "relative w-full max-w-[794px] mx-auto p-4 sm:p-6 text-[11px] bg-white rounded-sm shadow-md border border-slate-300 overflow-hidden min-h-[1123px] flex flex-col justify-between"
+      }
+    >
       {/* Full Sheet Festive Background Artwork */}
       <FestiveBackgroundSvg
         skinId={def.uniqueKey}
@@ -1528,14 +1585,12 @@ function FestivalInvoice(props: {
         <div>
           {/* Top Header Row */}
           <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2">
-              <span className="font-semibold text-[13px] tracking-wide text-slate-900">
-                TAX INVOICE
-              </span>
-              <span className="text-[9.5px] font-semibold tracking-wider text-slate-600 uppercase">
-                · ORIGINAL FOR RECIPIENT
-              </span>
-            </div>
+            <span className="font-semibold text-[13px] tracking-wide text-slate-900">
+              TAX INVOICE
+            </span>
+            <span className="text-[9.5px] font-semibold tracking-wider text-slate-600 uppercase">
+              ORIGINAL FOR RECIPIENT
+            </span>
           </div>
 
           {/* Outer Boxed Table Container matching myBillBook - 100% transparent */}

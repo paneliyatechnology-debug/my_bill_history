@@ -10,25 +10,7 @@ import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { CleanNumberInput } from "@/components/ui/clean-number-input";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { DEFAULT_EXPENSE_PAYMENT_MODE, EXPENSE_PAYMENT_MODES } from "@/lib/payment-modes";
-
-// Standard categories matching MyBillBook
-const DEFAULT_EXPENSE_CATEGORIES = [
-  "Bank Fee and Charges",
-  "Employee Salaries & Advances",
-  "Printing and Stationery",
-  "Raw Material",
-  "Rent Expense",
-  "Repair & Maintenance",
-  "Telephone & Internet Expense",
-  "Travel Expense",
-  "Office Expenses",
-  "Tea & Refreshment",
-  "Advertising & Marketing",
-  "Freight & Cartage",
-  "Electricity & Power",
-  "Legal & Professional Fees",
-  "Miscellaneous Expenses",
-];
+import { DEFAULT_EXPENSE_CATEGORIES } from "@/lib/expense-categories";
 
 interface LedgerAccount {
   id: string;

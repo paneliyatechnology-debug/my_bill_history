@@ -2,6 +2,8 @@
 
 import React from "react";
 import { createRoot } from "react-dom/client";
+import QRCode from "qrcode";
+import JsBarcode from "jsbarcode";
 import { apiClient, extractList } from "@/lib/api-client";
 import {
   DynamicCompanyData,
@@ -288,11 +290,99 @@ async function preloadInvoicePdfAssets(
     resolveFallbackBankLedger(invoice, settings, company),
   ]);
 
+  const invBank = (invoice as any)?.bankAccount;
+  const bankAccVal = String(
+    invBank?.bankAccountNo ||
+      invBank?.accountNumber ||
+      (company as any)?.bankAccountNo ||
+      company?.accountNumber ||
+      bankLedger?.bankAccountNo ||
+      bankLedger?.accountNumber ||
+      "",
+  ).trim();
+  const bankIfscVal = String(
+    invBank?.bankIfsc ||
+      invBank?.ifscCode ||
+      (company as any)?.bankIfsc ||
+      company?.ifscCode ||
+      bankLedger?.bankIfsc ||
+      bankLedger?.ifscCode ||
+      "",
+  ).trim();
+  const upiVpaVal = String(
+    invBank?.upiVpa ||
+      company?.upiVpa ||
+      (company as any)?.upiId ||
+      bankLedger?.upiVpa ||
+      "",
+  ).trim();
+  const cleanAcc = bankAccVal.replace(/\s+/g, "");
+  const cleanIfsc = bankIfscVal.toUpperCase();
+  const effectiveUpiVpa =
+    upiVpaVal || (cleanAcc && cleanIfsc ? `${cleanAcc}@${cleanIfsc}.ifsc.npci` : "");
+
+  const companyDisplayName = company?.tradeName || company?.legalName || "Company";
+  let upiQrDataUrl = "";
+  if (settings.selectedPaymentQr && settings.selectedPaymentQr !== "none" && effectiveUpiVpa) {
+    try {
+      const rawBal =
+        invoice.balanceAmount !== undefined
+          ? Number(invoice.balanceAmount)
+          : Number(invoice.grandTotal);
+      const amtParam =
+        Number.isFinite(rawBal) && rawBal > 0 ? `&am=${rawBal.toFixed(2)}` : "";
+      const noteParam = encodeURIComponent(`Invoice ${invoice.invoiceNumber || ""}`.trim());
+      const upiUrl = `upi://pay?pa=${encodeURIComponent(effectiveUpiVpa)}&pn=${encodeURIComponent(companyDisplayName)}${amtParam}&cu=INR&tn=${noteParam}`;
+      upiQrDataUrl = await QRCode.toDataURL(upiUrl, {
+        width: 168,
+        margin: 1,
+        errorCorrectionLevel: "M",
+      });
+    } catch {
+      upiQrDataUrl = "";
+    }
+  }
+
+  let eInvoiceQrDataUrl = "";
+  if (invoice.eInvoiceRecord?.signedQrCode) {
+    try {
+      eInvoiceQrDataUrl = await QRCode.toDataURL(invoice.eInvoiceRecord.signedQrCode, {
+        width: 152,
+        margin: 1,
+        errorCorrectionLevel: "M",
+      });
+    } catch {
+      eInvoiceQrDataUrl = "";
+    }
+  }
+
+  let barcodeDataUrl = "";
+  if (bankAccVal && settings.selectedBankAccount !== "none") {
+    try {
+      const bcCanvas = document.createElement("canvas");
+      JsBarcode(bcCanvas, bankAccVal, {
+        format: "CODE128",
+        width: 1.5,
+        height: 36,
+        displayValue: true,
+        fontSize: 11,
+        margin: 2,
+        background: "#ffffff",
+      });
+      barcodeDataUrl = bcCanvas.toDataURL("image/png");
+    } catch {
+      barcodeDataUrl = "";
+    }
+  }
+
   return {
     signatureUrl,
     festiveBgUrl: festiveBgUrl || undefined,
     logoUrl: logoUrl || undefined,
     bankLedger,
+    upiQrDataUrl,
+    eInvoiceQrDataUrl,
+    barcodeDataUrl,
   };
 }
 
@@ -388,9 +478,9 @@ function planInvoicePages(params: {
 
   // 3b. Tax Summary + Totals together fit on a new page
   if (taxSummaryH + totalsFooterH <= closingOnlyAvail) {
-    // If Tax Summary is absent or compact and the previous page has enough items,
+    // If Tax Summary is absent or moderate and the previous page has enough items,
     // pull up to 2 trailing items onto the final page so Page 2 feels balanced rather than sparse.
-    if (taxSummaryH < 130 && lastPacked.items.length > 3) {
+    if (taxSummaryH < 240 && lastPacked.items.length > 4) {
       const pullCount = 2;
       const pulledStart = lastPacked.items.length - pullCount;
       const pulledHeight = rowHeights
@@ -639,7 +729,7 @@ export async function buildThemedInvoicePdf({
     const measuredBottomChrome = lastContentEl
       ? rootRect.bottom - lastContentEl.getBoundingClientRect().bottom
       : 40;
-    const bottomChromeH = Math.max(measuredBottomChrome, pageFooterH + 26) + 12;
+    const bottomChromeH = Math.max(measuredBottomChrome, pageFooterH + 26) + 14;
 
     const availPage1 = Math.max(120, paper.heightPx - page1HeaderOverhead - bottomChromeH);
     const availNextPage = Math.max(120, paper.heightPx - nextPageHeaderOverhead - bottomChromeH);

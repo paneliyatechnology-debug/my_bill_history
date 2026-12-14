@@ -35,12 +35,14 @@ import { getPartyItemDiscount, getPartyItemPrice } from "../../../../lib/party-i
 import { INDIAN_STATES, resolvePartyStateCode, getStateDisplayName } from "@/shared-types";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { computeDueDateFromCreditDays, formatDueDaysBadge } from "@/lib/date-utils";
+import { DEFAULT_EXPENSE_CATEGORIES } from "@/lib/expense-categories";
 import {
   DocumentHeaderCard,
   DocumentInfoStrip,
   DocumentItemsCard,
   DocumentNotesAndTermsCard,
   DocumentAdditionalInfoCard,
+  AdditionalChargeRows,
   validateAdditionalInfo,
   DocumentSummaryCard,
   DocumentPaymentCard,
@@ -218,6 +220,9 @@ export default function NewInvoicePage() {
   const [isPartyDropdownOpen, setIsPartyDropdownOpen] = useState(false);
   const [partySearchTerm, setPartySearchTerm] = useState("");
   const [invoiceNumber, setInvoiceNumber] = useState("");
+  // Keep the generated sequence until the user intentionally changes it.
+  // A category refresh must never overwrite a manually entered invoice no.
+  const invoiceNumberManuallyEditedRef = useRef(false);
   const [invoiceDate, setInvoiceDate] = useState(
     new Date().toISOString().split("T")[0]
   );
@@ -597,7 +602,7 @@ export default function NewInvoicePage() {
       apiClient
         .get<{ nextNumber: string }>(`/invoices/next-number?category=${category}`)
         .then((res) => {
-          if (res?.nextNumber) {
+          if (res?.nextNumber && !invoiceNumberManuallyEditedRef.current) {
             setInvoiceNumber(res.nextNumber);
           }
         })
@@ -1529,7 +1534,8 @@ export default function NewInvoicePage() {
       const invoicePayload: any = {
         category,
         partyId,
-        invoiceNumber,
+        invoiceNumber: invoiceNumber.trim(),
+        isManualInvoiceNumber: invoiceNumberManuallyEditedRef.current,
         invoiceDate: formatIsoDate(invoiceDate) || new Date().toISOString(),
         dueDate: formatIsoDate(dueDate),
         paymentMode: isDraft
@@ -2251,7 +2257,10 @@ export default function NewInvoicePage() {
                   label: "Invoice No.",
                   type: "text",
                   value: invoiceNumber,
-                  readOnly: true,
+                  onChange: (value: string) => {
+                    invoiceNumberManuallyEditedRef.current = true;
+                    setInvoiceNumber(value);
+                  },
                   placeholder: isLoading ? "Generating..." : "Auto-generated",
                 },
                 {
@@ -2503,6 +2512,18 @@ export default function NewInvoicePage() {
                   onSalespersonNameChange={setSalespersonName}
                   customFields={undefined}
                 />
+                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs px-5 py-4">
+                  <AdditionalChargeRows
+                    charges={additionalCharges}
+                    categories={DEFAULT_EXPENSE_CATEGORIES}
+                    onAdd={handleAddChargeRow}
+                    onUpdate={(id, patch) => {
+                      if (patch.name !== undefined) handleUpdateCharge(id, "name", patch.name);
+                      if (patch.amount !== undefined) handleUpdateCharge(id, "amount", patch.amount);
+                    }}
+                    onRemove={handleRemoveCharge}
+                  />
+                </div>
                 <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-bold text-slate-700">TCS Collection (Section 206C)</p>
@@ -2526,18 +2547,22 @@ export default function NewInvoicePage() {
                   title="Invoice Summary"
                   subtotal={totalTaxable}
                   discount={discValue > 0 ? discValue : undefined}
-                  preTaxRows={
-                    freightVal > 0
-                      ? [
-                          { label: "Freight", value: freightVal },
-                          {
-                            label: "Taxable Amount",
-                            value: totalTaxable + freightVal,
-                            className: "font-semibold pt-1 border-t border-slate-100",
-                          },
-                        ]
-                      : []
-                  }
+                  preTaxRows={[
+                    ...(freightVal > 0 ? [{ label: "Freight", value: freightVal }] : []),
+                    ...additionalCharges
+                      .filter((charge) => Number(charge.amount) > 0)
+                      .map((charge) => ({
+                        label: charge.name.trim() || "Additional Charge",
+                        value: Number(charge.amount),
+                      })),
+                    ...(totalAdditionalCharges > 0
+                      ? [{
+                          label: "Taxable Amount",
+                          value: totalTaxable + totalAdditionalCharges,
+                          className: "font-semibold pt-1 border-t border-slate-100",
+                        }]
+                      : []),
+                  ]}
                   cgst={!isInterState ? totalCgst : undefined}
                   sgst={!isInterState ? totalSgst : undefined}
                   igst={isInterState ? totalIgst : undefined}

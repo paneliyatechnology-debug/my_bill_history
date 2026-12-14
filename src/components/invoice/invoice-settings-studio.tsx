@@ -7,6 +7,7 @@ import { apiClient } from "../../lib/api-client";
 import { FestiveThumb, InvoiceLivePreview, ThemeMiniCard } from "./invoice-live-preview";
 import { resolveThemeDefinition, registerDynamicThemes } from "@/lib/invoice-theme-keys";
 import { CustomSelect } from "@/components/ui/dropdown-system";
+import { inchesToMm, mmToInches } from "@/lib/invoice-margins";
 import { X } from "lucide-react";
 
 export interface CustomField {
@@ -79,6 +80,12 @@ export interface InvoiceStudioState {
   fontSize: string;
   tablePadding: string;
   borderStyle: string;
+
+  // Letterpad / Page Margins (stored in mm, configured in inches in UI)
+  marginTop?: number;
+  marginRight?: number;
+  marginBottom?: number;
+  marginLeft?: number;
 }
 
 export const DEFAULT_INVOICE_STUDIO_STATE: InvoiceStudioState = {
@@ -138,6 +145,10 @@ export const DEFAULT_INVOICE_STUDIO_STATE: InvoiceStudioState = {
   fontSize: "12",
   tablePadding: "normal",
   borderStyle: "solid",
+  marginTop: 6,
+  marginRight: 6,
+  marginBottom: 6,
+  marginLeft: 6,
 };
 
 const DEFAULT_STATE = DEFAULT_INVOICE_STUDIO_STATE;
@@ -460,6 +471,10 @@ export function InvoiceSettingsStudio() {
             termsAndConditions: s.termsAndConditions || DEFAULT_STATE.termsAndConditions,
             enableReceiverSignature: s.enableReceiverSignature ?? DEFAULT_STATE.enableReceiverSignature,
             signatureUrl: s.signatureUrl || DEFAULT_STATE.signatureUrl,
+            marginTop: typeof s.marginTop === "number" ? s.marginTop : DEFAULT_STATE.marginTop,
+            marginRight: typeof s.marginRight === "number" ? s.marginRight : DEFAULT_STATE.marginRight,
+            marginBottom: typeof s.marginBottom === "number" ? s.marginBottom : DEFAULT_STATE.marginBottom,
+            marginLeft: typeof s.marginLeft === "number" ? s.marginLeft : DEFAULT_STATE.marginLeft,
           };
           setState(merged);
           setHistory([merged]);
@@ -569,6 +584,10 @@ export function InvoiceSettingsStudio() {
         selectedPaymentQr: stateToSave.selectedPaymentQr,
         termsAndConditions: stateToSave.termsAndConditions,
         enableReceiverSignature: stateToSave.enableReceiverSignature,
+        marginTop: stateToSave.marginTop ?? DEFAULT_STATE.marginTop,
+        marginRight: stateToSave.marginRight ?? DEFAULT_STATE.marginRight,
+        marginBottom: stateToSave.marginBottom ?? DEFAULT_STATE.marginBottom,
+        marginLeft: stateToSave.marginLeft ?? DEFAULT_STATE.marginLeft,
       };
 
       await apiClient.put("/invoice-settings", dto);
@@ -1361,6 +1380,112 @@ export function InvoiceSettingsStudio() {
                         <ThemeMiniCard kind={thm.kind} />
                         <span className="mt-1 text-[10px] font-semibold text-slate-800 truncate max-w-full">{thm.name}</span>
                       </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* SECTION E: LETTERPAD & PAGE MARGINS (Inches) */}
+              <div className="rounded-xl border border-slate-200/90 bg-white p-2.5 sm:p-3 shadow-2xs space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <div className="w-5 h-5 rounded bg-blue-50 text-[#2563EB] flex items-center justify-center text-[11px] font-bold">
+                      <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5a1 1 0 011-1h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 9h16M4 17h16" />
+                      </svg>
+                    </div>
+                    <h3 className="typo-card-heading text-slate-900">Letterpad Margins (in)</h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateState({
+                        marginTop: 6,
+                        marginRight: 6,
+                        marginBottom: 6,
+                        marginLeft: 6,
+                      })
+                    }
+                    className="text-[10px] font-semibold text-[#2563EB] hover:underline cursor-pointer"
+                  >
+                    Reset
+                  </button>
+                </div>
+
+                <p className="text-[10px] text-slate-500 leading-snug">
+                  Leave blank space (in inches) for your pre-printed physical letterpad header &amp; footer.
+                </p>
+
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    { label: 'Standard (0.25")', top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 },
+                    { label: 'Small Pad (1.25")', top: 1.25, bottom: 0.5, left: 0.25, right: 0.25 },
+                    { label: 'Medium Pad (1.75")', top: 1.75, bottom: 0.75, left: 0.25, right: 0.25 },
+                    { label: 'Large Pad (2.25")', top: 2.25, bottom: 1.0, left: 0.25, right: 0.25 },
+                  ].map((preset) => {
+                    const isActive =
+                      mmToInches(state.marginTop) === preset.top &&
+                      mmToInches(state.marginBottom) === preset.bottom;
+                    return (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        onClick={() =>
+                          updateState({
+                            marginTop: inchesToMm(preset.top),
+                            marginBottom: inchesToMm(preset.bottom),
+                            marginLeft: inchesToMm(preset.left),
+                            marginRight: inchesToMm(preset.right),
+                          })
+                        }
+                        className={`px-2 py-1 rounded-md border text-[10px] font-semibold transition-colors cursor-pointer text-left truncate ${
+                          isActive
+                            ? "border-[#2563EB] bg-[#EFF6FF] text-[#1D4ED8]"
+                            : "border-slate-200 bg-slate-50/70 text-slate-700 hover:bg-slate-100"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  {[
+                    { key: "marginTop" as const, label: "Top (Letterpad)", max: 4.5 },
+                    { key: "marginBottom" as const, label: "Bottom (Footer)", max: 3.5 },
+                    { key: "marginLeft" as const, label: "Left Margin", max: 2.0 },
+                    { key: "marginRight" as const, label: "Right Margin", max: 2.0 },
+                  ].map((field) => {
+                    const currentInches = mmToInches(state[field.key]);
+                    const currentMm = Math.round(Number(state[field.key] ?? 6));
+                    return (
+                      <div key={field.key}>
+                        <div className="flex items-center justify-between mb-0.5">
+                          <label className="text-[10px] font-semibold text-slate-700">{field.label}</label>
+                          <span className="text-[9px] font-mono text-slate-400">{currentMm}mm</span>
+                        </div>
+                        <div className="relative">
+                          <input
+                            type="number"
+                            min={0}
+                            max={field.max}
+                            step={0.05}
+                            value={currentInches}
+                            onChange={(e) => {
+                              const parsed = parseFloat(e.target.value);
+                              const clamped = Number.isFinite(parsed)
+                                ? Math.min(field.max, Math.max(0, parsed))
+                                : 0;
+                              updateState({ [field.key]: inchesToMm(clamped) });
+                            }}
+                            className="w-full h-7 rounded-md border border-slate-200 pl-2 pr-6 text-[11px] font-mono font-semibold text-slate-800 focus:border-[#2563EB] focus:outline-none"
+                          />
+                          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9.5px] font-semibold text-slate-400 pointer-events-none">
+                            in
+                          </span>
+                        </div>
+                      </div>
                     );
                   })}
                 </div>

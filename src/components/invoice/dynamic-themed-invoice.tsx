@@ -14,6 +14,7 @@ import { resolveThemeDefinition } from "@/lib/invoice-theme-keys";
 import { AlertTriangle } from "lucide-react";
 import { INDIAN_STATES, getStateDisplayName, resolvePartyStateCode, formatDate } from "@/shared-types";
 import { resolveInvoiceCopyLabel } from "@/lib/invoice-copy-types";
+import { getInvoicePaddingPx, hasCustomLetterpadMargins } from "@/lib/invoice-margins";
 
 export interface DynamicInvoiceParty {
   id?: string;
@@ -220,6 +221,9 @@ export interface DynamicInvoicePdfPageConfig {
     festiveBgUrl?: string;
     logoUrl?: string;
     bankLedger?: any;
+    upiQrDataUrl?: string;
+    eInvoiceQrDataUrl?: string;
+    barcodeDataUrl?: string;
   };
 }
 
@@ -240,13 +244,39 @@ export function DynamicThemedInvoice({
   const isPdfAuto = Boolean(isPdf && pdfPage?.autoHeight);
   const sheetW = pdfPage?.sheetWidthPx || 794;
   const sheetH = pdfPage?.sheetHeightPx || 1123;
+  const customMarginsActive = hasCustomLetterpadMargins(settings);
+  const marginPad = getInvoicePaddingPx(settings, 24);
+  const marginPaddingStyle: React.CSSProperties =
+    customMarginsActive || isPdf
+      ? {
+          paddingTop: `${marginPad.top}px`,
+          paddingRight: `${marginPad.right}px`,
+          paddingBottom: `${marginPad.bottom}px`,
+          paddingLeft: `${marginPad.left}px`,
+        }
+      : {};
   const pdfRootStyle: React.CSSProperties = isPdf
     ? {
         width: `${sheetW}px`,
         maxWidth: `${sheetW}px`,
+        ...marginPaddingStyle,
         ...(isPdfAuto ? { minHeight: "0px" } : { height: `${sheetH}px`, minHeight: `${sheetH}px` }),
       }
-    : {};
+    : marginPaddingStyle;
+  const printMarginOverrideStyle =
+    !isPdf && customMarginsActive ? (
+      <style>{`
+        @media print {
+          @page { size: A4 portrait; margin: 0mm !important; }
+          #${printableId} {
+            padding-top: ${marginPad.top}px !important;
+            padding-right: ${marginPad.right}px !important;
+            padding-bottom: ${marginPad.bottom}px !important;
+            padding-left: ${marginPad.left}px !important;
+          }
+        }
+      `}</style>
+    ) : null;
   const visibleItems = isPdf && pdfPage?.items !== undefined ? pdfPage.items : (invoice.items || []);
   const itemStartIndex = isPdf ? (pdfPage?.itemStartIndex ?? 0) : 0;
   const showEInvoice = isPdf ? (pdfPage?.showEInvoiceBanner ?? true) : true;
@@ -255,8 +285,8 @@ export function DynamicThemedInvoice({
   const showTotalsFooter = isPdf ? (pdfPage?.showTotalsFooter ?? true) : true;
   const pageInfo = isPdf ? pdfPage?.pageInfo : undefined;
   const barcodeRef = useRef<SVGSVGElement | null>(null);
-  const upiQrRef = useRef<HTMLCanvasElement | null>(null);
-  const eInvoiceQrRef = useRef<HTMLCanvasElement | null>(null);
+  const [upiQrDataUrl, setUpiQrDataUrl] = useState<string>(pdfPage?.preloaded?.upiQrDataUrl || "");
+  const [eInvoiceQrDataUrl, setEInvoiceQrDataUrl] = useState<string>(pdfPage?.preloaded?.eInvoiceQrDataUrl || "");
 
   const companyName =
     company?.tradeName ||
@@ -583,8 +613,18 @@ export function DynamicThemedInvoice({
     fallbackBankLedger?.upiVpa ||
     "";
 
-  // Generate Barcode
+  const cleanUpiVpa = upiVpa.trim();
+  const cleanBankAcc = bankAccountVal.replace(/\s+/g, "");
+  const cleanBankIfsc = bankIfsc.trim().toUpperCase();
+  const effectiveUpiVpa =
+    cleanUpiVpa || (cleanBankAcc && cleanBankIfsc ? `${cleanBankAcc}@${cleanBankIfsc}.ifsc.npci` : "");
+  const shouldShowUpiQr = Boolean(
+    settings.selectedPaymentQr && settings.selectedPaymentQr !== "none" && effectiveUpiVpa,
+  );
+
+  // Generate Barcode (when not preloaded for PDF)
   useEffect(() => {
+    if (isPdf && pdfPage?.preloaded?.barcodeDataUrl !== undefined) return;
     if (barcodeRef.current && bankAccountVal) {
       try {
         JsBarcode(barcodeRef.current, bankAccountVal, {
@@ -597,63 +637,81 @@ export function DynamicThemedInvoice({
         });
       } catch { }
     }
-  }, [bankAccountVal]);
+  }, [bankAccountVal, isPdf, pdfPage?.preloaded?.barcodeDataUrl]);
 
-  // Generate UPI QR Code
+  // Generate UPI QR Code as data URL so both preview and PDF render crisp 80px without canvas sizing glitches
   useEffect(() => {
-    if (upiQrRef.current) {
-      try {
-        const cleanVpa = upiVpa.trim();
-        const cleanAcc = bankAccountVal.replace(/\s+/g, "");
-        const cleanIfsc = bankIfsc.trim().toUpperCase();
-        const vpa =
-          cleanVpa ||
-          (cleanAcc && cleanIfsc ? `${cleanAcc}@${cleanIfsc}.ifsc.npci` : "");
-        if (vpa) {
-          const rawBal =
-            invoice.balanceAmount !== undefined
-              ? Number(invoice.balanceAmount)
-              : Number(invoice.grandTotal);
-          const amtParam =
-            Number.isFinite(rawBal) && rawBal > 0 ? `&am=${rawBal.toFixed(2)}` : "";
-          const noteParam = encodeURIComponent(
-            `Invoice ${invoice.invoiceNumber || ""}`.trim(),
-          );
-          const upiUrl = `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(companyName)}${amtParam}&cu=INR&tn=${noteParam}`;
-          QRCode.toCanvas(upiQrRef.current, upiUrl, {
-            width: 88,
-            margin: 2,
-            errorCorrectionLevel: "M",
-          });
-        }
-      } catch { }
+    if (isPdf && pdfPage?.preloaded?.upiQrDataUrl !== undefined) {
+      setUpiQrDataUrl(pdfPage.preloaded.upiQrDataUrl);
+      return;
     }
+    if (!shouldShowUpiQr || !effectiveUpiVpa) {
+      setUpiQrDataUrl("");
+      return;
+    }
+    let cancelled = false;
+    const rawBal =
+      invoice.balanceAmount !== undefined
+        ? Number(invoice.balanceAmount)
+        : Number(invoice.grandTotal);
+    const amtParam =
+      Number.isFinite(rawBal) && rawBal > 0 ? `&am=${rawBal.toFixed(2)}` : "";
+    const noteParam = encodeURIComponent(`Invoice ${invoice.invoiceNumber || ""}`.trim());
+    const upiUrl = `upi://pay?pa=${encodeURIComponent(effectiveUpiVpa)}&pn=${encodeURIComponent(companyName)}${amtParam}&cu=INR&tn=${noteParam}`;
+    QRCode.toDataURL(upiUrl, {
+      width: 168,
+      margin: 1,
+      errorCorrectionLevel: "M",
+    })
+      .then((url) => {
+        if (!cancelled) setUpiQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setUpiQrDataUrl("");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [
-    upiVpa,
-    bankAccountVal,
-    bankIfsc,
+    isPdf,
+    pdfPage?.preloaded?.upiQrDataUrl,
+    shouldShowUpiQr,
+    effectiveUpiVpa,
     companyName,
     invoice.balanceAmount,
     invoice.grandTotal,
     invoice.invoiceNumber,
-    settings.selectedPaymentQr,
     layout,
   ]);
 
-  // Generate E-Invoice Signed QR Code
+  // Generate E-Invoice Signed QR Code as data URL
   useEffect(() => {
-    if (eInvoiceQrRef.current && invoice.eInvoiceRecord?.signedQrCode) {
-      try {
-        QRCode.toCanvas(eInvoiceQrRef.current, invoice.eInvoiceRecord.signedQrCode, {
-          width: 76,
-          margin: 1,
-          errorCorrectionLevel: "M",
-        });
-      } catch (err) {
-        console.warn("Failed to render e-invoice QR canvas", err);
-      }
+    if (isPdf && pdfPage?.preloaded?.eInvoiceQrDataUrl !== undefined) {
+      setEInvoiceQrDataUrl(pdfPage.preloaded.eInvoiceQrDataUrl);
+      return;
     }
-  }, [invoice.eInvoiceRecord?.signedQrCode]);
+    const signedQr = invoice.eInvoiceRecord?.signedQrCode;
+    if (!signedQr) {
+      setEInvoiceQrDataUrl("");
+      return;
+    }
+    let cancelled = false;
+    QRCode.toDataURL(signedQr, {
+      width: 152,
+      margin: 1,
+      errorCorrectionLevel: "M",
+    })
+      .then((url) => {
+        if (!cancelled) setEInvoiceQrDataUrl(url);
+      })
+      .catch((err) => {
+        console.warn("Failed to render e-invoice QR code", err);
+        if (!cancelled) setEInvoiceQrDataUrl("");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isPdf, pdfPage?.preloaded?.eInvoiceQrDataUrl, invoice.eInvoiceRecord?.signedQrCode]);
 
   const renderEInvoiceBanner = () => {
     const eInv = invoice.eInvoiceRecord;
@@ -688,7 +746,15 @@ export function DynamicThemedInvoice({
             </div>
           </div>
           <div className="flex flex-col items-center shrink-0">
-            <canvas ref={eInvoiceQrRef} className="rounded border border-emerald-300 bg-white p-0.5 shadow-sm" />
+            {eInvoiceQrDataUrl ? (
+              <img
+                src={eInvoiceQrDataUrl}
+                alt="IRP Signed QR"
+                width={76}
+                height={76}
+                className="w-[76px] h-[76px] rounded border border-emerald-300 bg-white p-0.5 shadow-sm block"
+              />
+            ) : null}
             <span className="mt-0.5 text-[8px] font-semibold text-emerald-700">IRP Signed QR</span>
           </div>
         </div>
@@ -784,6 +850,7 @@ export function DynamicThemedInvoice({
         className={`relative w-full ${isPdf ? "p-6 shadow-none border-none rounded-none" : `${dim.className} mx-auto p-4 sm:p-6 rounded-sm shadow-md border border-slate-300`} text-[11px] bg-white overflow-hidden flex flex-col justify-between transition-all printable-invoice print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:h-auto print:rounded-none`}
         style={{ fontFamily: settings.fontFamily || "Inter, sans-serif", ...pdfRootStyle }}
       >
+        {printMarginOverrideStyle}
         {/* Contained Festive Background Artwork - soft watermark without jarring white boxes */}
         <FestiveBackgroundSvg
           skinId={resolvedDef.uniqueKey}
@@ -799,23 +866,23 @@ export function DynamicThemedInvoice({
           {/* Top Header Row & Boxed Invoice */}
           <div className="flex-1 min-h-0 flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-baseline gap-2">
-                  <span
-                    className="font-semibold text-[13px] tracking-wide"
-                    style={{ color: activeColor !== "#111111" ? activeColor : skin.ink }}
-                  >
-                    {docTitle}
-                  </span>
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span
+                  className="font-semibold text-[13px] tracking-wide"
+                  style={{ color: activeColor !== "#111111" ? activeColor : skin.ink }}
+                >
+                  {docTitle}
+                </span>
+                <div className="flex items-center gap-2">
                   <span className="text-[9.5px] font-semibold tracking-wider text-slate-600 uppercase">
-                    · {docSubtitle.replace(/[()]/g, "")}
+                    {docSubtitle.replace(/[()]/g, "")}
                   </span>
+                  {pageInfo && pageInfo.total > 1 && (
+                    <span className="text-[9.5px] font-semibold tracking-wide text-slate-700">
+                      · Page {pageInfo.current} of {pageInfo.total}
+                    </span>
+                  )}
                 </div>
-                {pageInfo && pageInfo.total > 1 && (
-                  <span className="text-[9.5px] font-semibold tracking-wide text-slate-700">
-                    Page {pageInfo.current} of {pageInfo.total}
-                  </span>
-                )}
               </div>
             </div>
 
@@ -1180,7 +1247,7 @@ export function DynamicThemedInvoice({
               {!showItemsTable && !isPdfAuto && <div className="flex-1" />}
               {showTotalsFooter && (
               <div data-pdf-totals-footer className={`grid grid-cols-12 ${showItemsTable || !isPdfAuto || hasTaxSummaryBlock ? "border-t border-black" : ""} p-3 text-[11px] bg-transparent shrink-0`}>
-                <div className="col-span-7 pr-4 flex flex-col justify-between">
+                <div className="col-span-7 pr-4 flex flex-col justify-between min-w-0">
                   <div>
                     {invoice.notes && (
                       <div className="mb-2">
@@ -1198,9 +1265,9 @@ export function DynamicThemedInvoice({
                   </div>
 
                   {/* Bank Details & QR & Barcode */}
-                  <div className="mt-3 pt-2 border-t border-black/30 flex items-end justify-between gap-2">
+                  <div className="mt-3 pt-2 border-t border-black/30 flex items-end justify-between gap-2 min-w-0">
                     {Boolean(settings.selectedBankAccount && settings.selectedBankAccount !== "none") && (
-                      <div className="text-[9.5px] text-slate-800 space-y-0.5">
+                      <div className="text-[9.5px] text-slate-800 space-y-0.5 min-w-0 flex-1">
                         <div className="font-semibold uppercase tracking-wider text-[9.5px] text-slate-950">
                           Bank & Payment Details:
                         </div>
@@ -1214,14 +1281,28 @@ export function DynamicThemedInvoice({
                         )}
                         {bankAccountVal && (
                           <div className="pt-1">
-                            <svg ref={barcodeRef} className="max-w-[160px] h-8 bg-white/70 p-0.5 rounded" />
+                            {isPdf && pdfPage?.preloaded?.barcodeDataUrl ? (
+                              <img
+                                src={pdfPage.preloaded.barcodeDataUrl}
+                                alt="Account Barcode"
+                                className="h-7 w-auto max-w-[150px] bg-white/80 p-0.5 rounded object-contain block"
+                              />
+                            ) : (
+                              <svg ref={barcodeRef} className="max-w-[150px] h-7 bg-white/70 p-0.5 rounded block" style={{ maxWidth: "150px", height: "28px" }} />
+                            )}
                           </div>
                         )}
                       </div>
                     )}
-                    {Boolean(settings.selectedPaymentQr && settings.selectedPaymentQr !== "none") && (
+                    {shouldShowUpiQr && upiQrDataUrl && (
                       <div className="text-center shrink-0">
-                        <canvas ref={upiQrRef} className="mx-auto rounded border border-slate-400 bg-white p-0.5" />
+                        <img
+                          src={upiQrDataUrl}
+                          alt="Scan to Pay UPI"
+                          width={80}
+                          height={80}
+                          className="w-[80px] h-[80px] mx-auto rounded border border-slate-400 bg-white p-0.5 block"
+                        />
                         <span className="text-[8px] font-bold text-slate-800 block mt-0.5">Scan to Pay UPI</span>
                       </div>
                     )}
@@ -1370,6 +1451,7 @@ export function DynamicThemedInvoice({
         className={`relative w-full ${isPdf ? "p-6 shadow-none rounded-none flex flex-col justify-between" : "max-w-[850px] mx-auto p-6 sm:p-8 rounded-lg shadow-sm min-h-[920px]"} text-[11px] bg-white border-2 border-amber-500/80 transition-all printable-invoice print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:h-auto print:rounded-none`}
         style={{ fontFamily: settings.fontFamily || "Georgia, serif", ...pdfRootStyle }}
       >
+        {printMarginOverrideStyle}
         <div className={`border-2 border-amber-600/40 ${isPdf ? "p-4 flex-1 min-h-0 flex flex-col justify-between" : "p-4 sm:p-6"} rounded-md bg-amber-50/10`}>
           <div className="shrink-0">
           {showEInvoice && <div data-pdf-einvoice>{renderEInvoiceBanner()}</div>}
@@ -1486,14 +1568,22 @@ export function DynamicThemedInvoice({
                   {settings.termsAndConditions?.sales || "Goods once sold will not be taken back."}
                 </p>
               </div>
-              <div className="pt-2 border-t border-amber-100 flex items-center gap-3">
+              <div className="pt-2 border-t border-amber-100 flex items-center gap-3 min-w-0">
                 {Boolean(settings.selectedBankAccount && settings.selectedBankAccount !== "none") && (
-                  <div className="text-[10px] text-slate-700">
+                  <div className="text-[10px] text-slate-700 min-w-0 flex-1">
                     <div>Bank: <strong>{bankName}</strong> | A/C: <strong className="font-mono">{bankAccountVal}</strong></div>
                     <div>IFSC: <strong className="font-mono">{bankIfsc}</strong> | Name: {bankHolderName}</div>
                   </div>
                 )}
-                {Boolean(settings.selectedPaymentQr && settings.selectedPaymentQr !== "none") && <canvas ref={upiQrRef} className="rounded border border-amber-200" />}
+                {shouldShowUpiQr && upiQrDataUrl && (
+                  <img
+                    src={upiQrDataUrl}
+                    alt="Scan to Pay UPI"
+                    width={76}
+                    height={76}
+                    className="w-[76px] h-[76px] rounded border border-amber-200 bg-white p-0.5 shrink-0 block"
+                  />
+                )}
               </div>
             </div>
 
@@ -1571,6 +1661,7 @@ export function DynamicThemedInvoice({
         className={`relative w-full ${isPdf ? "p-6 shadow-none rounded-none" : `${dim.className} mx-auto p-4 sm:p-6 shadow-md`} text-[11px] bg-white border-2 border-black font-sans flex flex-col justify-between transition-all printable-invoice print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:min-w-0 print:min-h-0 print:h-auto print:rounded-none`}
         style={{ fontFamily: settings.fontFamily || "Arial, Helvetica, sans-serif", ...pdfRootStyle }}
       >
+        {printMarginOverrideStyle}
         <div className="invoice-tally-main flex flex-col justify-between flex-1 min-h-0 h-full">
           {showEInvoice && <div data-pdf-einvoice>{renderEInvoiceBanner()}</div>}
           {/* Header Title Bar */}
@@ -1976,6 +2067,7 @@ export function DynamicThemedInvoice({
         ...pdfRootStyle,
       }}
     >
+      {printMarginOverrideStyle}
       <div className={isPdf ? "shrink-0" : undefined}>
       {showEInvoice && <div data-pdf-einvoice>{renderEInvoiceBanner()}</div>}
       {/* Brand Accent Top Banner */}
@@ -2139,15 +2231,35 @@ export function DynamicThemedInvoice({
               {settings.termsAndConditions?.sales || "Goods once sold will not be accepted back or exchanged."}
             </p>
           </div>
-          <div className="pt-2 border-t border-slate-200 flex items-center gap-3">
+          <div className="pt-2 border-t border-slate-200 flex items-center gap-3 min-w-0">
             {Boolean(settings.selectedBankAccount && settings.selectedBankAccount !== "none") && (
-              <div className="text-[10px] text-slate-700">
+              <div className="text-[10px] text-slate-700 min-w-0 flex-1">
                 <div>Bank: <strong>{bankName}</strong> | A/C: <strong className="font-mono">{bankAccountVal}</strong></div>
                 <div>IFSC: <strong className="font-mono">{bankIfsc}</strong> | A/C Name: {bankHolderName}</div>
-                <div className="mt-1"><svg ref={barcodeRef} className="max-w-[150px] h-7" /></div>
+                {bankAccountVal && (
+                  <div className="mt-1">
+                    {isPdf && pdfPage?.preloaded?.barcodeDataUrl ? (
+                      <img
+                        src={pdfPage.preloaded.barcodeDataUrl}
+                        alt="Account Barcode"
+                        className="h-7 w-auto max-w-[150px] bg-white p-0.5 rounded object-contain block"
+                      />
+                    ) : (
+                      <svg ref={barcodeRef} className="max-w-[150px] h-7 block" style={{ maxWidth: "150px", height: "28px" }} />
+                    )}
+                  </div>
+                )}
               </div>
             )}
-            {Boolean(settings.selectedPaymentQr && settings.selectedPaymentQr !== "none") && <canvas ref={upiQrRef} className="rounded border border-slate-300" />}
+            {shouldShowUpiQr && upiQrDataUrl && (
+              <img
+                src={upiQrDataUrl}
+                alt="Scan to Pay UPI"
+                width={76}
+                height={76}
+                className="w-[76px] h-[76px] rounded border border-slate-300 bg-white p-0.5 shrink-0 block"
+              />
+            )}
           </div>
         </div>
 

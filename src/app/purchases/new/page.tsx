@@ -23,6 +23,7 @@ import { INDIAN_STATES, resolvePartyStateCode, getStateDisplayName } from "@bill
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { computeDueDateFromCreditDays, formatDueDaysBadge } from "@/lib/date-utils";
+import { DEFAULT_EXPENSE_CATEGORIES } from "@/lib/expense-categories";
 import { isEditableEventTarget } from "@/lib/keyboard-utils";
 import {
   ItemStepModal,
@@ -56,6 +57,7 @@ import {
   DocumentItemsCard,
   DocumentNotesAndTermsCard,
   DocumentAdditionalInfoCard,
+  AdditionalChargeRows,
   DocumentSummaryCard,
   DocumentPaymentCard,
   DocumentBottomBar,
@@ -121,6 +123,12 @@ interface PurchaseRow {
   discountType: "%" | "₹";
   discountPercent?: number | "";
   taxRate: number | string;
+}
+
+interface CategorizedPurchaseCharge {
+  id: string;
+  name: string;
+  amount: number | "";
 }
 
 interface CompanyProfile {
@@ -387,6 +395,7 @@ function NewPurchaseInvoiceContent() {
   const [additionalChargeType, setAdditionalChargeType] = useState("Freight & Delivery");
   const [additionalChargeAmount, setAdditionalChargeAmount] = useState<number | "">("");
   const [additionalChargeGstRate, setAdditionalChargeGstRate] = useState<number>(18);
+  const [categorizedAdditionalCharges, setCategorizedAdditionalCharges] = useState<CategorizedPurchaseCharge[]>([]);
   const [showOverallDiscount, setShowOverallDiscount] = useState(false);
   const [overallDiscountAmount, setOverallDiscountAmount] = useState<number | "">("");
   const [overallDiscountType, setOverallDiscountType] = useState<"%" | "₹">("%");
@@ -768,7 +777,11 @@ function NewPurchaseInvoiceContent() {
     // Additional freight & other charges calculation (uses principal/highest item GST rate, Tally style)
     const freightVal = Number(additionalChargeAmount) || 0;
     const otherChargeVal = Number(otherChargeAmount) || 0;
-    const totalChargesVal = freightVal + otherChargeVal;
+    const categorizedChargesVal = categorizedAdditionalCharges.reduce(
+      (sum, charge) => sum + (Number(charge.amount) || 0),
+      0,
+    );
+    const totalChargesVal = freightVal + otherChargeVal + categorizedChargesVal;
     const freightGstPct = rows.reduce((max, r) => Math.max(max, Number(r.taxRate) || 0), 0);
     const chargesTax = (totalChargesVal * freightGstPct) / 100;
     if (chargesTax > 0) {
@@ -796,6 +809,7 @@ function NewPurchaseInvoiceContent() {
       totalQuantity,
       additionalChargeAmount: freightVal,
       otherChargeAmount: otherChargeVal,
+      categorizedChargesAmount: categorizedChargesVal,
       roundOff,
       grandTotal: roundedGrandTotal,
     };
@@ -805,6 +819,7 @@ function NewPurchaseInvoiceContent() {
     showAdditionalCharges,
     additionalChargeAmount,
     otherChargeAmount,
+    categorizedAdditionalCharges,
     additionalChargeGstRate,
     showOverallDiscount,
     overallDiscountAmount,
@@ -1769,6 +1784,13 @@ function NewPurchaseInvoiceContent() {
         ...(otherChargeVal > 0
           ? [{ name: otherChargeName.trim() || "Other Charges", amount: otherChargeVal, taxRate: freightGstPct }]
           : []),
+        ...categorizedAdditionalCharges
+          .filter((charge) => Number(charge.amount) > 0)
+          .map((charge) => ({
+            name: charge.name.trim() || "Additional Charge",
+            amount: Number(charge.amount),
+            taxRate: freightGstPct,
+          })),
       ];
       const resolvedPayReference =
         paymentMode === "CHEQUE"
@@ -3186,6 +3208,7 @@ function NewPurchaseInvoiceContent() {
                     )}
 
                     {activeDetailsTab === "info" && (
+                      <>
                       <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         <div>
                           <label className="text-[11px] font-semibold text-slate-600 mb-1 block">
@@ -3361,6 +3384,25 @@ function NewPurchaseInvoiceContent() {
                           </div>
                         </div>
                       </div>
+                      <AdditionalChargeRows
+                        charges={categorizedAdditionalCharges}
+                        categories={DEFAULT_EXPENSE_CATEGORIES}
+                        onAdd={() => {
+                          setCategorizedAdditionalCharges((previous) => [
+                            ...previous,
+                            { id: `purchase-charge-${Date.now()}-${previous.length}`, name: "", amount: "" },
+                          ]);
+                        }}
+                        onUpdate={(id, patch) => {
+                          setCategorizedAdditionalCharges((previous) =>
+                            previous.map((charge) => charge.id === id ? { ...charge, ...patch } : charge),
+                          );
+                        }}
+                        onRemove={(id) => {
+                          setCategorizedAdditionalCharges((previous) => previous.filter((charge) => charge.id !== id));
+                        }}
+                      />
+                      </>
                     )}
 
                     {activeDetailsTab === "attachments" && (
@@ -3461,6 +3503,17 @@ function NewPurchaseInvoiceContent() {
                           </span>
                         </div>
                       )}
+
+                      {categorizedAdditionalCharges
+                        .filter((charge) => Number(charge.amount) > 0)
+                        .map((charge) => (
+                          <div key={charge.id} className="flex items-center justify-between text-slate-600">
+                            <span>{charge.name.trim() || "Additional Charge"}</span>
+                            <span className="font-semibold tabular-nums text-slate-800">
+                              {formatInr(Number(charge.amount))}
+                            </span>
+                          </div>
+                        ))}
 
                       {!isInterState ? (
                         <>

@@ -5,6 +5,92 @@ import { DocumentNotesAndTermsProps, AdditionalInfoFields, AttachedDocumentFile 
 import { CustomSelect } from "@/components/ui/dropdown-system";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 
+export interface CategorizedAdditionalCharge {
+  id: string;
+  name: string;
+  amount: number | "";
+}
+
+export function AdditionalChargeRows({
+  charges,
+  categories,
+  onAdd,
+  onUpdate,
+  onRemove,
+}: {
+  charges: CategorizedAdditionalCharge[];
+  categories: string[];
+  onAdd: () => void;
+  onUpdate: (id: string, patch: Partial<Pick<CategorizedAdditionalCharge, "name" | "amount">>) => void;
+  onRemove: (id: string) => void;
+}) {
+  return (
+    <section className="border-t border-slate-100 pt-4 space-y-3">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold text-slate-800">Additional Charges</p>
+          <p className="text-[11px] text-slate-500">Select an expense category and enter its amount.</p>
+        </div>
+        <button
+          type="button"
+          onClick={onAdd}
+          className="h-8 px-3 rounded-lg border border-blue-200 bg-blue-50 text-[11px] font-semibold text-blue-700 hover:bg-blue-100 transition-colors"
+        >
+          + Add More
+        </button>
+      </div>
+
+      {charges.length === 0 ? (
+        <p className="text-[11px] text-slate-400">No additional charges added.</p>
+      ) : (
+        <div className="space-y-2.5">
+          {charges.map((charge, index) => (
+            <div key={charge.id} className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_150px_auto] gap-2 items-end">
+              <div className="space-y-1">
+                <label className="typo-label text-slate-600 block">Expense Category {index + 1}</label>
+                <CustomSelect
+                  size="sm"
+                  value={charge.name}
+                  onChange={(name: string) => onUpdate(charge.id, { name })}
+                  options={categories.map((category) => ({ value: category, label: category }))}
+                  placeholder="Select expense category"
+                  triggerClassName="rounded-xl border-slate-200 bg-white h-9"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="typo-label text-slate-600 block">Amount</label>
+                <div className="relative">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 font-bold pointer-events-none">₹</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    value={charge.amount === 0 || charge.amount === "" ? "" : charge.amount}
+                    onChange={(event) => {
+                      const raw = event.target.value;
+                      onUpdate(charge.id, { amount: raw === "" ? "" : Math.max(0, Number(raw) || 0) });
+                    }}
+                    placeholder="0.00"
+                    className="w-full h-9 pl-6 pr-2 text-right tabular-nums text-xs font-semibold bg-white border border-slate-200 rounded-xl text-slate-800 focus:border-[#1677E8] focus:outline-none"
+                  />
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => onRemove(charge.id)}
+                className="h-9 px-2.5 rounded-lg text-[11px] font-medium text-rose-600 hover:bg-rose-50 transition-colors"
+                aria-label={`Remove ${charge.name || "additional charge"}`}
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024; // 5MB
 
 export function DocumentNotesAndTermsCard({
