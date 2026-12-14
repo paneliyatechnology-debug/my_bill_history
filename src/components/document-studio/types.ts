@@ -93,6 +93,8 @@ export interface AdditionalInfoFields {
   onDispatchDateChange?: (val: string) => void;
   freightAmount?: number | "";
   onFreightAmountChange?: (val: number | "") => void;
+  /** Set false when freight is entered through Additional Charges instead. */
+  showFreight?: boolean;
   salespersonName?: string;
   onSalespersonNameChange?: (val: string) => void;
   mrnNumber?: string;

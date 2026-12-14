@@ -375,6 +375,7 @@ export function DocumentAdditionalInfoCard({
   onDispatchDateChange,
   freightAmount = "",
   onFreightAmountChange,
+  showFreight = true,
   salespersonName = "",
   onSalespersonNameChange,
   mrnNumber = "",
@@ -383,7 +384,12 @@ export function DocumentAdditionalInfoCard({
 }: AdditionalInfoFields) {
   const [touched, setTouched] = useState<{ vehicleNo?: boolean; ewayBillNo?: boolean }>({});
   const transportMeta = TRANSPORT_FIELD_META[transportMode] || TRANSPORT_FIELD_META.Road;
-  const errors = validateAdditionalInfo({ transportMode, vehicleNo, ewayBillNo, freightAmount });
+  const errors = validateAdditionalInfo({
+    transportMode,
+    vehicleNo,
+    ewayBillNo,
+    ...(showFreight ? { freightAmount } : {}),
+  });
 
   const showVehicleError = Boolean(errors.vehicleNo && (touched.vehicleNo || (vehicleNo && vehicleNo.trim().length >= 4)));
   const showEwayError = Boolean(errors.ewayBillNo && (touched.ewayBillNo || (ewayBillNo && ewayBillNo.trim().length > 0 && ewayBillNo.trim().length !== 12)));
@@ -485,8 +491,8 @@ export function DocumentAdditionalInfoCard({
             />
           </div>
 
-          {/* Freight */}
-          <div className="space-y-1">
+          {/* Freight belongs in Additional Charges for sales invoices. */}
+          {showFreight && <div className="space-y-1">
             <label className="typo-label text-slate-600 block">Freight</label>
             <div className="relative flex items-center">
               <span className="absolute left-2.5 text-xs text-slate-400 font-bold pointer-events-none">₹</span>
@@ -507,7 +513,7 @@ export function DocumentAdditionalInfoCard({
                 className="w-full py-1.5 pl-6 pr-2.5 bg-white border border-slate-200 rounded-xl typo-input text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#1677E8] shadow-2xs h-9 text-right tabular-nums font-semibold"
               />
             </div>
-          </div>
+          </div>}
 
           {onSalespersonNameChange && (
             <div className="space-y-1">

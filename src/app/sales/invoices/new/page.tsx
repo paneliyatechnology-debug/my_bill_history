@@ -246,7 +246,6 @@ export default function NewInvoicePage() {
   const [vehicleNo, setVehicleNo] = useState("");
   const [ewayBillNo, setEwayBillNo] = useState("");
   const [dispatchDate, setDispatchDate] = useState("");
-  const [freightAmount, setFreightAmount] = useState<number | "">("");
   const [notes, setNotes] = useState("");
   const [termsAndConditions, setTermsAndConditions] = useState(
     "1. Goods once sold will not be taken back or exchanged\n2. All disputes are subject to [ENTER_YOUR_CITY_NAME] jurisdiction only"
@@ -485,8 +484,6 @@ export default function NewInvoicePage() {
                 setShippingAddress(cloneData.shippingAddress);
               } else if (typeof cloneData.shippingAddress === "object") {
                 if (cloneData.shippingAddress.address) setShippingAddress(String(cloneData.shippingAddress.address));
-                const fAmt = Number(cloneData.freightAmount ?? cloneData.shippingAddress.freightAmount ?? cloneData.shippingAddress.freight ?? 0);
-                if (fAmt > 0) setFreightAmount(fAmt);
                 if (cloneData.shippingAddress.vehicleNo) setVehicleNo(String(cloneData.shippingAddress.vehicleNo));
                 if (cloneData.shippingAddress.transportMode) setTransportMode(String(cloneData.shippingAddress.transportMode));
                 if (cloneData.shippingAddress.salespersonName) setSalespersonName(String(cloneData.shippingAddress.salespersonName));
@@ -861,18 +858,6 @@ export default function NewInvoicePage() {
   // Calculate Additional Charges + Taxes
   let totalAdditionalCharges = 0;
   let additionalChargesTax = 0;
-  const freightVal = Number(freightAmount) || 0;
-  const freightTaxRate = rows.reduce((max, r) => Math.max(max, Number(r.taxRate) || 0), 0);
-  totalAdditionalCharges += freightVal;
-  if (freightVal > 0 && freightTaxRate > 0) {
-    const freightTax = (freightVal * freightTaxRate) / 100;
-    if (isInterState) {
-      totalIgst += freightTax;
-    } else {
-      totalCgst += freightTax / 2;
-      totalSgst += freightTax / 2;
-    }
-  }
   additionalCharges.forEach((c) => {
     const amt = Number(c.amount) || 0;
     totalAdditionalCharges += amt;
@@ -1491,15 +1476,14 @@ export default function NewInvoicePage() {
       }
     }
 
-    // 4. Validate Additional Information (Vehicle No., E-Way Bill No., Freight)
+    // 4. Validate Additional Information (Vehicle No. and E-Way Bill No.)
     const addInfoErrors = validateAdditionalInfo({
       transportMode,
       vehicleNo: vehicleNo || vehicleNumber,
       ewayBillNo: ewayBillNo || ewayBillNumber,
-      freightAmount,
     });
     const firstAddInfoError =
-      addInfoErrors.vehicleNo || addInfoErrors.ewayBillNo || addInfoErrors.freightAmount;
+      addInfoErrors.vehicleNo || addInfoErrors.ewayBillNo;
     if (firstAddInfoError) {
       setError(firstAddInfoError);
       setToastMessage(firstAddInfoError);
@@ -1520,16 +1504,13 @@ export default function NewInvoicePage() {
         ? Math.min(roundedGrandTotal, Math.max(0, Number(effectiveReceived) || 0))
         : 0;
 
-      const serializedAdditionalCharges = [
-        ...(freightVal > 0 ? [{ name: "Freight", amount: freightVal, taxRate: freightTaxRate }] : []),
-        ...additionalCharges
+      const serializedAdditionalCharges = additionalCharges
           .filter((c) => Number(c.amount) > 0)
           .map((c) => ({
             name: c.name?.trim() || "Additional Charge",
             amount: Number(c.amount),
             taxRate: Number(c.taxRate) || 0,
-          })),
-      ];
+          }));
 
       const invoicePayload: any = {
         category,
@@ -1574,7 +1555,6 @@ export default function NewInvoicePage() {
         ewayBillNumber: (ewayBillNo || ewayBillNumber).trim() || undefined,
         shippingAddress: {
           ...((quickSettings.showShippingAddress && shippingAddress) ? { address: shippingAddress } : {}),
-          ...(freightVal > 0 ? { freight: freightVal, freightAmount: freightVal, freightTaxRate } : {}),
           ...(vehicleNo || vehicleNumber ? { vehicleNo: (vehicleNo || vehicleNumber).trim() } : {}),
           ...((ewayBillNo || ewayBillNumber).trim() ? { ewayBillNo: (ewayBillNo || ewayBillNumber).trim() } : {}),
           ...(dispatchDate ? { dispatchDate } : {}),
@@ -1593,8 +1573,6 @@ export default function NewInvoicePage() {
               }
             : {}),
         },
-        freightAmount: freightVal > 0 ? freightVal : undefined,
-        freightTaxRate: freightVal > 0 ? freightTaxRate : undefined,
       };
 
       const submitIdempotencyKey =
@@ -2506,8 +2484,7 @@ export default function NewInvoicePage() {
                   onEwayBillNoChange={setEwayBillNo}
                   dispatchDate={dispatchDate}
                   onDispatchDateChange={setDispatchDate}
-                  freightAmount={freightAmount}
-                  onFreightAmountChange={setFreightAmount}
+                  showFreight={false}
                   salespersonName={salespersonName}
                   onSalespersonNameChange={setSalespersonName}
                   customFields={undefined}
@@ -2548,7 +2525,6 @@ export default function NewInvoicePage() {
                   subtotal={totalTaxable}
                   discount={discValue > 0 ? discValue : undefined}
                   preTaxRows={[
-                    ...(freightVal > 0 ? [{ label: "Freight", value: freightVal }] : []),
                     ...additionalCharges
                       .filter((charge) => Number(charge.amount) > 0)
                       .map((charge) => ({
