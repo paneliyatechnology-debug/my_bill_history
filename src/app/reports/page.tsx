@@ -5896,8 +5896,8 @@ export default function ReportsPage({
                 const u = (l.userName || "").toLowerCase();
                 const act = (l.action || "").toLowerCase();
                 const ent = (l.entityName || "").toLowerCase();
-                const id = (l.entityId || "").toLowerCase();
-                return u.includes(q) || act.includes(q) || ent.includes(q) || id.includes(q);
+                const reference = (l.referenceLabel || "").toLowerCase();
+                return u.includes(q) || act.includes(q) || ent.includes(q) || reference.includes(q);
               });
 
               const sortedLogs = sortRowsWithConfig(logs, sortConfig, (l: any, key: string) => {
@@ -5927,7 +5927,7 @@ export default function ReportsPage({
                             <SortableTh label="User / Performed By" sortKey="user" sortConfig={sortConfig} onSort={handleSort} />
                             <SortableTh label="Action" sortKey="action" sortConfig={sortConfig} onSort={handleSort} />
                             <SortableTh label="Module / Entity" sortKey="entity" sortConfig={sortConfig} onSort={handleSort} />
-                            <th>Reference ID</th>
+                            <th>Reference</th>
                             <th>Diff Summary</th>
                             <th className="text-right">Details</th>
                           </tr>
@@ -5969,8 +5969,13 @@ export default function ReportsPage({
                                     />
                                   </td>
                                   <td className="tabular-nums text-[#243247]">{l.entityName}</td>
-                                  <td className="tabular-nums font-mono text-[12px] text-[#66758A]">
-                                    {l.entityId ? (l.entityId.length > 12 ? l.entityId.slice(0, 12) + "..." : l.entityId) : "—"}
+                                  <td className="text-[#243247]">
+                                    <div className="text-[12px] font-medium leading-5">
+                                      {l.referenceLabel || `${l.entityName || "Record"} record`}
+                                    </div>
+                                    {l.referenceHint && (
+                                      <div className="text-[11px] leading-4 text-[#7B8798]">{l.referenceHint}</div>
+                                    )}
                                   </td>
                                   <td className="text-[#243247]">
                                     {changesCount > 0 ? (
