@@ -5662,134 +5662,105 @@ function SidebarSettingsView() {
     );
   };
 
+  const previewCollapsed = autoCollapse || defaultCollapsed;
+
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-bold text-[#0F172A] tracking-tight flex items-center gap-2">
-            <PanelLeft className="w-5 h-5 text-[#1677E8]" />
-            <span>{lang === "gu" ? "સાઇડબાર સેટિંગ્સ" : "Sidebar Settings"}</span>
-          </h1>
-          <p className="text-xs text-[#64748B] mt-1">
-            {lang === "gu"
-              ? "પેજ લોડ થતા સમયે સાઇડબાર ખુલ્લું રાખવું કે કોલેપ્સ કરવું તે કસ્ટમાઇઝ કરો."
-              : "Customize how the navigation sidebar behaves on page load and navigation."}
-          </p>
+    <div className="max-w-5xl space-y-5">
+      <div className="flex flex-col gap-3 rounded-2xl border border-[#E4EAF2] bg-white px-5 py-4 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-blue-100 bg-blue-50 text-[#1677E8]">
+            <PanelLeft className="h-5 w-5" />
+          </div>
+          <div>
+            <h1 className="text-lg font-bold tracking-tight text-[#0F172A]">
+              {lang === "gu" ? "સાઇડબાર સેટિંગ્સ" : "Sidebar Settings"}
+            </h1>
+            <p className="mt-0.5 text-xs text-[#64748B]">
+              {lang === "gu" ? "નેવિગેશનની default view તમારી work style પ્રમાણે સેટ કરો." : "Set the navigation view that best fits your workspace."}
+            </p>
+          </div>
         </div>
         {savedNotice && (
-          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
-            <Check className="w-3.5 h-3.5" />
+          <div className="inline-flex items-center gap-1.5 self-start rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 sm:self-auto">
+            <Check className="h-3.5 w-3.5" />
             <span>{savedNotice}</span>
           </div>
         )}
       </div>
 
-      {/* Auto-collapse toggle card */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] p-5 shadow-xs space-y-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-[#0F172A]">
-                {lang === "gu"
-                  ? "પેજ લોડ પર સાઇડબાર ઓટો-કોલેપ્સ કરો"
-                  : "Auto-collapse Sidebar on Page Load"}
-              </h2>
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${autoCollapse
-                    ? "bg-blue-50 text-[#1677E8] border border-blue-200"
-                    : "bg-slate-100 text-slate-600 border border-slate-200"
-                  }`}
-              >
-                {autoCollapse ? (lang === "gu" ? "ચાલુ (ON)" : "ON") : lang === "gu" ? "બંધ (OFF)" : "OFF"}
-              </span>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <section className="overflow-hidden rounded-2xl border border-[#E4EAF2] bg-white shadow-xs">
+          <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:px-6">
+            <div className="flex gap-3">
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1677E8]">
+                <Zap className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-bold text-[#0F172A]">
+                    {lang === "gu" ? "ઓટો-કોલેપ્સ" : "Auto-collapse"}
+                  </h2>
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${autoCollapse ? "bg-blue-100 text-[#1677E8]" : "bg-slate-100 text-slate-600"}`}>
+                    {autoCollapse ? (lang === "gu" ? "ચાલુ" : "ON") : lang === "gu" ? "બંધ" : "OFF"}
+                  </span>
+                </div>
+                <p className="mt-1 max-w-xl text-xs leading-relaxed text-[#64748B]">
+                  {lang === "gu" ? "ચalu રાખવાથી inner pages પર sidebar compact થાય છે અને વધુ workspace મળે છે." : "Collapse the navigation automatically on inner pages to create more working space."}
+                </p>
+              </div>
             </div>
-            <p className="text-xs text-[#64748B] leading-relaxed max-w-xl">
-              {lang === "gu"
-                ? "જો આ સેટિંગ ચાલુ (ON) હશે તો ડેશબોર્ડ સિવાયના બધા પેજ લોડ થતી વખતે સાઇડબાર આપમેળે કોલેપ્સ થઈ જશે. જો બંધ (OFF) હશે તો સાઇડબાર એમનેમ ખુલ્લું રહેશે."
-                : "When ON, the sidebar automatically collapses when loading or navigating to inner pages to maximize workspace width. When OFF, the sidebar stays open across pages."}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            role="switch"
-            aria-checked={autoCollapse}
-            onClick={handleToggleAutoCollapse}
-            className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-[#1677E8]/30 ${autoCollapse ? "bg-[#1677E8]" : "bg-slate-200"
-              }`}
-          >
-            <span
-              className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${autoCollapse ? "translate-x-5" : "translate-x-0"
-                }`}
-            />
-          </button>
-        </div>
-
-        {/* Default state when Auto-collapse is OFF */}
-        <div className="pt-4 border-t border-slate-100 space-y-3">
-          <div>
-            <h3 className="text-xs font-semibold text-[#0F172A]">
-              {lang === "gu"
-                ? "ડિફોલ્ટ સાઇડબાર સ્થિતિ (જ્યારે ઓટો-કોલેપ્સ બંધ હોય)"
-                : "Default Sidebar State (when Auto-collapse is OFF)"}
-            </h3>
-            <p className="text-[11px] text-[#64748B] mt-0.5">
-              {lang === "gu"
-                ? "સાઇડબાર ડિફોલ્ટ રીતે ખુલ્લું (Expanded) રાખવું કે નાનું (Collapsed) રાખવું તે પસંદ કરો."
-                : "Choose whether the sidebar should stay expanded or collapsed by default."}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
-              disabled={autoCollapse}
-              onClick={() => handleDefaultModeChange(false)}
-              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${!defaultCollapsed && !autoCollapse
-                  ? "border-[#1677E8] bg-[#EFF6FF]/60 ring-2 ring-[#1677E8]/15"
-                  : "border-slate-200 hover:border-slate-300 bg-white"
-                }`}
+              role="switch"
+              aria-checked={autoCollapse}
+              onClick={handleToggleAutoCollapse}
+              className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full p-0.5 transition-colors focus:outline-none focus:ring-2 focus:ring-[#1677E8]/30 ${autoCollapse ? "bg-[#1677E8]" : "bg-slate-200"}`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#0F172A]">
-                  {lang === "gu" ? "ખુલ્લું રાખો (Expanded)" : "Keep Expanded (Open)"}
-                </span>
-                {!defaultCollapsed && !autoCollapse && (
-                  <CheckCircle2 className="w-4 h-4 text-[#1677E8]" />
-                )}
-              </div>
-              <p className="text-[11px] text-[#64748B] mt-1">
-                {lang === "gu"
-                  ? "બધા મેનુ નામ સાથે પૂરું સાઇડબાર દેખાશે."
-                  : "Shows full sidebar with all menu labels visible."}
-              </p>
-            </button>
-
-            <button
-              type="button"
-              disabled={autoCollapse}
-              onClick={() => handleDefaultModeChange(true)}
-              className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${defaultCollapsed && !autoCollapse
-                  ? "border-[#1677E8] bg-[#EFF6FF]/60 ring-2 ring-[#1677E8]/15"
-                  : "border-slate-200 hover:border-slate-300 bg-white"
-                }`}
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#0F172A]">
-                  {lang === "gu" ? "કોલેપ્સ્ડ રાખો (Compact)" : "Keep Collapsed (Compact)"}
-                </span>
-                {defaultCollapsed && !autoCollapse && (
-                  <CheckCircle2 className="w-4 h-4 text-[#1677E8]" />
-                )}
-              </div>
-              <p className="text-[11px] text-[#64748B] mt-1">
-                {lang === "gu"
-                  ? "ફક્ત આઇકોન્સ દેખાશે, હોવર કરવાથી મેનુ ખુલશે."
-                  : "Shows compact icon-only sidebar across all pages."}
-              </p>
+              <span className={`h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${autoCollapse ? "translate-x-5" : "translate-x-0"}`} />
             </button>
           </div>
-        </div>
+
+          <div className="px-5 py-5 sm:px-6">
+            <div className="mb-3">
+              <h3 className="text-sm font-bold text-[#0F172A]">{lang === "gu" ? "Default display" : "Default display"}</h3>
+              <p className="mt-0.5 text-xs text-[#64748B]">
+                {autoCollapse
+                  ? (lang === "gu" ? "Auto-collapse ચાલુ છે; નીચેની પસંદગી auto-collapse બંધ હોય ત્યારે લાગુ પડશે." : "Auto-collapse is on. This choice will apply when it is turned off.")
+                  : (lang === "gu" ? "Sidebar કેવી રીતે ખુલવું જોઈએ તે પસંદ કરો." : "Choose how the sidebar should open by default.")}
+              </p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <button type="button" disabled={autoCollapse} onClick={() => handleDefaultModeChange(false)} className={`rounded-xl border p-4 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50 ${!defaultCollapsed && !autoCollapse ? "border-[#1677E8] bg-[#EFF6FF] ring-2 ring-[#1677E8]/10" : "border-slate-200 bg-white hover:border-blue-200 hover:bg-slate-50"}`}>
+                <div className="mb-3 flex h-9 w-full overflow-hidden rounded-md border border-slate-200 bg-white">
+                  <div className="w-3/5 border-r border-slate-100 bg-slate-50 p-1.5"><div className="h-1.5 w-3/4 rounded bg-[#1677E8]" /><div className="mt-1.5 h-1 w-full rounded bg-slate-200" /><div className="mt-1 h-1 w-4/5 rounded bg-slate-200" /></div>
+                  <div className="flex-1 p-2"><div className="h-1.5 w-full rounded bg-slate-100" /><div className="mt-2 h-1.5 w-4/5 rounded bg-slate-100" /></div>
+                </div>
+                <div className="flex items-center justify-between"><span className="text-xs font-bold text-[#0F172A]">{lang === "gu" ? "Expanded" : "Expanded"}</span>{!defaultCollapsed && !autoCollapse && <CheckCircle2 className="h-4 w-4 text-[#1677E8]" />}</div>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#64748B]">{lang === "gu" ? "મેનુના નામ અને icons બંને દેખાશે." : "Show icons and menu labels."}</p>
+              </button>
+              <button type="button" disabled={autoCollapse} onClick={() => handleDefaultModeChange(true)} className={`rounded-xl border p-4 text-left transition-all disabled:cursor-not-allowed disabled:opacity-50 ${defaultCollapsed && !autoCollapse ? "border-[#1677E8] bg-[#EFF6FF] ring-2 ring-[#1677E8]/10" : "border-slate-200 bg-white hover:border-blue-200 hover:bg-slate-50"}`}>
+                <div className="mb-3 flex h-9 w-full overflow-hidden rounded-md border border-slate-200 bg-white">
+                  <div className="w-10 border-r border-slate-100 bg-slate-50 p-1.5"><div className="mx-auto h-2 w-2 rounded-sm bg-[#1677E8]" /><div className="mx-auto mt-1.5 h-2 w-2 rounded-sm bg-slate-200" /></div>
+                  <div className="flex-1 p-2"><div className="h-1.5 w-full rounded bg-slate-100" /><div className="mt-2 h-1.5 w-4/5 rounded bg-slate-100" /></div>
+                </div>
+                <div className="flex items-center justify-between"><span className="text-xs font-bold text-[#0F172A]">{lang === "gu" ? "Compact" : "Compact"}</span>{defaultCollapsed && !autoCollapse && <CheckCircle2 className="h-4 w-4 text-[#1677E8]" />}</div>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#64748B]">{lang === "gu" ? "icons દેખાશે; hover પર menu labels દેખાશે." : "Show icons only; labels appear on hover."}</p>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <aside className="rounded-2xl border border-[#E4EAF2] bg-white p-4 shadow-xs lg:sticky lg:top-5">
+          <div className="flex items-center justify-between"><h2 className="text-sm font-bold text-[#0F172A]">{lang === "gu" ? "Live preview" : "Live preview"}</h2><span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#1677E8]">{previewCollapsed ? "Compact" : "Expanded"}</span></div>
+          <p className="mt-1 text-[11px] leading-relaxed text-[#64748B]">{lang === "gu" ? "તમારી પસંદગી મુજબ sidebar કેવી દેખાશે." : "Your sidebar will open in this style."}</p>
+          <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 p-2">
+            <div className={`min-h-[190px] rounded-lg border border-slate-200 bg-white p-2 transition-all ${previewCollapsed ? "w-12" : "w-full"}`}>
+              <div className="mb-3 flex items-center gap-2"><div className="h-5 w-5 shrink-0 rounded bg-[#1677E8]" />{!previewCollapsed && <div className="h-2 w-20 rounded bg-slate-300" />}</div>
+              {["Dashboard", "Sales", "Reports", "Settings"].map((item, index) => <div key={item} className={`mb-1.5 flex items-center gap-2 rounded-md px-1.5 py-1.5 ${index === 1 ? "bg-[#EFF6FF]" : ""}`}><div className={`h-3 w-3 shrink-0 rounded-sm ${index === 1 ? "bg-[#1677E8]" : "bg-slate-300"}`} />{!previewCollapsed && <span className={`h-1.5 rounded ${index === 1 ? "w-12 bg-[#1677E8]" : "w-14 bg-slate-200"}`} />}</div>)}
+            </div>
+          </div>
+          <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-[11px] text-slate-600"><span className="font-semibold text-slate-800">Tip:</span> {lang === "gu" ? "Workspace વધારે જોઈએ તો Compact પસંદ કરો." : "Choose Compact when you need more workspace."}</div>
+        </aside>
       </div>
     </div>
   );
