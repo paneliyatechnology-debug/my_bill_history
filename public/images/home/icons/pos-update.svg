@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="dashicons:update-alt">
+<path id="Vector" d="M8.55 13.5C9.15 10.5 11.85 8.25 15 8.25C17.25 8.25 19.05 9.3 20.25 10.95L22.8 7.95C21 5.85 18.15 4.5 15 4.5C9.75 4.5 5.4 8.4 4.65 13.5H1.5L6.75 19.5L12 13.5H8.55ZM23.25 10.5L18 16.5H21.45C20.7 19.5 18.15 21.75 15 21.75C12.75 21.75 10.95 20.7 9.75 19.05L7.2 21.9C9 24.15 11.85 25.5 15 25.5C20.25 25.5 24.6 21.6 25.35 16.5H28.5L23.25 10.5Z" fill="url(#paint0_linear_0_8)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_8" x1="1.5" y1="15" x2="28.5" y2="15" gradientUnits="userSpaceOnUse">
+<stop stop-color="#4338CA"/>
+<stop offset="0.923077" stop-color="#0F9D8A"/>
+</linearGradient>
+</defs>
+</svg>

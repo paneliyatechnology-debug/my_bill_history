@@ -1715,3 +1715,36 @@ input[class*="border-0"]:focus,
 html.mob-has-session #mob-landing-root {
   display: none;
 }
+
+/* Home landing typography scope: preserve Inter across headings and allow true 700 Bold weight */
+.home-landing-scope,
+.home-landing-scope h1,
+.home-landing-scope h2,
+.home-landing-scope h3,
+.home-landing-scope h4,
+.home-landing-scope h5,
+.home-landing-scope h6,
+.home-landing-scope p,
+.home-landing-scope span,
+.home-landing-scope a,
+.home-landing-scope button,
+.home-landing-scope input,
+.home-landing-scope select {
+  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.home-landing-scope .font-bold {
+  font-weight: 700 !important;
+}
+
+.home-landing-scope .font-semibold {
+  font-weight: 600 !important;
+}
+
+.home-landing-scope .font-medium {
+  font-weight: 500 !important;
+}
+
+.home-landing-scope .font-normal {
+  font-weight: 400 !important;
+}

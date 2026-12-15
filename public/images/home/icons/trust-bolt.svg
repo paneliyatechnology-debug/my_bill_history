@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="fa7-solid:bolt-lightning">
+<path id="Vector" d="M9.6 24L11.7375 6.9C11.8875 5.7 12.9075 4.8 14.1225 4.8H26.7675C27.8925 4.8 28.8 5.7075 28.8 6.8325C28.8 7.0725 28.755 7.32 28.6725 7.545L25.2 16.8H35.6475C37.1625 16.8 38.4 18.03 38.4 19.5525C38.4 20.1075 38.235 20.6475 37.92 21.105L23.505 42.18C23.0625 42.825 22.335 43.2075 21.5625 43.2075H21.345C20.1675 43.2075 19.2075 42.2475 19.2075 41.07C19.2075 40.8975 19.23 40.725 19.275 40.5525L22.8 26.4H12C10.6725 26.4 9.6 25.3275 9.6 24Z" fill="url(#paint0_linear_0_49)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_49" x1="9.6" y1="24.0037" x2="38.4" y2="24.0037" gradientUnits="userSpaceOnUse">
+<stop stop-color="#4338CA"/>
+<stop offset="0.923077" stop-color="#0F9D8A"/>
+</linearGradient>
+</defs>
+</svg>

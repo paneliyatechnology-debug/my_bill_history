@@ -1,0 +1,21 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="38" height="43" viewBox="0 0 38 43" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Mask group">
+<mask id="mask0_0_51" style="mask-type:luminance" maskUnits="userSpaceOnUse" x="0" y="0" width="38" height="43">
+<g id="Group">
+<g id="Group_2">
+<path id="Vector" d="M1 6.256L19.009 1L37 6.256V17.034C36.9993 22.5576 35.2608 27.9409 32.0309 32.4216C28.8009 36.9023 24.2431 40.2533 19.003 42C13.761 40.2541 9.20129 36.9028 5.9701 32.421C2.73891 27.9392 1.00008 22.5541 1 17.029V6.256Z" fill="white" stroke-width="2" stroke-linejoin="round" stroke="white"/>
+<path id="Vector_2" d="M10 20L17 27L29 15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+</g>
+</g>
+</mask>
+<g mask="url(#mask0_0_51)">
+<path id="Vector_3" d="M-5 -3H43V45H-5V-3Z" fill="url(#paint0_linear_0_51)"/>
+</g>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_51" x1="-5" y1="21" x2="43" y2="21" gradientUnits="userSpaceOnUse">
+<stop stop-color="#4338CA"/>
+<stop offset="0.923077" stop-color="#0F9D8A"/>
+</linearGradient>
+</defs>
+</svg>

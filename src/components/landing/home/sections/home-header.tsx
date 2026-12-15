@@ -1,0 +1,326 @@
+"use client";
+
+import React, { useState, useRef, useEffect } from "react";
+import Link from "next/link";
+import { Menu, X, ChevronRight } from "lucide-react";
+import { HOME_CONTAINER, SOLUTION_LINKS } from "../data/home-content";
+
+export interface HomeHeaderProps {
+  lang?: "en" | "gu";
+  onToggleLang?: () => void;
+  onOpenLogin?: () => void;
+  onOpenDemo?: () => void;
+}
+
+/** Fixed responsive top navigation bar for the public home landing page. */
+export function HomeHeader({
+  lang = "en",
+  onToggleLang,
+  onOpenLogin,
+  onOpenDemo,
+}: HomeHeaderProps) {
+  const [solutionOpen, setSolutionOpen] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const solutionRef = useRef<HTMLDivElement>(null);
+  const langRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (solutionRef.current && !solutionRef.current.contains(e.target as Node)) {
+        setSolutionOpen(false);
+      }
+      if (langRef.current && !langRef.current.contains(e.target as Node)) {
+        setLangOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const scrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      e.preventDefault();
+      const top = el.getBoundingClientRect().top + window.scrollY - 72;
+      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      setMobileMenuOpen(false);
+    }
+  };
+
+  return (
+    <>
+      <header className="fixed top-0 left-0 right-0 z-50 h-[64px] sm:h-[72px] bg-white border-b border-[#e2e8e4] shadow-[0px_1px_1px_0px_#00000014]">
+        <div
+          className={`${HOME_CONTAINER} h-full flex items-center justify-between gap-3 xl:gap-4`}
+        >
+          {/* Brand Logo */}
+          <Link
+            href="/"
+            className="relative h-[36px] w-[154px] sm:h-[42px] sm:w-[180px] xl:h-[48px] xl:w-[206px] shrink-0 overflow-hidden block"
+            aria-label="MyOwnBillBook Home"
+          >
+            <img
+              src="/images/home/brand/logo-growth.png"
+              alt="MyOwnBillBook"
+              className="absolute h-[146.6%] left-0 max-w-none top-[-20%] w-full pointer-events-none"
+            />
+          </Link>
+
+          {/* Desktop & Tablet-Landscape Navigation (1024px+) */}
+          <div className="hidden lg:flex items-center gap-5 xl:gap-[32px] min-[1440px]:gap-[44px] min-w-0">
+            <nav className="flex items-center gap-4 xl:gap-[28px] min-[1440px]:gap-[36px] text-[14px] xl:text-[16px] leading-[24px]">
+              <a
+                href="#top"
+                onClick={(e) => scrollToSection(e, "top")}
+                className="font-semibold text-[#4338ca] whitespace-nowrap hover:opacity-90 transition-opacity"
+              >
+                Home
+              </a>
+
+              {/* Solution Dropdown */}
+              <div ref={solutionRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setSolutionOpen((prev) => !prev)}
+                  className="flex items-center gap-[5px] font-medium text-[#171b35] hover:text-[#4338ca] whitespace-nowrap transition-colors cursor-pointer"
+                >
+                  <span>Solution</span>
+                  <span className="-rotate-90 flex items-center justify-center w-[14px] h-[14px]">
+                    <img
+                      src="/images/home/icons/chevron-solution.svg"
+                      alt=""
+                      width={14}
+                      height={14}
+                    />
+                  </span>
+                </button>
+
+                {solutionOpen && (
+                  <div className="absolute left-0 top-full mt-3 w-60 bg-white border border-[#e5e7ef] rounded-xl shadow-lg py-2 z-50">
+                    {SOLUTION_LINKS.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setSolutionOpen(false)}
+                        className="flex items-center justify-between px-4 py-2 text-[14px] font-medium text-[#171b35] hover:bg-[#eff2fd] hover:text-[#4338ca] transition-colors"
+                      >
+                        <span>{item.label}</span>
+                        <ChevronRight className="w-3.5 h-3.5 opacity-60" />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <a
+                href="#why-choose"
+                onClick={(e) => scrollToSection(e, "why-choose")}
+                className="font-medium text-[#171b35] hover:text-[#4338ca] whitespace-nowrap transition-colors"
+              >
+                Pricing
+              </a>
+
+              <a
+                href="#across-india"
+                onClick={(e) => scrollToSection(e, "across-india")}
+                className="font-medium text-[#171b35] hover:text-[#4338ca] whitespace-nowrap transition-colors"
+              >
+                About Us
+              </a>
+
+              <a
+                href="#multi-device"
+                onClick={(e) => scrollToSection(e, "multi-device")}
+                className="font-medium text-[#171b35] hover:text-[#4338ca] whitespace-nowrap transition-colors"
+              >
+                Desktop
+              </a>
+
+              <a
+                href="#download-app"
+                onClick={(e) => scrollToSection(e, "download-app")}
+                className="font-medium text-[#171b35] hover:text-[#4338ca] whitespace-nowrap transition-colors"
+              >
+                Mobile App
+              </a>
+            </nav>
+
+            <div className="flex items-center gap-4 xl:gap-[24px] min-[1440px]:gap-[32px] shrink-0">
+              {/* Language Dropdown */}
+              <div ref={langRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setLangOpen((prev) => !prev)}
+                  className="flex items-center gap-[5px] font-medium text-[14px] xl:text-[16px] leading-[24px] text-[#171b35] hover:text-[#4338ca] transition-colors cursor-pointer"
+                >
+                  <span>{lang === "gu" ? "GU" : "EN"}</span>
+                  <span className="-rotate-90 flex items-center justify-center w-[14px] h-[14px]">
+                    <img
+                      src="/images/home/icons/chevron-lang.svg"
+                      alt=""
+                      width={14}
+                      height={14}
+                    />
+                  </span>
+                </button>
+
+                {langOpen && (
+                  <div className="absolute right-0 top-full mt-3 w-36 bg-white border border-[#e5e7ef] rounded-xl shadow-lg py-1.5 z-50">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (lang !== "en" && onToggleLang) onToggleLang();
+                        setLangOpen(false);
+                      }}
+                      className={`w-full text-left px-4 py-2 text-[14px] font-medium hover:bg-[#eff2fd] cursor-pointer ${
+                        lang === "en" ? "text-[#4338ca] font-semibold" : "text-[#171b35]"
+                      }`}
+                    >
+                      English (EN)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (lang !== "gu" && onToggleLang) onToggleLang();
+                        setLangOpen(false);
+                      }}
+                      className={`w-full text-left px-4 py-2 text-[14px] font-medium hover:bg-[#eff2fd] cursor-pointer ${
+                        lang === "gu" ? "text-[#4338ca] font-semibold" : "text-[#171b35]"
+                      }`}
+                    >
+                      ગુજરાતી (GU)
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Login Button */}
+              {onOpenLogin ? (
+                <button
+                  type="button"
+                  onClick={onOpenLogin}
+                  className="w-[96px] xl:w-[116px] h-[38px] xl:h-[40px] rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[14px] xl:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center hover:opacity-95 transition-opacity cursor-pointer"
+                >
+                  Login
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="w-[96px] xl:w-[116px] h-[38px] xl:h-[40px] rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[14px] xl:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center hover:opacity-95 transition-opacity"
+                >
+                  Login
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* Mobile & Tablet Portrait Hamburger (< 1024px) */}
+          <div className="flex items-center gap-2.5 lg:hidden">
+            {onOpenLogin ? (
+              <button
+                type="button"
+                onClick={onOpenLogin}
+                className="h-[36px] px-4 rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[14px] font-semibold text-white cursor-pointer"
+              >
+                Login
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="h-[36px] px-4 rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[14px] font-semibold text-white flex items-center"
+              >
+                Login
+              </Link>
+            )}
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="p-2 rounded-[8px] border border-[#e5e7ef] text-[#171b35] bg-white cursor-pointer"
+              aria-label="Toggle Menu"
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile / Tablet / Landscape Scrollable Drawer */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden bg-white border-b border-[#e2e8e4] px-4 sm:px-6 md:px-10 py-4 shadow-lg space-y-3 max-h-[calc(100dvh-64px)] sm:max-h-[calc(100dvh-72px)] overflow-y-auto">
+            <nav className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[15px]">
+              <a
+                href="#top"
+                onClick={(e) => scrollToSection(e, "top")}
+                className="px-3 py-2 rounded-lg font-semibold text-[#4338ca] bg-[#eff2fd]"
+              >
+                Home
+              </a>
+              <Link
+                href="/features"
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-3 py-2 rounded-lg font-medium text-[#171b35] hover:bg-[#f8f9fd]"
+              >
+                Solution — All Features
+              </Link>
+              <a
+                href="#why-choose"
+                onClick={(e) => scrollToSection(e, "why-choose")}
+                className="px-3 py-2 rounded-lg font-medium text-[#171b35] hover:bg-[#f8f9fd]"
+              >
+                Pricing
+              </a>
+              <a
+                href="#across-india"
+                onClick={(e) => scrollToSection(e, "across-india")}
+                className="px-3 py-2 rounded-lg font-medium text-[#171b35] hover:bg-[#f8f9fd]"
+              >
+                About Us
+              </a>
+              <a
+                href="#multi-device"
+                onClick={(e) => scrollToSection(e, "multi-device")}
+                className="px-3 py-2 rounded-lg font-medium text-[#171b35] hover:bg-[#f8f9fd]"
+              >
+                Desktop
+              </a>
+              <a
+                href="#download-app"
+                onClick={(e) => scrollToSection(e, "download-app")}
+                className="px-3 py-2 rounded-lg font-medium text-[#171b35] hover:bg-[#f8f9fd]"
+              >
+                Mobile App
+              </a>
+            </nav>
+
+            <div className="pt-2 border-t border-[#e5e7ef] flex flex-wrap items-center justify-between gap-3">
+              {onToggleLang && (
+                <button
+                  type="button"
+                  onClick={onToggleLang}
+                  className="px-3 py-2 rounded-lg border border-[#e5e7ef] text-[13px] font-semibold text-[#171b35]"
+                >
+                  Language: {lang === "gu" ? "GU" : "EN"}
+                </button>
+              )}
+              {onOpenDemo && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenDemo();
+                  }}
+                  className="px-4 py-2 rounded-lg bg-[#0f9d8a]/10 text-[#0f9d8a] text-[13px] font-semibold"
+                >
+                  Book Free Demo
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Fixed Header Spacer */}
+      <div className="h-[64px] sm:h-[72px] w-full" aria-hidden="true" />
+    </>
+  );
+}
