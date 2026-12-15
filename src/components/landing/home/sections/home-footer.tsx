@@ -97,7 +97,7 @@ export function HomeFooter({
                 </span>
                 <div className="min-w-0">
                   <p className="text-[14px] sm:text-[15px] leading-[20px] font-semibold text-[#171b35]">
-                    +91 78945 61234
+                    +91 8849218118
                   </p>
                   <p className="text-[11.5px] sm:text-[12px] leading-[16px] font-medium text-[#667085]">
                     Mon - Sat, 9 AM to 7 PM
