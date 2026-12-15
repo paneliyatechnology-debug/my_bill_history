@@ -19,3 +19,7 @@ export {
   SetupFaqSection,
   type SetupFaqSectionProps,
 } from "./sections/setup-faq-section";
+export {
+  HomeFooter,
+  type HomeFooterProps,
+} from "./sections/home-footer";

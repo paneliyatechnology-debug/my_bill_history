@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { HOME_CONTAINER, TESTIMONIALS } from "../data/home-content";
+import { StoreBadgeButtons } from "./store-badge-buttons";
 
 export interface SocialProofSectionProps {
   onOpenSignup: (prefillPhone?: string) => void;
@@ -224,33 +225,11 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
               </form>
 
               {/* Google Play + App Store Badges */}
-              <div className="mt-4 sm:mt-6 xl:mt-[40px] flex items-center gap-3 lg:gap-5 xl:gap-[24px]">
-                <button
-                  type="button"
-                  onClick={() => onOpenSignup()}
-                  aria-label="Get it on Google Play"
-                  className="relative w-[150px] md:w-[152px] lg:w-[172px] xl:w-[188px] h-[44px] md:h-[46px] lg:h-[52px] xl:h-[56px] rounded-[8px] overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
-                >
-                  <img
-                    src="/images/home/download/store-badges.png"
-                    alt="Get it on Google Play"
-                    className="absolute h-[302.72%] left-[-14.55%] max-w-none top-[-168.48%] w-[129.3%]"
-                  />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => onOpenSignup()}
-                  aria-label="Download on the App Store"
-                  className="relative w-[142px] md:w-[144px] lg:w-[164px] xl:w-[178px] h-[44px] md:h-[46px] lg:h-[52px] xl:h-[56px] rounded-[8px] overflow-hidden cursor-pointer hover:opacity-90 transition-opacity"
-                >
-                  <img
-                    src="/images/home/download/store-badges.png"
-                    alt="Download on the App Store"
-                    className="absolute h-[273.04%] left-[-11.54%] max-w-none top-[-29.9%] w-[123.08%]"
-                  />
-                </button>
-              </div>
+              <StoreBadgeButtons
+                onClick={() => onOpenSignup()}
+                variant="large"
+                className="mt-4 sm:mt-6 xl:mt-[40px] gap-3 lg:gap-5 xl:gap-[24px]"
+              />
             </div>
 
             {/* Right Floating Smartphones Mockup */}

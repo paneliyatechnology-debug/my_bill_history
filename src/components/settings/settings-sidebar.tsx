@@ -9,17 +9,12 @@ import {
   User,
   Building2,
   FileText,
-  ShieldCheck,
-  Printer,
   Users,
-  Bell,
   Share2,
   CreditCard,
-  Gift,
   HelpCircle,
   LogOut,
   ArrowLeft,
-  Clock,
   KeyRound,
   PanelLeft,
 } from "lucide-react";
@@ -203,26 +198,32 @@ export function SettingsSidebar({ activeTab, onCloseMobile }: SettingsSidebarPro
 
   return (
     <>
-      <aside className="w-60 shrink-0 h-full bg-white border-r border-[#E2E8F0] flex flex-col justify-between select-none z-30">
+      <aside className="w-full lg:w-64 shrink-0 h-full bg-white lg:border-r border-[#E2E8F0] flex flex-col justify-between select-none z-30">
         {/* Top Section */}
         <div className="flex flex-col min-h-0 flex-1">
           {/* Back to Dashboard + Company Pill */}
-          <div className="p-3 border-b border-[#E2E8F0] space-y-2.5 bg-[#F8FAFC]/70 shrink-0">
+          <div className="p-3 border-b border-slate-200/80 space-y-2.5 bg-slate-50/70 shrink-0">
             <Link
               href="/"
               onClick={onCloseMobile}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#64748B] hover:text-[#0F172A] transition-colors group"
+              className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200/90 hover:border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 hover:text-[#0F172A] transition-all shadow-2xs group"
             >
-              <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-              <span>{lang === "gu" ? "મુખ્ય ડેશબોર્ડ પર જાઓ" : "Back to Dashboard"}</span>
+              <span className="inline-flex items-center gap-2">
+                <ArrowLeft className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#1677E8] group-hover:-translate-x-0.5 transition-all" />
+                <span>{lang === "gu" ? "મુખ્ય ડેશબોર્ડ પર જાઓ" : "Back to Dashboard"}</span>
+              </span>
             </Link>
 
-            <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white border border-[#E2E8F0]">
-              <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] text-[#1677E8] font-semibold text-xs flex items-center justify-center shrink-0 uppercase border border-[#BFDBFE]">
+            <div className="flex items-center gap-2.5 p-2.5 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
+              <div className="relative w-9 h-9 rounded-xl bg-gradient-to-br from-[#1677E8] to-[#2563EB] text-white font-bold text-sm flex items-center justify-center shrink-0 uppercase shadow-xs">
                 {initialLetter}
+                <span
+                  className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"
+                  aria-hidden="true"
+                />
               </div>
               <div className="flex flex-col min-w-0">
-                <span className="text-xs font-semibold text-[#0F172A] truncate leading-tight">
+                <span className="text-[13px] font-semibold text-[#0F172A] truncate leading-tight">
                   {displayName}
                 </span>
                 {displayPhone && (
@@ -235,14 +236,20 @@ export function SettingsSidebar({ activeTab, onCloseMobile }: SettingsSidebarPro
           </div>
 
           {/* Grouped Navigation */}
-          <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+          <nav
+            aria-label="Settings Navigation"
+            className="flex-1 overflow-y-auto px-2.5 py-3 space-y-3 scrollbar-thin scrollbar-thumb-slate-200"
+          >
             {navGroups.map((group) => {
               const items = group.items.filter((it) => isVisible(it.id));
               if (items.length === 0) return null;
 
               return (
-                <div key={group.title} className="space-y-1">
-                  <div className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                <div
+                  key={group.title}
+                  className="space-y-1 pt-2.5 border-t border-slate-100 first:border-t-0 first:pt-0"
+                >
+                  <div className="px-2.5 pb-0.5 text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#94A3B8]">
                     {lang === "gu" ? group.titleGujarati : group.title}
                   </div>
 
@@ -255,10 +262,10 @@ export function SettingsSidebar({ activeTab, onCloseMobile }: SettingsSidebarPro
                           key={item.id}
                           href={item.href}
                           onClick={onCloseMobile}
-                          className={`group w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
+                          className={`group relative w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-[13px] transition-all duration-150 ${
                             isActive
-                              ? "bg-[#EFF6FF] text-[#1677E8] font-semibold"
-                              : "text-[#475569] font-medium hover:text-[#0F172A] hover:bg-[#F8FAFC]"
+                              ? "bg-[#EFF6FF] text-[#1677E8] font-semibold ring-1 ring-[#BFDBFE]/80 shadow-2xs"
+                              : "text-[#475569] font-medium hover:text-[#0F172A] hover:bg-slate-50"
                           }`}
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
@@ -266,7 +273,7 @@ export function SettingsSidebar({ activeTab, onCloseMobile }: SettingsSidebarPro
                               className={
                                 isActive
                                   ? "text-[#1677E8]"
-                                  : "text-[#94A3B8] group-hover:text-[#475569]"
+                                  : "text-[#94A3B8] group-hover:text-[#475569] transition-colors"
                               }
                             >
                               {item.icon}
@@ -276,7 +283,7 @@ export function SettingsSidebar({ activeTab, onCloseMobile }: SettingsSidebarPro
                             </span>
                           </div>
 
-                          {item.badge && (
+                          {item.badge ? (
                             <span
                               className={`text-[9.5px] font-semibold px-1.5 py-0.5 rounded-full uppercase tracking-wide shrink-0 ${
                                 item.badge === "Active"
@@ -288,7 +295,12 @@ export function SettingsSidebar({ activeTab, onCloseMobile }: SettingsSidebarPro
                             >
                               {item.badge}
                             </span>
-                          )}
+                          ) : isActive ? (
+                            <span
+                              className="w-1.5 h-1.5 rounded-full bg-[#1677E8] shrink-0"
+                              aria-hidden="true"
+                            />
+                          ) : null}
                         </Link>
                       );
                     })}
@@ -300,26 +312,33 @@ export function SettingsSidebar({ activeTab, onCloseMobile }: SettingsSidebarPro
         </div>
 
         {/* Footer: Logout + Brand */}
-        <div className="p-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC]/60 space-y-2 shrink-0">
+        <div className="p-2.5 border-t border-slate-200/80 bg-slate-50/70 space-y-2 shrink-0">
           <button
             type="button"
             onClick={() => setShowLogoutModal(true)}
-            className="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#475569] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[12.5px] font-medium text-[#475569] hover:text-rose-600 hover:bg-rose-50/80 transition-colors cursor-pointer"
           >
             <LogOut className="w-4 h-4 text-[#94A3B8] shrink-0" strokeWidth={1.8} />
             <span>{lang === "gu" ? "લોગઆઉટ" : "Logout"}</span>
           </button>
 
-          <div className="px-2.5 pt-1 border-t border-[#E2E8F0]/70 flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
-            <Image
-              src="/logo-icon.png"
-              alt="MyOwnBillBook"
-              width={15}
-              height={15}
-              className="object-contain shrink-0"
-            />
-            <span className="text-[#0F172A]">MyOwn</span>
-            <span className="text-[#1677E8]">BillBook</span>
+          <div className="px-2.5 pt-2 border-t border-slate-200/70 flex items-center justify-between text-[11px] font-semibold text-slate-700">
+            <div className="flex items-center gap-1.5">
+              <Image
+                src="/logo-icon.png"
+                alt="MyOwnBillBook"
+                width={17}
+                height={17}
+                className="object-contain shrink-0"
+              />
+              <span>
+                <span className="text-[#0F172A]">MyOwn</span>
+                <span className="text-[#1677E8]">BillBook</span>
+              </span>
+            </div>
+            <span className="text-[10px] font-medium text-slate-500 bg-white border border-slate-200/80 px-2 py-0.5 rounded-full">
+              {lang === "gu" ? "સેટિંગ્સ" : "Settings"}
+            </span>
           </div>
         </div>
       </aside>

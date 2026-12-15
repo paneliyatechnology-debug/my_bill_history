@@ -10,8 +10,8 @@ import {
   BusinessReachSection,
   SocialProofSection,
   SetupFaqSection,
+  HomeFooter,
 } from "./home";
-import { Footer } from "../website/Footer";
 
 const BookDemoModal = dynamic(
   () => import("./book-demo-modal").then((m) => m.BookDemoModal),
@@ -75,7 +75,10 @@ export function MyownbillbookLanding() {
         <SetupFaqSection onScrollToDownload={handleScrollToDownload} />
       </main>
 
-      <Footer lang={lang} />
+      <HomeFooter
+        onOpenSignup={handleOpenSignup}
+        onScrollToDownload={handleScrollToDownload}
+      />
 
       {isDemoModalOpen && (
         <BookDemoModal

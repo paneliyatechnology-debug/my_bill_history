@@ -4,6 +4,11 @@ import {
   ShieldCheck,
   Headphones,
   FileText,
+  LayoutGrid,
+  Briefcase,
+  Star,
+  Gift,
+  BookOpen,
   type LucideIcon,
 } from "lucide-react";
 
@@ -390,5 +395,87 @@ export const FAQ_ITEMS: FaqItem[] = [
       "Yes. You can start with a free trial to explore GST billing, AI purchase scanning, POS counter checkout, and smart payment collections before choosing a plan.",
     iconBg: "bg-[#f4a340]",
     Icon: FileText,
+  },
+];
+
+export interface FooterColumn {
+  title: string;
+  iconBg: string;
+  Icon: LucideIcon;
+  links: Array<{ label: string; href: string }>;
+}
+
+export const FOOTER_COLUMNS: FooterColumn[] = [
+  {
+    title: "Software",
+    iconBg: "bg-[#4338ca]",
+    Icon: LayoutGrid,
+    links: [
+      { label: "Invoice Software", href: "/online-invoicing-software" },
+      { label: "Accounting Software", href: "/accounting-software" },
+      { label: "Inventory Management Software", href: "/inventory-management-software" },
+      { label: "POS Billing Software", href: "/pos-billing-software" },
+      { label: "e-Invoicing Software", href: "/gst-invoice-generator" },
+      { label: "e-Way Bill Software", href: "/delivery-challan" },
+      { label: "Billing Software for PC", href: "/free-billing-software" },
+    ],
+  },
+  {
+    title: "Business Solution",
+    iconBg: "bg-[#0f9d8a]",
+    Icon: Briefcase,
+    links: [
+      { label: "Retail", href: "/retail-billing-software" },
+      { label: "Distribution", href: "/wholesale-billing-software" },
+      { label: "Wholesale", href: "/wholesale-billing-software" },
+      { label: "Restaurant", href: "/restaurant-billing-software" },
+      { label: "Pharmacy", href: "/billing-software-for-small-business" },
+      { label: "Dairy", href: "/billing-software-for-small-business" },
+      { label: "Doctor", href: "/small-business-accounting-software" },
+    ],
+  },
+  {
+    title: "Popular Features",
+    iconBg: "bg-[#f4a340]",
+    Icon: Star,
+    links: [
+      { label: "GST Invoicing", href: "/gst-billing-software" },
+      { label: "Invoice Customization", href: "/invoice-generator" },
+      { label: "Barcode Scanning & Printing", href: "/pos-billing-software" },
+      { label: "GST Reports", href: "/features" },
+      { label: "Payment Reminders", href: "/payment-tracking-software" },
+      { label: "Scan & Email Bills", href: "/expense-management-software" },
+      { label: "Advanced Payment Collection", href: "/payment-tracking-software" },
+    ],
+  },
+  {
+    title: "Free Business Tools",
+    iconBg: "bg-[#0f9d8a]",
+    Icon: Gift,
+    links: [
+      { label: "Free Invoice Generator", href: "/invoice-generator" },
+      { label: "Free GST Calculator", href: "/gst-calculator" },
+      { label: "P&L Profit Calculator", href: "/profit-calculator" },
+      { label: "Final Payable Calculator", href: "/profit-calculator" },
+      { label: "Free Business Loan EMI Calculator", href: "/inventory-calculator" },
+      { label: "Free GST Rate Finder", href: "/gst-calculator" },
+    ],
+  },
+  {
+    title: "Resources",
+    iconBg: "bg-[#4338ca]",
+    Icon: BookOpen,
+    links: [
+      { label: "GST Guide", href: "/blog/how-to-calculate-cgst-sgst-and-igst" },
+      {
+        label: "GST Invoice Format",
+        href: "/blog/gst-invoice-format-and-mandatory-fields-india",
+      },
+      { label: "Quotation Format", href: "/quotation-software" },
+      { label: "Cash flow format", href: "/blog/double-entry-accounting-and-rojmel-for-smes" },
+      { label: "Bank Reconciliation", href: "/blog" },
+      { label: "Accounting Tips", href: "/blog/category/accounting" },
+      { label: "Product Updates", href: "/features" },
+    ],
   },
 ];

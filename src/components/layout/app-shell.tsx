@@ -481,14 +481,15 @@ const navigationSections: NavSection[] = [
         module: "settings",
         action: "view",
       },
-      {
-        name: "E-Invoice Settings",
-        nameGujarati: "ઈ-ઇનવોઇસ સેટિંગ્સ",
-        href: "/settings/e-invoice",
-        module: "settings",
-        action: "view",
-        planKey: "eInvoiceEwaybill",
-      },
+      // Temporarily hidden from Settings menu.
+      // {
+      //   name: "E-Invoice Settings",
+      //   nameGujarati: "ઈ-ઇનવોઇસ સેટિંગ્સ",
+      //   href: "/settings/e-invoice",
+      //   module: "settings",
+      //   action: "view",
+      //   planKey: "eInvoiceEwaybill",
+      // },
       {
         name: "User Management",
         nameGujarati: "કર્મચારી વ્યવસ્થાપન",
