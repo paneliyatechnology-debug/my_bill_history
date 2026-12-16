@@ -16,12 +16,12 @@ export function StoreBadgeButtons({
 }: StoreBadgeButtonsProps) {
   const playDims =
     variant === "compact"
-      ? "w-[136px] sm:w-[144px] xl:w-[148px] h-[42px] xl:h-[46px]"
-      : "w-[150px] md:w-[152px] lg:w-[172px] xl:w-[188px] h-[44px] md:h-[46px] lg:h-[52px] xl:h-[56px]";
+      ? "w-[122px] min-[375px]:w-[136px] sm:w-[144px] xl:w-[148px] h-[38px] min-[375px]:h-[42px] xl:h-[46px]"
+      : "w-[144px] min-[375px]:w-[150px] md:w-[152px] lg:w-[172px] xl:w-[188px] h-[42px] min-[375px]:h-[44px] md:h-[46px] lg:h-[52px] xl:h-[56px]";
   const appStoreDims =
     variant === "compact"
-      ? "w-[130px] sm:w-[138px] xl:w-[142px] h-[42px] xl:h-[46px]"
-      : "w-[142px] md:w-[144px] lg:w-[164px] xl:w-[178px] h-[44px] md:h-[46px] lg:h-[52px] xl:h-[56px]";
+      ? "w-[116px] min-[375px]:w-[130px] sm:w-[138px] xl:w-[142px] h-[38px] min-[375px]:h-[42px] xl:h-[46px]"
+      : "w-[136px] min-[375px]:w-[142px] md:w-[144px] lg:w-[164px] xl:w-[178px] h-[42px] min-[375px]:h-[44px] md:h-[46px] lg:h-[52px] xl:h-[56px]";
 
   return (
     <div className={`flex items-center ${className}`}>

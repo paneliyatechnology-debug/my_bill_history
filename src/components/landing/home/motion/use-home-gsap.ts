@@ -105,6 +105,31 @@ export function useHomeGsap(scopeRef: RefObject<HTMLElement | null>) {
             });
           });
 
+        // 4b. Feature Bento Cards (spring slide + pop)
+        gsap.utils
+          .toArray<HTMLElement>("[data-gsap='feature-grid']")
+          .forEach((grid) => {
+            const cards = grid.querySelectorAll<HTMLElement>(
+              "[data-gsap='feature-card']"
+            );
+            if (cards.length === 0) return;
+
+            gsap.from(cards, {
+              y: 18,
+              scale: 0.96,
+              opacity: 0,
+              duration: 0.26,
+              stagger: 0.055,
+              ease: "back.out(1.2)",
+              clearProps: "transform,opacity",
+              scrollTrigger: {
+                trigger: grid,
+                start: "top 95%",
+                once: true,
+              },
+            });
+          });
+
         // 5. Metric counters (5L+, 1Cr+, 7-Day, 99.9%)
         gsap.utils.toArray<HTMLElement>("[data-gsap='counter']").forEach((el) => {
           const target = Number(el.dataset.target || "0");

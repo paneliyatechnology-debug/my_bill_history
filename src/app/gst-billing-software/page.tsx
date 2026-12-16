@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SeoLandingPageTemplate } from "@/components/website/seo-landing-page";
+import { GstBillingSolutionPage } from "@/components/landing/solution/gst-billing-solution-page";
 import { SEO_LANDING_PAGES } from "@/lib/seo-landing-configs";
 import { withDefaultSocialImages } from "@/lib/seo-metadata";
 
@@ -23,5 +23,13 @@ export const metadata: Metadata = withDefaultSocialImages({
 });
 
 export default function GstBillingSoftwarePage() {
-  return <SeoLandingPageTemplate config={config} />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(config.jsonLd) }}
+      />
+      <GstBillingSolutionPage />
+    </>
+  );
 }

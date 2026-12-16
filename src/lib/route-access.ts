@@ -1,5 +1,7 @@
 export const PUBLIC_MARKETING_ROUTES = new Set<string>([
   "/intro",
+  "/solution",
+  "/solutions",
   "/features",
   "/gst-calculator",
   "/gst-billing-software",

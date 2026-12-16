@@ -884,6 +884,12 @@ textarea {
   animation: pulseGlowSlow 6s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-infinite {
+    animation: none !important;
+  }
+}
+
 /* ==========================================================================
    6. Features Dropdown Smooth Panel & Micro-Interactions
    ========================================================================== */

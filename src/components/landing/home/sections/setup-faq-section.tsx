@@ -15,8 +15,8 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
   return (
     <>
       {/* 14. 100% FREE COMPLETE ACCOUNT SETUP BANNER */}
-      <section className="mt-10 sm:mt-16 xl:mt-[128px] relative overflow-hidden bg-gradient-to-r from-[#2537F1] via-[#5B45F5] to-[#1CD6CE]">
-        <div className="max-w-[1440px] mx-auto relative min-h-[280px] md:min-h-[340px] xl:min-h-[380px] flex flex-col md:flex-row md:items-center">
+      <section className="mt-10 sm:mt-16 xl:mt-[128px] relative overflow-hidden bg-gradient-to-r from-[#2B43F3] via-[#4E4DF6] to-[#595BF8]">
+        <div className="max-w-[1440px] mx-auto relative min-h-[280px] md:min-h-[340px] xl:min-h-[400px] flex flex-col md:flex-row md:items-center">
           {/* Desktop & Tablet Background Specialist Image */}
           <div className="hidden md:block absolute inset-0 overflow-hidden">
             <img
@@ -33,7 +33,7 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
           {/* Left Overlay Content */}
           <div
             data-gsap="reveal"
-            className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-8 xl:pl-[72px] min-[1440px]:pl-[108px] pt-6 pb-4 md:py-8 xl:py-[36px] w-full md:max-w-[400px] lg:max-w-[540px] xl:max-w-[740px]"
+            className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-8 xl:pl-[72px] min-[1440px]:pl-[108px] pt-6 pb-4 md:py-8 xl:py-[40px] w-full md:max-w-[400px] lg:max-w-[540px] xl:max-w-[740px]"
           >
             <h2 className="text-[24px] leading-[32px] sm:text-[36px] sm:leading-[44px] md:text-[26px] md:leading-[34px] lg:text-[36px] lg:leading-[44px] xl:text-[48px] xl:leading-[56px] font-bold text-white max-w-[600px]">
               100% Free Complete{" "}
@@ -134,7 +134,7 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
                   <div
                     data-gsap="stagger-item"
                     key={item.question}
-                    className="bg-white border border-[#e5e7ef] rounded-[10px] sm:rounded-[12px] overflow-hidden transition-colors"
+                    className="bg-white border border-[#e5e7ef] rounded-[12px] sm:rounded-[16px] overflow-hidden transition-colors"
                   >
                     <button
                       type="button"
