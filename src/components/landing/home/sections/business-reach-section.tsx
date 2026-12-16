@@ -12,6 +12,15 @@ export interface BusinessReachSectionProps {
   onScrollToDownload: () => void;
 }
 
+const WHY_CHOOSE_MOBILE_ORDERS = [
+  "order-1 lg:order-none",
+  "order-2 lg:order-none",
+  "order-3 lg:order-none",
+  "order-5 lg:order-none",
+  "order-6 lg:order-none",
+  "order-4 lg:order-none",
+] as const;
+
 /** Sections 8–11: Why Choose cards, Multi-device showcase, Built for Every Business, and Across India reach. */
 export function BusinessReachSection({
   onScrollToDownload,
@@ -43,11 +52,11 @@ export function BusinessReachSection({
             data-gsap="stagger-group"
             className="mt-5 sm:mt-10 xl:mt-[64px] grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5 xl:gap-[24px]"
           >
-            {WHY_CHOOSE_CARDS.map((card) => (
+            {WHY_CHOOSE_CARDS.map((card, idx) => (
               <div
                 data-gsap="stagger-item"
                 key={card.title}
-                className="relative min-h-[92px] sm:min-h-[116px] xl:min-h-[124px] rounded-[12px] sm:rounded-[16px] overflow-hidden p-3 sm:p-5 xl:p-[24px] flex flex-col justify-center bg-[#f8f9fd] hover:-translate-y-0.5 hover:shadow-xs transition-all duration-200"
+                className={`relative min-h-[92px] sm:min-h-[116px] xl:min-h-[124px] rounded-[12px] sm:rounded-[16px] overflow-hidden p-3 sm:p-5 xl:p-[24px] flex flex-col justify-center bg-[#f8f9fd] hover:-translate-y-0.5 hover:shadow-xs transition-all duration-200 ${WHY_CHOOSE_MOBILE_ORDERS[idx] ?? ""}`}
               >
                 <img
                   src={card.bgImage}
