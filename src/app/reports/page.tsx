@@ -14,7 +14,9 @@ import { EmailExcelModal } from "./components/email-excel-modal";
 import { ExportFormat } from "../../lib/export/export-types";
 import { buildSpreadsheetAttachment } from "@/lib/email-document-attachments";
 import {
+  buildSalesRegisterSpreadsheetRows,
   exportReportData,
+  fetchAllSalesRegister,
   formatPartyLedgerNarration,
 } from "./lib/report-export-adapter";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
@@ -248,6 +250,48 @@ function matchesStaffFilter(invoice: any, staffFilter: string): boolean {
     .join(" ")
     .toLowerCase();
   return staffValue.includes(staffFilter.toLowerCase());
+}
+
+/** Shared filter for Sales Register & Sales Summary across KPIs, table, and Excel export. */
+function filterSalesRegisterInvoices(
+  rawList: any[],
+  opts: {
+    query: string;
+    status: string;
+    invoiceType: string;
+    staff: string;
+    isStaffSummary: boolean;
+  }
+): any[] {
+  const q = (opts.query || "").trim().toLowerCase();
+  return rawList.filter((inv: any) => {
+    if (q) {
+      const partyName = (inv.partyName || inv.party?.name || "Cash Sale").toLowerCase();
+      const invNum = (inv.invoiceNumber || "").toLowerCase();
+      const gstin = (inv.partyGstin || inv.party?.gstin || "").toLowerCase();
+      const phone = (inv.partyPhone || inv.party?.phone || "").toLowerCase();
+      if (!partyName.includes(q) && !invNum.includes(q) && !gstin.includes(q) && !phone.includes(q)) {
+        return false;
+      }
+    }
+    if (opts.status && opts.status !== "ALL") {
+      const st = (inv.status || "").toUpperCase();
+      if (opts.status === "Paid" && st !== "PAID") return false;
+      if (opts.status === "Unpaid" && st !== "UNPAID") return false;
+      if (opts.status === "Partially Paid" && st !== "PARTIALLY_PAID" && st !== "PARTIAL") return false;
+    }
+    if (opts.invoiceType && opts.invoiceType !== "ALL") {
+      const mode = (inv.paymentMode || "").toLowerCase();
+      const isCredit =
+        mode === "credit" ||
+        Number(inv.balanceAmount || 0) > 0 ||
+        Number(inv.paidAmount ?? 0) < Number(inv.grandTotal ?? 0);
+      if (opts.invoiceType === "credit" && !isCredit) return false;
+      if (opts.invoiceType === "cash" && isCredit) return false;
+    }
+    if (opts.isStaffSummary && !matchesStaffFilter(inv, opts.staff)) return false;
+    return true;
+  });
 }
 
 export default function ReportsPage({
@@ -679,7 +723,7 @@ export default function ReportsPage({
       switch (activeTab) {
         case "sales-register":
         case "sales-summary":
-          data = await apiClient.get("/reports/sales-register", params);
+          data = await fetchAllSalesRegister(params);
           break;
         case "bill-wise-profit":
           data = await apiClient.get("/reports/bill-wise-profit", params);
@@ -795,7 +839,7 @@ export default function ReportsPage({
           data = await apiClient.get("/reports/hsn-sales-summary", params);
           break;
         default:
-          data = await apiClient.get("/reports/sales-register", params);
+          data = await fetchAllSalesRegister(params);
           break;
       }
       // Ignore a stale request if the user changed tab/period before its API
@@ -831,9 +875,40 @@ export default function ReportsPage({
     if (!reportData) return;
     setIsExporting(true);
     try {
+      let exportPayload = reportData;
+      if (activeTab === "gstr-1") {
+        exportPayload = { ...reportData, _activeSubTab: gstr1SubTab };
+      } else if (activeTab === "sales-register" || activeTab === "sales-summary") {
+        const rawList = reportData.items || reportData.invoices || [];
+        const hasFilters = Boolean(
+          (filterPartyQuery || "").trim() ||
+            (filterInvoiceStatus && filterInvoiceStatus !== "ALL") ||
+            (filterInvoiceType && filterInvoiceType !== "ALL") ||
+            (activeTab === "sales-summary" && filterStaff && filterStaff !== "ALL")
+        );
+        const filteredRows = filterSalesRegisterInvoices(rawList, {
+          query: filterPartyQuery,
+          status: filterInvoiceStatus,
+          invoiceType: filterInvoiceType,
+          staff: filterStaff,
+          isStaffSummary: activeTab === "sales-summary",
+        });
+        const filterParts: string[] = [];
+        if (filterPartyQuery.trim()) filterParts.push(`Search: ${filterPartyQuery.trim()}`);
+        if (filterInvoiceStatus !== "ALL") filterParts.push(`Status: ${filterInvoiceStatus}`);
+        if (filterInvoiceType !== "ALL") filterParts.push(`Type: ${filterInvoiceType}`);
+        if (activeTab === "sales-summary" && filterStaff !== "ALL") filterParts.push(`Staff: ${filterStaff}`);
+        exportPayload = {
+          ...reportData,
+          items: filteredRows,
+          invoices: filteredRows,
+          _isFiltered: hasFilters,
+          _filterDescription: filterParts.join(" | ") || undefined,
+        };
+      }
       await exportReportData({
         tab: activeTab,
-        reportData: activeTab === "gstr-1" ? { ...reportData, _activeSubTab: gstr1SubTab } : reportData,
+        reportData: exportPayload,
         startDate,
         endDate,
         company: {
@@ -887,33 +962,12 @@ export default function ReportsPage({
 
     if (activeTab === "sales-register" || activeTab === "sales-summary") {
       const rawList = reportData.items || reportData.invoices || [];
-      const filtered = rawList.filter((inv: any) => {
-        if (q) {
-          const partyName = (inv.partyName || inv.party?.name || "Cash Sale").toLowerCase();
-          const invNum = (inv.invoiceNumber || "").toLowerCase();
-          const gstin = (inv.partyGstin || inv.party?.gstin || "").toLowerCase();
-          const phone = (inv.partyPhone || inv.party?.phone || "").toLowerCase();
-          if (!partyName.includes(q) && !invNum.includes(q) && !gstin.includes(q) && !phone.includes(q)) {
-            return false;
-          }
-        }
-        if (filterInvoiceStatus && filterInvoiceStatus !== "ALL") {
-          const st = (inv.status || "").toUpperCase();
-          if (filterInvoiceStatus === "Paid" && st !== "PAID") return false;
-          if (filterInvoiceStatus === "Unpaid" && st !== "UNPAID") return false;
-          if (filterInvoiceStatus === "Partially Paid" && st !== "PARTIALLY_PAID" && st !== "PARTIAL") return false;
-        }
-        if (filterInvoiceType && filterInvoiceType !== "ALL") {
-          const mode = (inv.paymentMode || "").toLowerCase();
-          const isCredit =
-            mode === "credit" ||
-            Number(inv.balanceAmount || 0) > 0 ||
-            Number(inv.paidAmount ?? 0) < Number(inv.grandTotal ?? 0);
-          if (filterInvoiceType === "credit" && !isCredit) return false;
-          if (filterInvoiceType === "cash" && isCredit) return false;
-        }
-        if (activeTab === "sales-summary" && !matchesStaffFilter(inv, filterStaff)) return false;
-        return true;
+      const filtered = filterSalesRegisterInvoices(rawList, {
+        query: q,
+        status: filterInvoiceStatus,
+        invoiceType: filterInvoiceType,
+        staff: filterStaff,
+        isStaffSummary: activeTab === "sales-summary",
       });
       const totalTaxable = filtered.reduce((s: number, inv: any) => s + Number(inv.taxableAmount || 0), 0);
       const totalGst = filtered.reduce(
@@ -1426,31 +1480,12 @@ export default function ReportsPage({
                     );
                   }
 
-                  const q = (filterPartyQuery || "").trim().toLowerCase();
-                  const invoicesList = rawList.filter((inv: any) => {
-                    if (q) {
-                      const partyName = (inv.partyName || inv.party?.name || "Cash Sale").toLowerCase();
-                      const invNum = (inv.invoiceNumber || "").toLowerCase();
-                      const gstin = (inv.partyGstin || inv.party?.gstin || "").toLowerCase();
-                      const phone = (inv.partyPhone || inv.party?.phone || "").toLowerCase();
-                      if (!partyName.includes(q) && !invNum.includes(q) && !gstin.includes(q) && !phone.includes(q)) {
-                        return false;
-                      }
-                    }
-                    if (filterInvoiceStatus && filterInvoiceStatus !== "ALL") {
-                      const st = (inv.status || "").toUpperCase();
-                      if (filterInvoiceStatus === "Paid" && st !== "PAID") return false;
-                      if (filterInvoiceStatus === "Unpaid" && st !== "UNPAID") return false;
-                      if (filterInvoiceStatus === "Partially Paid" && st !== "PARTIALLY_PAID" && st !== "PARTIAL") return false;
-                    }
-                    if (filterInvoiceType && filterInvoiceType !== "ALL") {
-                      const mode = (inv.paymentMode || "").toLowerCase();
-                      const isCredit = mode === "credit" || Number(inv.balanceAmount || 0) > 0 || (Number(inv.paidAmount ?? 0) < Number(inv.grandTotal ?? 0));
-                      if (filterInvoiceType === "credit" && !isCredit) return false;
-                      if (filterInvoiceType === "cash" && isCredit) return false;
-                    }
-                    if (activeTab === "sales-summary" && !matchesStaffFilter(inv, filterStaff)) return false;
-                    return true;
+                  const invoicesList = filterSalesRegisterInvoices(rawList, {
+                    query: filterPartyQuery,
+                    status: filterInvoiceStatus,
+                    invoiceType: filterInvoiceType,
+                    staff: filterStaff,
+                    isStaffSummary: activeTab === "sales-summary",
                   });
 
                   if (invoicesList.length === 0) {
@@ -6707,7 +6742,17 @@ export default function ReportsPage({
       reportName={currentTabMeta.label}
       onSendReportEmail={async (to, caName) => {
         const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
-        const rows = reportData?.transactions || reportData?.entries || reportData?.items || reportData?.invoices || reportData?.parties || [];
+        const isSalesReg = activeTab === "sales-register" || activeTab === "sales-summary";
+        const rawRows = isSalesReg
+          ? filterSalesRegisterInvoices(reportData?.items || reportData?.invoices || [], {
+              query: filterPartyQuery,
+              status: filterInvoiceStatus,
+              invoiceType: filterInvoiceType,
+              staff: filterStaff,
+              isStaffSummary: activeTab === "sales-summary",
+            })
+          : reportData?.transactions || reportData?.entries || reportData?.items || reportData?.invoices || reportData?.parties || [];
+        const rows = isSalesReg ? buildSalesRegisterSpreadsheetRows(rawRows) : rawRows;
         const result = await sendAppEmail({
           to, category: "report", companyName,
           subject: `${currentTabMeta.label} — ${companyName}`,
@@ -6734,9 +6779,18 @@ export default function ReportsPage({
       lang={lang}
       onSendEmail={async (email, notes) => {
         const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
-        const reportRows =
-          reportData?.transactions || reportData?.entries || reportData?.items ||
-          reportData?.invoices || reportData?.parties || reportData?.balances || [];
+        const isSalesReg = activeTab === "sales-register" || activeTab === "sales-summary";
+        const rawReportRows = isSalesReg
+          ? filterSalesRegisterInvoices(reportData?.items || reportData?.invoices || [], {
+              query: filterPartyQuery,
+              status: filterInvoiceStatus,
+              invoiceType: filterInvoiceType,
+              staff: filterStaff,
+              isStaffSummary: activeTab === "sales-summary",
+            })
+          : reportData?.transactions || reportData?.entries || reportData?.items ||
+            reportData?.invoices || reportData?.parties || reportData?.balances || [];
+        const reportRows = isSalesReg ? buildSalesRegisterSpreadsheetRows(rawReportRows) : rawReportRows;
         const result = await sendAppEmail({
           to: email,
           category: "report",

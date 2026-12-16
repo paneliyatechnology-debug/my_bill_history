@@ -8,7 +8,8 @@ import { apiClient } from "../../../lib/api-client";
 import { useAuth } from "../../../context/auth-context";
 import { DataTable, GstFrame, Panel, useGstPeriod, DataTablePagination } from "../../../components/gst/gst-kit";
 import { CustomSelect } from "@/components/ui/dropdown-system";
-import { Download, Search, FileText, ArrowUpDown } from "lucide-react";
+import { Download, Search, FileText, ArrowUpDown, FileSpreadsheet } from "lucide-react";
+import { exportReportData, fetchAllSalesRegister } from "../../reports/lib/report-export-adapter";
 
 function formatInr(val: string | number | undefined | null): string {
   const num = Number(val) || 0;
@@ -51,10 +52,9 @@ function Body() {
     setLoading(true);
     setError(null);
     try {
-      const res = await apiClient.get<any>("/reports/sales-register", {
+      const res = await fetchAllSalesRegister({
         fromDate: period.fromDate,
         toDate: period.toDate,
-        limit: 100,
         category: category || undefined,
         status: status || undefined,
       });
@@ -80,6 +80,31 @@ function Body() {
   });
 
   const summary = data?.summary || {};
+
+  const handleExportExcel = async () => {
+    try {
+      await exportReportData({
+        tab: "sales-register",
+        reportData: {
+          ...data,
+          items,
+          invoices: items,
+          _isFiltered: Boolean(search || category || status),
+        },
+        startDate: period.fromDate,
+        endDate: period.toDate,
+        company: {
+          legalName: currentCompany?.legalName,
+          tradeName: currentCompany?.tradeName,
+          gstin: currentCompany?.gstin,
+          city: currentCompany?.city,
+        },
+        format: "xlsx",
+      });
+    } catch (e: any) {
+      alert("Failed to export Excel: " + (e.message || "Unknown error"));
+    }
+  };
 
   const handleExportCsv = async () => {
     try {
@@ -178,14 +203,25 @@ function Body() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="inline-flex items-center gap-1.5 h-10 px-3.5 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-[13px] font-semibold text-slate-700 shadow-sm transition-all"
-          >
-            <Download className="w-4 h-4 text-slate-500" />
-            <span>Export CSV</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportExcel}
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 bg-emerald-600 hover:bg-emerald-700 rounded-xl text-[13px] font-semibold text-white shadow-sm transition-all cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              <span>Export Excel</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 h-10 px-3.5 bg-white border border-slate-300 hover:border-slate-400 rounded-xl text-[13px] font-semibold text-slate-700 shadow-sm transition-all cursor-pointer"
+            >
+              <Download className="w-4 h-4 text-slate-500" />
+              <span>Export CSV</span>
+            </button>
+          </div>
         </div>
 
         {/* Sales Table */}

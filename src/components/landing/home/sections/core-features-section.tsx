@@ -21,7 +21,10 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
       <section className="mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
           <div className="grid grid-cols-1 md:grid-cols-12 xl:grid-cols-[minmax(0,704px)_1fr] gap-5 sm:gap-8 xl:gap-[24px] items-center">
-            <div className="md:col-span-7 xl:col-span-1 relative w-full aspect-[704/320] rounded-[16px] sm:rounded-[28px] xl:rounded-[40px] border border-[#e5e7ef] overflow-hidden bg-white">
+            <div
+              data-gsap="reveal"
+              className="md:col-span-7 xl:col-span-1 relative w-full aspect-[704/320] rounded-[16px] sm:rounded-[28px] xl:rounded-[40px] border border-[#e5e7ef] overflow-hidden bg-white"
+            >
               <img
                 src="/images/home/features/invoice-templates-dashboard.png"
                 alt="Modern Invoice Settings Template Dashboard"
@@ -29,7 +32,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
               />
             </div>
 
-            <div className="md:col-span-5 xl:col-span-1">
+            <div data-gsap="reveal" className="md:col-span-5 xl:col-span-1">
               <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
                 <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
                   Beautiful Templates
@@ -63,7 +66,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
       <section className="mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
           <div className="grid grid-cols-1 md:grid-cols-12 xl:grid-cols-[minmax(0,600px)_1fr] gap-5 sm:gap-8 md:gap-6 xl:gap-[24px] items-center">
-            <div className="md:col-span-6 xl:col-span-1">
+            <div data-gsap="reveal" className="md:col-span-6 xl:col-span-1">
               <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
                 <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
                   AI Powered Purchase Entry
@@ -117,8 +120,14 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
             </div>
 
             {/* Right Purchase Scan Cards */}
-            <div className="md:col-span-6 xl:col-span-1 grid grid-cols-2 gap-2.5 sm:gap-5 xl:gap-[24px] items-start max-w-[380px] sm:max-w-[540px] md:max-w-[620px] mx-auto w-full">
-              <div className="relative w-full aspect-[324.7/500.3] rounded-[12px] sm:rounded-[16px] overflow-hidden shadow-xs border border-[#e5e7ef]/60 bg-white">
+            <div
+              data-gsap="stagger-group"
+              className="md:col-span-6 xl:col-span-1 grid grid-cols-2 gap-2.5 sm:gap-5 xl:gap-[24px] items-start max-w-[380px] sm:max-w-[540px] md:max-w-[620px] mx-auto w-full"
+            >
+              <div
+                data-gsap="stagger-item"
+                className="relative w-full aspect-[324.7/500.3] rounded-[12px] sm:rounded-[16px] overflow-hidden shadow-xs border border-[#e5e7ef]/60 bg-white"
+              >
                 <img
                   src="/images/home/features/ai-purchase-scan.png"
                   alt="Purchase Bill Scan Preview"
@@ -126,7 +135,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
                 />
               </div>
 
-              <div className="flex flex-col gap-2 sm:gap-[17px]">
+              <div data-gsap="stagger-item" className="flex flex-col gap-2 sm:gap-[17px]">
                 <div className="relative w-full aspect-[271.69/479.32] rounded-[12px] sm:rounded-[16px] overflow-hidden shadow-xs border border-[#e5e7ef]/60 bg-white">
                   <img
                     src="/images/home/features/ai-purchase-scan.png"
@@ -151,7 +160,10 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
       <section className="mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
           <div className="relative grid grid-cols-1 md:grid-cols-12 xl:grid-cols-[minmax(0,496px)_1fr] gap-5 sm:gap-8 md:gap-6 xl:gap-[24px] items-center">
-            <div className="order-2 md:order-1 md:col-span-5 xl:col-span-1 relative w-full max-w-[320px] sm:max-w-[400px] md:max-w-[440px] xl:max-w-[496px] mx-auto md:mx-0 aspect-[496/626] rounded-[14px] sm:rounded-[16px] border border-[#e5e7ef] overflow-hidden bg-white">
+            <div
+              data-gsap="reveal"
+              className="order-2 md:order-1 md:col-span-5 xl:col-span-1 relative w-full max-w-[320px] sm:max-w-[400px] md:max-w-[440px] xl:max-w-[496px] mx-auto md:mx-0 aspect-[496/626] rounded-[14px] sm:rounded-[16px] border border-[#e5e7ef] overflow-hidden bg-white"
+            >
               <img
                 src="/images/home/features/pos-billing-dashboard.png"
                 alt="Fast Checkout POS Billing Dashboard"
@@ -159,7 +171,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
               />
             </div>
 
-            <div className="order-1 md:order-2 md:col-span-7 xl:col-span-1 relative">
+            <div data-gsap="reveal" className="order-1 md:order-2 md:col-span-7 xl:col-span-1 relative">
               <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
                 <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
                   Fast &amp; Easy Billing
@@ -232,7 +244,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
       <section className="mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
           <div className="grid grid-cols-1 md:grid-cols-12 xl:grid-cols-[minmax(0,496px)_1fr] gap-5 sm:gap-8 md:gap-6 xl:gap-[24px] items-center">
-            <div className="md:col-span-6 lg:col-span-5 xl:col-span-1">
+            <div data-gsap="reveal" className="md:col-span-6 lg:col-span-5 xl:col-span-1">
               <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
                 <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
                   Smart Collection
@@ -252,11 +264,15 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
                 effortlessly.
               </p>
 
-              <div className="mt-4 sm:mt-6 xl:mt-[32px] space-y-2.5 sm:space-y-3 xl:space-y-[16px]">
+              <div
+                data-gsap="stagger-group"
+                className="mt-4 sm:mt-6 xl:mt-[32px] space-y-2.5 sm:space-y-3 xl:space-y-[16px]"
+              >
                 {COLLECTION_CARDS.map((item) => (
                   <div
+                    data-gsap="stagger-item"
                     key={item.title}
-                    className="bg-white border border-[#e5e7ef] rounded-[12px] sm:rounded-[16px] min-h-[60px] sm:min-h-[72px] xl:min-h-[88px] p-2.5 sm:p-3 xl:p-[16px] flex items-center gap-3 md:gap-2.5 lg:gap-3.5 xl:gap-[16px]"
+                    className="bg-white border border-[#e5e7ef] rounded-[12px] sm:rounded-[16px] min-h-[60px] sm:min-h-[72px] xl:min-h-[88px] p-2.5 sm:p-3 xl:p-[16px] flex items-center gap-3 md:gap-2.5 lg:gap-3.5 xl:gap-[16px] hover:-translate-y-0.5 hover:shadow-xs transition-all duration-200"
                   >
                     <div className="relative w-[40px] h-[40px] sm:w-[44px] sm:h-[44px] lg:w-[48px] lg:h-[48px] xl:w-[56px] xl:h-[56px] shrink-0 flex items-center justify-center">
                       <div className={`absolute inset-0 rounded-[8px] ${item.boxBg}`} />
@@ -288,7 +304,10 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
               </Link>
             </div>
 
-            <div className="md:col-span-6 lg:col-span-7 xl:col-span-1 relative w-full aspect-[704/571] rounded-[16px] sm:rounded-[20px] xl:rounded-[24px] border border-[#e5e7ef] overflow-hidden bg-white">
+            <div
+              data-gsap="reveal"
+              className="md:col-span-6 lg:col-span-7 xl:col-span-1 relative w-full aspect-[704/571] rounded-[16px] sm:rounded-[20px] xl:rounded-[24px] border border-[#e5e7ef] overflow-hidden bg-white"
+            >
               <img
                 src="/images/home/features/collections-dashboard.png"
                 alt="Collections Dashboard UI"

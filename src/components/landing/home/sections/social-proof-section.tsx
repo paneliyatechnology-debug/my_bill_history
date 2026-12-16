@@ -30,7 +30,7 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
       {/* 12. TRUSTED BY SMALL BUSINESSES ACROSS INDIA — TESTIMONIALS */}
       <section className="mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
-          <div className="max-w-[808px] mx-auto text-center">
+          <div data-gsap="reveal" className="max-w-[808px] mx-auto text-center">
             <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
               <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
                 Trusted &amp; Loved by Business
@@ -49,11 +49,15 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
             </p>
           </div>
 
-          <div className="mt-4 md:mt-14 xl:mt-[98px] flex overflow-x-auto snap-x snap-mandatory gap-4 pt-9 pb-4 -mx-4 px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0 md:pt-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-3 md:gap-4 lg:gap-[20px] xl:gap-[24px]">
+          <div
+            data-gsap="stagger-group"
+            className="mt-4 md:mt-14 xl:mt-[98px] flex overflow-x-auto snap-x snap-mandatory gap-4 pt-9 pb-4 -mx-4 px-4 sm:-mx-6 sm:px-6 md:mx-0 md:px-0 md:pt-0 md:pb-0 md:overflow-visible md:grid md:grid-cols-3 md:gap-4 lg:gap-[20px] xl:gap-[24px]"
+          >
             {TESTIMONIALS.map((card, idx) => (
               <div
+                data-gsap="stagger-item"
                 key={idx}
-                className={`relative w-[84%] sm:w-[66%] md:w-auto shrink-0 snap-center bg-white border border-solid ${card.borderColor} ${card.shadowColor} rounded-[20px] xl:rounded-[24px] p-3.5 md:p-3 lg:p-4 flex flex-col justify-between min-h-[310px] lg:min-h-[360px] xl:min-h-[390px]`}
+                className={`relative w-[84%] sm:w-[66%] md:w-auto shrink-0 snap-center bg-white border border-solid ${card.borderColor} ${card.shadowColor} rounded-[20px] xl:rounded-[24px] p-3.5 md:p-3 lg:p-4 flex flex-col justify-between min-h-[310px] lg:min-h-[360px] xl:min-h-[390px] hover:-translate-y-1 transition-transform duration-200`}
               >
                 {/* Floating tilted turnover pill */}
                 <div
@@ -156,7 +160,7 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
       <section id="download-app" className="mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
           <div className="grid grid-cols-1 md:grid-cols-12 xl:grid-cols-[minmax(0,659px)_1fr] gap-5 sm:gap-8 md:gap-6 xl:gap-[40px] items-center">
-            <div className="md:col-span-7 xl:col-span-1">
+            <div data-gsap="reveal" className="md:col-span-7 xl:col-span-1">
               <h2 className="text-[26px] leading-[34px] sm:text-[38px] sm:leading-[46px] md:text-[34px] md:leading-[42px] lg:text-[42px] lg:leading-[50px] xl:text-[48px] xl:leading-[56px] font-bold text-[#171b35] max-w-[602px]">
                 Start Using <span className="text-[#4338ca]">MyOwn</span>
                 <span className="text-[#0f9d8a]">Bill</span>
@@ -233,7 +237,10 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
             </div>
 
             {/* Right Floating Smartphones Mockup */}
-            <div className="md:col-span-5 xl:col-span-1 relative w-full max-w-[260px] sm:max-w-[360px] xl:max-w-[445px] mx-auto aspect-[445/400] overflow-hidden">
+            <div
+              data-gsap="float-slow"
+              className="md:col-span-5 xl:col-span-1 relative w-full max-w-[260px] sm:max-w-[360px] xl:max-w-[445px] mx-auto aspect-[445/400] overflow-hidden"
+            >
               <img
                 src="/images/home/download/smartphones-mockup.png"
                 alt="MyOwnBillBook Mobile App Screens"

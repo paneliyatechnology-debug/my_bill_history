@@ -5,6 +5,87 @@ import {
 } from "../../../lib/export/export-types";
 import { executeExport } from "../../../lib/export/export-engine";
 import { formatNarrationWithBank } from "@/lib/payment-modes";
+import { apiClient } from "@/lib/api-client";
+
+/**
+ * Fetches all pages of /reports/sales-register so Excel exports and totals
+ * include every invoice in the period instead of truncating at page 1.
+ */
+export async function fetchAllSalesRegister(params: Record<string, any>): Promise<any> {
+  const pageLimit = 200;
+  const firstRes = await apiClient.get<any>("/reports/sales-register", {
+    ...params,
+    page: 1,
+    limit: pageLimit,
+  });
+
+  if (!firstRes || typeof firstRes !== "object") return firstRes;
+
+  const unwrapList = (res: any): any[] =>
+    Array.isArray(res?.items)
+      ? res.items
+      : Array.isArray(res?.invoices)
+      ? res.invoices
+      : Array.isArray(res?.data?.items)
+      ? res.data.items
+      : Array.isArray(res?.data?.invoices)
+      ? res.data.invoices
+      : Array.isArray(res?.data)
+      ? res.data
+      : [];
+
+  const firstItems = unwrapList(firstRes);
+  const pagination = firstRes.pagination || firstRes.data?.pagination || firstRes.meta || {};
+  const totalCount = Number(pagination.total ?? pagination.totalCount ?? firstRes.totalCount ?? firstItems.length);
+  const totalPages = Math.min(
+    50,
+    Math.max(
+      Number(pagination.totalPages ?? firstRes.totalPages ?? 1),
+      totalCount > firstItems.length ? Math.ceil(totalCount / pageLimit) : 1
+    )
+  );
+
+  if (totalPages <= 1) {
+    return firstRes;
+  }
+
+  const pageNums = Array.from({ length: totalPages - 1 }, (_, i) => i + 2);
+  const restPages = await Promise.all(
+    pageNums.map((p) =>
+      apiClient
+        .get<any>("/reports/sales-register", {
+          ...params,
+          page: p,
+          limit: pageLimit,
+        })
+        .catch(() => null)
+    )
+  );
+
+  const mergedItems = [...firstItems];
+  for (const res of restPages) {
+    if (res) mergedItems.push(...unwrapList(res));
+  }
+
+  if (firstRes.data && typeof firstRes.data === "object" && !Array.isArray(firstRes.data)) {
+    return {
+      ...firstRes,
+      data: {
+        ...firstRes.data,
+        items: mergedItems,
+        invoices: mergedItems,
+      },
+      items: mergedItems,
+      invoices: mergedItems,
+    };
+  }
+
+  return {
+    ...firstRes,
+    items: mergedItems,
+    invoices: mergedItems,
+  };
+}
 
 export interface ReportExportParams {
   tab: string;
@@ -67,6 +148,140 @@ function num(val: any): number {
   return isNaN(n) ? 0 : n;
 }
 
+const formatReadableEnum = (val: any): string => {
+  if (val === null || val === undefined) return "";
+  const str = String(val).trim();
+  if (!str) return "";
+  if (str.includes("_") || /^[A-Z0-9]+$/.test(str)) {
+    return str
+      .toLowerCase()
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
+  return str;
+};
+
+/** Exact 17 columns shared by Sales Register Download Excel and Email Excel exports. */
+export function getSalesRegisterColumns(): ExportColumn[] {
+  return [
+    {
+      header: "Invoice Number",
+      format: (_, r) => r.invoiceNumber || "",
+      type: "string",
+    },
+    {
+      header: "Invoice Date",
+      format: (_, r) => r.invoiceDate || "",
+      type: "date",
+    },
+    {
+      header: "Category",
+      format: (_, r) => formatReadableEnum(r.category) || "",
+      type: "string",
+    },
+    {
+      header: "Status",
+      format: (_, r) => formatReadableEnum(r.status) || "",
+      type: "string",
+      align: "center",
+    },
+    {
+      header: "Party Name",
+      format: (_, r) => r.partyName || r.party?.name || "Cash Sale",
+      type: "string",
+    },
+    {
+      header: "Branch Name",
+      format: (_, r) => r.branchName || r.branch?.name || "",
+      type: "string",
+    },
+    {
+      header: "Place of Supply",
+      format: (_, r) => r.placeOfSupply ?? "",
+      type: "string",
+    },
+    {
+      header: "Payment Mode",
+      format: (_, r) => formatReadableEnum(r.paymentMode) || "",
+      type: "string",
+    },
+    {
+      header: "Taxable Amount",
+      format: (_, r) => num(r.taxableAmount ?? r.totalTaxable),
+      type: "currency",
+      align: "right",
+    },
+    {
+      header: "CGST Amount",
+      format: (_, r) => num(r.cgstAmount),
+      type: "currency",
+      align: "right",
+    },
+    {
+      header: "SGST Amount",
+      format: (_, r) => num(r.sgstAmount),
+      type: "currency",
+      align: "right",
+    },
+    {
+      header: "IGST Amount",
+      format: (_, r) => num(r.igstAmount),
+      type: "currency",
+      align: "right",
+    },
+    {
+      header: "Cess Amount",
+      format: (_, r) => num(r.cessAmount),
+      type: "currency",
+      align: "right",
+    },
+    {
+      header: "Round Off",
+      format: (_, r) => num(r.roundOff),
+      type: "currency",
+      align: "right",
+    },
+    {
+      header: "Grand Total",
+      format: (_, r) => num(r.grandTotal),
+      type: "currency",
+      align: "right",
+    },
+    {
+      header: "Paid Amount",
+      format: (_, r) => num(r.paidAmount),
+      type: "currency",
+      align: "right",
+    },
+    {
+      header: "Balance Amount",
+      format: (_, r) =>
+        num(r.balanceAmount ?? r.balanceDue ?? Math.max(0, num(r.grandTotal) - num(r.paidAmount))),
+      type: "currency",
+      align: "right",
+    },
+  ];
+}
+
+/** Builds plain row objects matching the Download Excel columns for Email/CA Excel attachments. */
+export function buildSalesRegisterSpreadsheetRows(invoices: any[]): Record<string, string | number>[] {
+  const cols = getSalesRegisterColumns();
+  return invoices.map((inv) => {
+    const out: Record<string, string | number> = {};
+    for (const col of cols) {
+      const val = col.format ? col.format(undefined, inv) : "";
+      if (col.type === "currency") {
+        out[col.header] = Number(num(val).toFixed(2));
+      } else if (col.type === "date" && typeof val === "string" && val.includes("T")) {
+        out[col.header] = val.split("T")[0];
+      } else {
+        out[col.header] = val ?? "";
+      }
+    }
+    return out;
+  });
+}
+
 /**
  * Format currency in Indian locale without symbol (for PDF & tables)
  */
@@ -108,40 +323,57 @@ export async function exportReportData(params: ReportExportParams): Promise<void
   // 1. SALES REGISTER & SUMMARY
   if (tab === "sales-register" || tab === "sales-summary") {
     const invoices: any[] = reportData.invoices || reportData.items || (Array.isArray(reportData) ? reportData : []);
-    const columns: ExportColumn[] = [
-      { header: "Invoice No", key: "invoiceNumber", type: "string" },
-      { header: "Date", key: "invoiceDate", type: "date" },
-      { header: "Customer Name", key: "partyName", type: "string" },
-      { header: "Customer GSTIN", key: "partyGstin", type: "string" },
-      { header: "Taxable Amount", key: "totalTaxable", type: "currency", align: "right" },
-      { header: "CGST", key: "cgstAmount", type: "currency", align: "right" },
-      { header: "SGST", key: "sgstAmount", type: "currency", align: "right" },
-      { header: "IGST", key: "igstAmount", type: "currency", align: "right" },
-      { header: "Grand Total", key: "grandTotal", type: "currency", align: "right" },
-      { header: "Paid Amount", key: "paidAmount", type: "currency", align: "right" },
-      { header: "Balance Due", key: "balanceDue", type: "currency", align: "right" },
-      { header: "Status", key: "status", type: "string", align: "center" },
-    ];
+    const columns = getSalesRegisterColumns();
+
+    const rowTaxable = invoices.reduce((s, r) => s + num(r.taxableAmount ?? r.totalTaxable), 0);
+    const rowCgst = invoices.reduce((s, r) => s + num(r.cgstAmount), 0);
+    const rowSgst = invoices.reduce((s, r) => s + num(r.sgstAmount), 0);
+    const rowIgst = invoices.reduce((s, r) => s + num(r.igstAmount), 0);
+    const rowCess = invoices.reduce((s, r) => s + num(r.cessAmount), 0);
+    const rowRoundOff = invoices.reduce((s, r) => s + num(r.roundOff), 0);
+    const rowGrandTotal = invoices.reduce((s, r) => s + num(r.grandTotal), 0);
+    const rowPaid = invoices.reduce((s, r) => s + num(r.paidAmount), 0);
+    const rowBalance = invoices.reduce(
+      (s, r) => s + num(r.balanceAmount ?? r.balanceDue ?? Math.max(0, num(r.grandTotal) - num(r.paidAmount))),
+      0
+    );
 
     const sum = reportData.summary || {};
+    const useRowTotals = Boolean(reportData._isFiltered);
+    const totalTaxable = useRowTotals ? rowTaxable : (sum.totalTaxable ?? sum.taxableAmount ?? rowTaxable);
+    const totalCgst = useRowTotals ? rowCgst : (sum.totalCgst ?? rowCgst);
+    const totalSgst = useRowTotals ? rowSgst : (sum.totalSgst ?? rowSgst);
+    const totalIgst = useRowTotals ? rowIgst : (sum.totalIgst ?? rowIgst);
+    const totalCess = useRowTotals ? rowCess : (sum.totalCess ?? rowCess);
+    const totalRoundOff = useRowTotals ? rowRoundOff : (sum.totalRoundOff ?? rowRoundOff);
+    const totalTax = useRowTotals
+      ? rowCgst + rowSgst + rowIgst
+      : (sum.totalTax ?? (num(totalCgst) + num(totalSgst) + num(totalIgst)));
+    const totalGrand = useRowTotals ? rowGrandTotal : (sum.totalGrandTotal ?? sum.grandTotal ?? rowGrandTotal);
+    const totalPaid = useRowTotals ? rowPaid : (sum.totalPaid ?? rowPaid);
+    const totalBalance = useRowTotals ? rowBalance : (sum.totalBalance ?? rowBalance);
+
     const metadata: ExportMetadata = {
       ...baseMetadata,
       title: "Sales Register (Outward Tax Invoices)",
       fileName: `Sales_Register_${startDate}_to_${endDate}`,
+      filterDescription: reportData._filterDescription,
       summaryCards: [
-        { label: "Total Invoices", value: sum.totalInvoices || invoices.length },
-        { label: "Taxable Amount", value: `₹${inr(sum.totalTaxable || sum.taxableAmount)}` },
-        { label: "Total Tax", value: `₹${inr(sum.totalTax)}` },
-        { label: "Grand Total", value: `₹${inr(sum.totalGrandTotal || sum.grandTotal)}`, color: "success" },
+        { label: "Total Invoices", value: useRowTotals ? invoices.length : (sum.totalInvoices ?? invoices.length) },
+        { label: "Taxable Amount", value: `₹${inr(totalTaxable)}` },
+        { label: "Total Tax", value: `₹${inr(totalTax)}` },
+        { label: "Grand Total", value: `₹${inr(totalGrand)}`, color: "success" },
       ],
       totals: {
-        "Taxable Amount": sum.totalTaxable ?? sum.taxableAmount,
-        CGST: sum.totalCgst,
-        SGST: sum.totalSgst,
-        IGST: sum.totalIgst,
-        "Grand Total": sum.totalGrandTotal ?? sum.grandTotal,
-        "Paid Amount": sum.totalPaid,
-        "Balance Due": sum.totalBalance,
+        "Taxable Amount": totalTaxable,
+        "CGST Amount": totalCgst,
+        "SGST Amount": totalSgst,
+        "IGST Amount": totalIgst,
+        "Cess Amount": totalCess,
+        "Round Off": totalRoundOff,
+        "Grand Total": totalGrand,
+        "Paid Amount": totalPaid,
+        "Balance Amount": totalBalance,
       },
     };
 

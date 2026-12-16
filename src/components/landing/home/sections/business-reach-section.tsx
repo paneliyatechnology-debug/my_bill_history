@@ -21,7 +21,7 @@ export function BusinessReachSection({
       {/* 8. WHY CHOOSE MYOWNBILLBOOK */}
       <section id="why-choose" className="mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
-          <div className="max-w-[808px] mx-auto text-center">
+          <div data-gsap="reveal" className="max-w-[808px] mx-auto text-center">
             <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
               <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
                 Why Choose MyOwnBillBook?
@@ -39,11 +39,15 @@ export function BusinessReachSection({
             </p>
           </div>
 
-          <div className="mt-5 sm:mt-10 xl:mt-[64px] grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5 xl:gap-[24px]">
+          <div
+            data-gsap="stagger-group"
+            className="mt-5 sm:mt-10 xl:mt-[64px] grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5 xl:gap-[24px]"
+          >
             {WHY_CHOOSE_CARDS.map((card) => (
               <div
+                data-gsap="stagger-item"
                 key={card.title}
-                className="relative min-h-[92px] sm:min-h-[116px] xl:min-h-[124px] rounded-[12px] sm:rounded-[16px] overflow-hidden p-3 sm:p-5 xl:p-[24px] flex flex-col justify-center bg-[#f8f9fd]"
+                className="relative min-h-[92px] sm:min-h-[116px] xl:min-h-[124px] rounded-[12px] sm:rounded-[16px] overflow-hidden p-3 sm:p-5 xl:p-[24px] flex flex-col justify-center bg-[#f8f9fd] hover:-translate-y-0.5 hover:shadow-xs transition-all duration-200"
               >
                 <img
                   src={card.bgImage}
@@ -70,7 +74,7 @@ export function BusinessReachSection({
       <section id="multi-device" className="mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
           <div className="grid grid-cols-1 md:grid-cols-12 xl:grid-cols-[minmax(0,600px)_1fr] gap-5 sm:gap-8 md:gap-6 xl:gap-[16px] items-center">
-            <div className="md:col-span-6 xl:col-span-1">
+            <div data-gsap="reveal" className="md:col-span-6 xl:col-span-1">
               <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
                 <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
                   The Real Multi Device Experience
@@ -101,7 +105,14 @@ export function BusinessReachSection({
                     />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-[18px] leading-[22px] md:text-[18px] md:leading-[24px] lg:text-[24px] lg:leading-[30px] xl:text-[28px] xl:leading-[36px] font-semibold text-[#171b35]">
+                    <p
+                      data-gsap="counter"
+                      data-start="90"
+                      data-target="99.9"
+                      data-decimals="1"
+                      data-suffix="%"
+                      className="text-[18px] leading-[22px] md:text-[18px] md:leading-[24px] lg:text-[24px] lg:leading-[30px] xl:text-[28px] xl:leading-[36px] font-semibold text-[#171b35]"
+                    >
                       99.9%
                     </p>
                     <p className="mt-[2px] xl:mt-[4px] text-[11.5px] leading-[15px] md:text-[11.5px] md:leading-[15px] lg:text-[14px] lg:leading-[20px] xl:text-[16px] xl:leading-[24px] font-medium text-[#667085]">
@@ -141,7 +152,10 @@ export function BusinessReachSection({
               </button>
             </div>
 
-            <div className="md:col-span-6 xl:col-span-1 relative w-full aspect-[676.75/451.17] max-w-[340px] sm:max-w-[520px] md:max-w-[677px] mx-auto md:ml-auto">
+            <div
+              data-gsap="reveal"
+              className="md:col-span-6 xl:col-span-1 relative w-full aspect-[676.75/451.17] max-w-[340px] sm:max-w-[520px] md:max-w-[677px] mx-auto md:ml-auto"
+            >
               <img
                 src="/images/home/features/multidevice-mockup.png"
                 alt="MyOwnBillBook Laptop and Mobile Mockup"
@@ -166,7 +180,7 @@ export function BusinessReachSection({
                 />
               </div>
 
-              <div className="md:py-6 md:pr-5 lg:py-8 lg:pr-6 xl:py-[32px] xl:pr-[32px]">
+              <div data-gsap="reveal" className="md:py-6 md:pr-5 lg:py-8 lg:pr-6 xl:py-[32px] xl:pr-[32px]">
                 <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
                   <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
                     Built for Every Business
@@ -185,9 +199,13 @@ export function BusinessReachSection({
                   brings everything together in one simple, powerful platform.
                 </p>
 
-                <div className="mt-4 md:mt-5 xl:mt-[36px] grid grid-cols-3 lg:grid-cols-6 gap-2.5 lg:gap-4 xl:gap-5">
+                <div
+                  data-gsap="stagger-group"
+                  className="mt-4 md:mt-5 xl:mt-[36px] grid grid-cols-3 lg:grid-cols-6 gap-2.5 lg:gap-4 xl:gap-5"
+                >
                   {BUSINESS_TYPES.map((biz) => (
                     <div
+                      data-gsap="stagger-item"
                       key={biz.label}
                       className="flex flex-col items-center text-center"
                     >
@@ -287,7 +305,13 @@ export function BusinessReachSection({
                 {/* 3 Amber Metrics */}
                 <div className="mt-4 sm:mt-6 xl:mt-[40px] grid grid-cols-3 gap-2.5 sm:gap-6 lg:gap-4 xl:flex xl:items-start xl:gap-[48px]">
                   <div>
-                    <p className="text-[26px] leading-[32px] sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px] xl:text-[56px] xl:leading-[64px] font-bold text-[#f4a340]">
+                    <p
+                      data-gsap="counter"
+                      data-start="0"
+                      data-target="5"
+                      data-suffix="L+"
+                      className="text-[26px] leading-[32px] sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px] xl:text-[56px] xl:leading-[64px] font-bold text-[#f4a340]"
+                    >
                       5L+
                     </p>
                     <p className="mt-[2px] xl:mt-[8px] text-[11.5px] leading-[15px] sm:text-[15px] sm:leading-[22px] lg:text-[14px] lg:leading-[20px] xl:text-[18px] xl:leading-[28px] font-semibold text-[#171b35]">
@@ -295,7 +319,13 @@ export function BusinessReachSection({
                     </p>
                   </div>
                   <div>
-                    <p className="text-[26px] leading-[32px] sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px] xl:text-[56px] xl:leading-[64px] font-bold text-[#f4a340]">
+                    <p
+                      data-gsap="counter"
+                      data-start="0"
+                      data-target="1"
+                      data-suffix="Cr+"
+                      className="text-[26px] leading-[32px] sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px] xl:text-[56px] xl:leading-[64px] font-bold text-[#f4a340]"
+                    >
                       1Cr+
                     </p>
                     <p className="mt-[2px] xl:mt-[8px] text-[11.5px] leading-[15px] sm:text-[15px] sm:leading-[22px] lg:text-[14px] lg:leading-[20px] xl:text-[18px] xl:leading-[28px] font-semibold text-[#171b35]">
@@ -303,7 +333,13 @@ export function BusinessReachSection({
                     </p>
                   </div>
                   <div>
-                    <p className="text-[26px] leading-[32px] sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px] xl:text-[56px] xl:leading-[64px] font-bold text-[#f4a340]">
+                    <p
+                      data-gsap="counter"
+                      data-start="1"
+                      data-target="7"
+                      data-suffix="-Day"
+                      className="text-[26px] leading-[32px] sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px] xl:text-[56px] xl:leading-[64px] font-bold text-[#f4a340]"
+                    >
                       7-Day
                     </p>
                     <p className="mt-[2px] xl:mt-[8px] text-[11.5px] leading-[15px] sm:text-[15px] sm:leading-[22px] lg:text-[14px] lg:leading-[20px] xl:text-[18px] xl:leading-[28px] font-semibold text-[#171b35]">

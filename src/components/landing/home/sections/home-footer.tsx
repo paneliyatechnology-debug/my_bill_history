@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Headphones, Phone, Mail } from "lucide-react";
+import { Phone, Mail } from "lucide-react";
 import { HOME_CONTAINER, FOOTER_COLUMNS } from "../data/home-content";
 import { StoreBadgeButtons } from "./store-badge-buttons";
 
@@ -22,9 +22,15 @@ export function HomeFooter({
     <footer className="bg-white pt-4 sm:pt-6 xl:pt-[16px] pb-8 sm:pb-10 xl:pb-[48px]">
       <div className={HOME_CONTAINER}>
         {/* Top Row: Left Brand + App Download Card & Right Need Help Card */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 xl:gap-[24px]">
+        <div
+          data-gsap="stagger-group"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 xl:gap-[24px]"
+        >
           {/* Left Card */}
-          <div className="lg:col-span-7 bg-white border border-[#e5e7ef] rounded-[16px] sm:rounded-[20px] xl:rounded-[24px] p-5 sm:p-7 xl:p-[32px] flex flex-col justify-between">
+          <div
+            data-gsap="stagger-item"
+            className="lg:col-span-7 bg-white border border-[#e5e7ef] rounded-[16px] sm:rounded-[20px] xl:rounded-[24px] p-5 sm:p-7 xl:p-[32px] flex flex-col justify-between"
+          >
             <div>
               {/* Brand Logo */}
               <Link
@@ -72,11 +78,18 @@ export function HomeFooter({
           </div>
 
           {/* Right Card: Need Help? */}
-          <div className="lg:col-span-5 bg-white border border-[#e5e7ef] rounded-[16px] sm:rounded-[20px] xl:rounded-[24px] p-5 sm:p-7 xl:p-[32px] flex flex-col justify-between">
+          <div
+            data-gsap="stagger-item"
+            className="lg:col-span-5 bg-white border border-[#e5e7ef] rounded-[16px] sm:rounded-[20px] xl:rounded-[24px] p-5 sm:p-7 xl:p-[32px] flex flex-col justify-between"
+          >
             <div className="flex items-center gap-3.5">
-              <div className="w-[42px] h-[42px] sm:w-[48px] sm:h-[48px] rounded-[10px] bg-[#4338ca] text-white flex items-center justify-center shrink-0">
-                <Headphones className="w-[20px] h-[20px] sm:w-[22px] sm:h-[22px]" strokeWidth={2} />
-              </div>
+              <img
+                src="/images/home/icons/need-help.svg"
+                alt=""
+                width={56}
+                height={56}
+                className="w-[46px] h-[46px] sm:w-[56px] sm:h-[56px] shrink-0"
+              />
               <div>
                 <h3 className="text-[18px] sm:text-[20px] leading-[26px] font-bold text-[#171b35]">
                   Need Help?
@@ -121,7 +134,10 @@ export function HomeFooter({
         </div>
 
         {/* Bottom 5-Column Directory Card */}
-        <div className="mt-4 sm:mt-5 xl:mt-[24px] bg-white border border-[#e5e7ef] rounded-[16px] sm:rounded-[20px] xl:rounded-[24px] p-5 sm:p-7 xl:px-[36px] xl:py-[32px]">
+        <div
+          data-gsap="reveal"
+          className="mt-4 sm:mt-5 xl:mt-[24px] bg-white border border-[#e5e7ef] rounded-[16px] sm:rounded-[20px] xl:rounded-[24px] p-5 sm:p-7 xl:px-[36px] xl:py-[32px]"
+        >
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6 sm:gap-7 xl:gap-[28px]">
             {FOOTER_COLUMNS.map((col, idx) => {
               const Icon = col.Icon;

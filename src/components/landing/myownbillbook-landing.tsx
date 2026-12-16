@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import dynamic from "next/dynamic";
 import { useAuth } from "../../context/auth-context";
+import { useHomeGsap } from "./home/motion/use-home-gsap";
 import {
   HomeHeader,
   HeroTrustSection,
@@ -24,9 +25,12 @@ const LoginPopupModal = dynamic(
 
 export function MyownbillbookLanding() {
   const { lang, setLang } = useAuth();
+  const scopeRef = useRef<HTMLDivElement>(null);
   const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [loginMode, setLoginMode] = useState<"login" | "signup">("login");
+
+  useHomeGsap(scopeRef);
 
   const handleToggleLang = useCallback(() => {
     setLang(lang === "gu" ? "en" : "gu");
@@ -54,6 +58,7 @@ export function MyownbillbookLanding() {
 
   return (
     <div
+      ref={scopeRef}
       className="home-landing-scope min-h-screen bg-white text-[#171b35] selection:bg-[#4338ca]/15 selection:text-[#171b35] overflow-x-clip"
       style={{
         fontFamily:

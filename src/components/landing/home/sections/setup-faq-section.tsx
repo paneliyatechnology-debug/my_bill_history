@@ -31,15 +31,22 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
           </div>
 
           {/* Left Overlay Content */}
-          <div className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-8 xl:pl-[72px] min-[1440px]:pl-[108px] pt-6 pb-4 md:py-8 xl:py-[36px] w-full md:max-w-[400px] lg:max-w-[540px] xl:max-w-[740px]">
+          <div
+            data-gsap="reveal"
+            className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-8 xl:pl-[72px] min-[1440px]:pl-[108px] pt-6 pb-4 md:py-8 xl:py-[36px] w-full md:max-w-[400px] lg:max-w-[540px] xl:max-w-[740px]"
+          >
             <h2 className="text-[24px] leading-[32px] sm:text-[36px] sm:leading-[44px] md:text-[26px] md:leading-[34px] lg:text-[36px] lg:leading-[44px] xl:text-[48px] xl:leading-[56px] font-bold text-white max-w-[600px]">
               100% Free Complete{" "}
               <span className="text-[#f4a340]">Account Setup</span>
             </h2>
 
-            <div className="mt-4 sm:mt-6 xl:mt-[24px] grid grid-cols-4 gap-2 md:gap-2.5 lg:gap-5 xl:gap-[28px] max-w-[600px]">
+            <div
+              data-gsap="stagger-group"
+              className="mt-4 sm:mt-6 xl:mt-[24px] grid grid-cols-4 gap-2 md:gap-2.5 lg:gap-5 xl:gap-[28px] max-w-[600px]"
+            >
               {SETUP_FEATURES.map((item) => (
                 <div
+                  data-gsap="stagger-item"
                   key={item.label}
                   className="flex flex-col items-center text-center"
                 >
@@ -84,7 +91,7 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
       {/* 15. FREQUENTLY ASKED QUESTIONS */}
       <section id="faq" className="mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
-          <div className="max-w-[808px] mx-auto text-center">
+          <div data-gsap="reveal" className="max-w-[808px] mx-auto text-center">
             <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
               <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
                 Have Question?
@@ -105,7 +112,10 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
 
           <div className="mt-5 sm:mt-10 xl:mt-[64px] grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-8 md:gap-6 xl:gap-[48px] items-center">
             {/* Left 3D Illustration */}
-            <div className="md:col-span-5 flex items-center justify-center">
+            <div
+              data-gsap="float-slow"
+              className="md:col-span-5 flex items-center justify-center"
+            >
               <div className="relative w-full max-w-[200px] sm:max-w-[280px] md:max-w-[300px] lg:max-w-[360px] xl:max-w-[400px]">
                 <img
                   src="/images/home/sections/faq-3d-illustration.png"
@@ -116,12 +126,13 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
             </div>
 
             {/* Right Accordion List */}
-            <div className="md:col-span-7 space-y-2.5 sm:space-y-[12px]">
+            <div data-gsap="stagger-group" className="md:col-span-7 space-y-2.5 sm:space-y-[12px]">
               {FAQ_ITEMS.map((item, idx) => {
                 const isOpen = openFaqIdx === idx;
                 const Icon = item.Icon;
                 return (
                   <div
+                    data-gsap="stagger-item"
                     key={item.question}
                     className="bg-white border border-[#e5e7ef] rounded-[10px] sm:rounded-[12px] overflow-hidden transition-colors"
                   >
