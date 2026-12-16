@@ -135,7 +135,8 @@ export function HomeFooter({
         </div>
 
         {/* Bottom 5-Column Directory Card (Accordion on mobile, multi-column grid on tablet/desktop) */}
-        <div
+        <nav
+          aria-label="Footer Directory"
           data-gsap="reveal"
           className="mt-4 sm:mt-5 xl:mt-[24px] bg-white border border-[#e5e7ef] rounded-[16px] sm:rounded-[20px] xl:rounded-[24px] px-4 py-1 sm:p-7 xl:px-[36px] xl:py-[32px]"
         >
@@ -190,7 +191,7 @@ export function HomeFooter({
               );
             })}
           </div>
-        </div>
+        </nav>
 
         {/* Subtle Legal & Regional Strip */}
         <div className="mt-5 sm:mt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-[12px] font-normal text-[#667085]">

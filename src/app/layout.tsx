@@ -149,8 +149,8 @@ const structuredSchema = {
       },
       contactPoint: {
         "@type": "ContactPoint",
-        telephone: "+91-74001-99999",
-        email: "support@myownbillbook.com",
+        telephone: "+91-88492-18118",
+        email: "support@myownbillbook.in",
         contactType: "customer service",
         availableLanguage: ["English", "Gujarati", "Hindi"],
         areaServed: "IN",

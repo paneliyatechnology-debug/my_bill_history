@@ -79,7 +79,9 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
                 <div className="relative w-full h-[176px] sm:h-[200px] md:h-[150px] lg:h-[190px] xl:h-[230px] rounded-[14px] xl:rounded-[16px] overflow-hidden bg-[#ff8d28]">
                   <img
                     src={card.photo}
-                    alt="MyOwnBillBook Customer"
+                    alt="MyOwnBillBook customer testimonial highlight"
+                    loading="lazy"
+                    decoding="async"
                     className={`absolute max-w-none ${card.photoClass}`}
                   />
                   <div
@@ -125,6 +127,8 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
                       alt="Aniket Lunagariya"
                       width={40}
                       height={40}
+                      loading="lazy"
+                      decoding="async"
                       className="w-[34px] h-[34px] md:w-[32px] md:h-[32px] xl:w-[40px] xl:h-[40px] rounded-full object-cover shrink-0"
                     />
                     <div>
@@ -243,7 +247,9 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
             >
               <img
                 src="/images/home/download/smartphones-mockup.png"
-                alt="MyOwnBillBook Mobile App Screens"
+                alt="MyOwnBillBook Android and iOS mobile billing app screens"
+                loading="lazy"
+                decoding="async"
                 className="absolute h-full left-[-18.56%] max-w-none top-0 w-[134.73%]"
               />
             </div>

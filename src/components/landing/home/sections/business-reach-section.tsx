@@ -61,6 +61,9 @@ export function BusinessReachSection({
                 <img
                   src={card.bgImage}
                   alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  decoding="async"
                   className={`absolute max-w-none pointer-events-none ${card.opacity} ${card.cropClass}`}
                 />
                 <div className="relative z-10">
@@ -167,7 +170,9 @@ export function BusinessReachSection({
             >
               <img
                 src="/images/home/features/multidevice-mockup.png"
-                alt="MyOwnBillBook Laptop and Mobile Mockup"
+                alt="MyOwnBillBook desktop, web and mobile billing software multi-device sync"
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-contain"
               />
             </div>
@@ -184,7 +189,9 @@ export function BusinessReachSection({
               <div className="relative mx-auto md:mx-0 w-[195px] sm:w-[270px] md:w-[270px] md:h-[222px] lg:w-[380px] lg:h-[314px] xl:w-[480px] xl:h-[396px] min-[1440px]:w-[545px] min-[1440px]:h-[449px] -mt-4 md:-mt-[22px] lg:-mt-[29px] md:-ml-3 lg:-ml-4 xl:-ml-8 min-[1440px]:-ml-[49px] md:self-end shrink-0">
                 <img
                   src="/images/home/sections/smiling-professional.png"
-                  alt="Smiling Business Owner Using MyOwnBillBook"
+                  alt="Indian small business owner using MyOwnBillBook GST billing software"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -249,6 +256,9 @@ export function BusinessReachSection({
           <img
             src="/images/home/india/india-skyline-bg.png"
             alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
             className="hidden xl:block absolute inset-0 w-full h-full object-cover pointer-events-none"
           />
 

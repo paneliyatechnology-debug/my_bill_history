@@ -4,27 +4,57 @@ import { withDefaultSocialImages } from "@/lib/seo-metadata";
 
 export const metadata: Metadata = withDefaultSocialImages({
   title: {
-    absolute: "MyOwn BillBook — GST Billing, Inventory & Accounting Software",
+    absolute: "MyOwnBillBook — GST Billing, Inventory & Accounting Software",
   },
   description:
-    "Generate statutory Indian GST invoices, manage multi-godown inventory, run barcode POS billing, and automate double-entry accounting in English & Gujarati.",
+    "MyOwnBillBook is India's smart GST billing, AI purchase bill scanning, POS counter, multi-godown inventory, and double-entry accounting software. Try free today.",
+  keywords: [
+    "MyOwnBillBook",
+    "GST Billing Software",
+    "GST Invoicing Software India",
+    "Inventory Management Software",
+    "POS Billing Software",
+    "AI Purchase Bill Scanning",
+    "Accounting Software for Small Business",
+    "WhatsApp Payment Reminders",
+    "Free Billing Software India",
+    "E-Invoicing Software",
+  ],
   alternates: {
     canonical: "https://www.myownbillbook.com/",
+    languages: {
+      "en-IN": "https://www.myownbillbook.com/",
+      "en-US": "https://www.myownbillbook.com/us",
+      "en-GB": "https://www.myownbillbook.com/uk",
+      "en-AE": "https://www.myownbillbook.com/ae",
+      "x-default": "https://www.myownbillbook.com/",
+    },
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
   openGraph: {
-    title: "MyOwn BillBook — GST Billing, Inventory & Accounting Software",
+    title: "MyOwnBillBook — GST Billing, Inventory & Accounting Software",
     description:
-      "Generate statutory Indian GST invoices, manage multi-godown inventory, run barcode POS billing, and automate double-entry accounting in English & Gujarati.",
+      "Generate GST & non-GST invoices, scan purchase bills with AI, run barcode POS billing, manage multi-godown stock, and track payments automatically.",
     url: "https://www.myownbillbook.com/",
-    siteName: "MyOwn BillBook",
+    siteName: "MyOwnBillBook",
     locale: "en_IN",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "MyOwn BillBook — GST Billing, Inventory & Accounting Software",
+    title: "MyOwnBillBook — GST Billing, Inventory & Accounting Software",
     description:
-      "Generate statutory Indian GST invoices, manage multi-godown inventory, run barcode POS billing, and automate double-entry accounting in English & Gujarati.",
+      "Generate GST & non-GST invoices, scan purchase bills with AI, run barcode POS billing, manage multi-godown stock, and track payments automatically.",
   },
 });
 
@@ -32,28 +62,44 @@ const homeStructuredData = {
   "@context": "https://schema.org",
   "@graph": [
     {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "Home",
+          item: "https://www.myownbillbook.com/",
+        },
+      ],
+    },
+    {
       "@type": "SoftwareApplication",
       "@id": "https://www.myownbillbook.com/#software",
-      name: "MyOwn BillBook",
+      name: "MyOwnBillBook",
+      alternateName: "MyOwn BillBook",
       applicationCategory: "BusinessApplication",
+      applicationSubCategory: "GST Billing, Accounting & Inventory Software",
       operatingSystem: "Web, Windows, Android, iOS, Cloud",
-      url: "https://www.myownbillbook.com",
+      url: "https://www.myownbillbook.com/",
+      screenshot:
+        "https://www.myownbillbook.com/images/home/hero/hero-dashboard-3d.png",
       description:
-        "Indian GST billing, multi-godown inventory management, barcode POS counter, and double-entry accounting software.",
+        "Indian GST billing, AI purchase bill scanning, multi-godown inventory management, barcode POS counter, and double-entry accounting software.",
       offers: {
         "@type": "Offer",
         price: "0",
         priceCurrency: "INR",
         availability: "https://schema.org/InStock",
-        url: "https://www.myownbillbook.com/#pricing",
+        url: "https://www.myownbillbook.com/#download-app",
       },
       featureList: [
-        "Statutory Indian GST Invoicing (B2B, B2C, SEZ)",
-        "Automated E-Invoicing & E-Way Bill Generation",
-        "Multi-Godown Inventory & Stock Transfers",
-        "Barcode POS Billing Counter",
-        "Double-Entry Accounting & Rojmel (Daybook)",
-        "Automated WhatsApp Payment Reminders",
+        "Quick Invoice Creation (GST & Non-GST)",
+        "Custom Invoice Templates",
+        "AI-Powered Purchase Bill Scanning",
+        "Fast Barcode POS Billing Counter",
+        "Multi-Godown Inventory & Stock Tracking",
+        "Smart Automated WhatsApp, Email & SMS Reminders",
+        "Real-Time Profit & Loss and Balance Sheet Reports",
         "Bilingual English & Gujarati Interface",
       ],
       author: {
@@ -66,74 +112,50 @@ const homeStructuredData = {
       mainEntity: [
         {
           "@type": "Question",
-          name: "What is MyOwnBillBook?",
+          name: "What is MyOwnBillBook ?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "MyOwnBillBook is a comprehensive cloud-enabled accounting, GST billing, inventory, and POS platform engineered specifically for Indian SMEs, retailers, wholesalers, and manufacturers.",
+            text: "MyOwnBillBook is a modern billing and inventory management solution designed for retailers, wholesalers and distributors. It helps you create bills, manage inventory, track sales and grow your business effortlessly.",
           },
         },
         {
           "@type": "Question",
-          name: "Can I create GST and non-GST invoices?",
+          name: "How can I get started?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes. You can generate statutory GST tax invoices (B2B, B2C, SEZ, reverse charge) with automated CGST/SGST/IGST tax splits, as well as non-GST estimate slips, bill of supply, and cash memos.",
+            text: "Sign up in seconds with your mobile number, add your business GST details, upload your products or parties in bulk, and start creating professional GST invoices right away.",
           },
         },
         {
           "@type": "Question",
-          name: "Can I manage multiple godowns?",
+          name: "What are the key features?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes. You can configure multiple warehouses or godowns, track item-level real-time stock per location, and create internal stock transfer vouchers.",
+            text: "MyOwnBillBook includes GST & non-GST invoicing, AI-powered purchase bill scanning, fast barcode POS billing, multi-godown inventory tracking, automated WhatsApp payment reminders, and real-time P&L and Balance Sheet reports.",
           },
         },
         {
           "@type": "Question",
-          name: "Does MyOwnBillBook support purchase management?",
+          name: "Is my data secure?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes. Record supplier bills, scan paper invoices via AI camera OCR scanner, manage purchase returns (debit notes), and track supplier payment balances.",
+            text: "Yes. Your business data is protected with SSL encryption, automatic cloud backups, and strict role-based access controls so only authorized team members can view or edit records.",
           },
         },
         {
           "@type": "Question",
-          name: "Can I manage customer and supplier outstanding balances?",
+          name: "Can I contact support?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes. Detailed ledger khatas for every customer and supplier let you track ageing balances, set credit limits, and send WhatsApp payment reminders.",
+            text: "Yes. Our dedicated 7-day support team helps you with 100% free complete account setup, invoice customisation, data upload, and staff training via phone, WhatsApp, and live product demos.",
           },
         },
         {
           "@type": "Question",
-          name: "Can I generate Profit & Loss and Balance Sheet reports?",
+          name: "Do you offer a free trial?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Yes. Operating on double-entry bookkeeping rules, MyOwnBillBook compiles Profit & Loss Statements, Balance Sheets, Trial Balances, Cash Flow, and Daybooks in real time.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Does it support POS billing?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Yes. A built-in Point of Sale (POS) counter interface supports barcode scanning, keyboard shortcuts, thermal roll printing (58mm/80mm), and split cash/UPI/card tender collection.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Is there a free trial?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Yes. We offer a full 30-day free trial with no credit card required to explore features, test billing, scan purchases, and evaluate reporting.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Does MyOwnBillBook support Gujarati?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Yes. MyOwnBillBook provides native bilingual support for English and Gujarati across menus, billing terms, and reports.",
+            text: "Yes. You can start with a free trial to explore GST billing, AI purchase scanning, POS counter checkout, and smart payment collections before choosing a plan.",
           },
         },
       ],

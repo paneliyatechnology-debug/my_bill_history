@@ -28,12 +28,20 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
   return (
     <>
       {/* 1. HERO SECTION */}
-      <section id="top" className="relative overflow-hidden bg-[#f8faff]">
+      <section
+        id="top"
+        aria-labelledby="home-hero-heading"
+        className="relative overflow-hidden bg-[#f8faff]"
+      >
         {/* Figma Growth Wave Backdrop (#13:179) */}
         <img
           src="/images/home/hero/hero-wave-bg-18ad03.png"
           alt=""
           aria-hidden="true"
+          width={1335}
+          height={556}
+          loading="eager"
+          decoding="async"
           className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
         />
 
@@ -53,6 +61,7 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
             </div>
 
             <h1
+              id="home-hero-heading"
               data-gsap="hero-stagger"
               className="mt-3 sm:mt-[24px] text-[26px] leading-[34px] sm:text-[34px] sm:leading-[42px] md:text-[30px] md:leading-[38px] lg:text-[40px] lg:leading-[50px] xl:text-[46px] xl:leading-[58px] min-[1440px]:text-[48px] min-[1440px]:leading-[64px] font-bold text-[#171b35] max-w-[587px]"
             >
@@ -86,7 +95,12 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
           >
             <img
               src="/images/home/hero/hero-dashboard-3d.png"
-              alt="MyOwnBillBook Business Overview Dashboard"
+              alt="MyOwnBillBook GST billing, sales, purchases and inventory overview dashboard"
+              width={1536}
+              height={1024}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
               className="w-full h-full object-contain object-center md:object-right drop-shadow-[0_20px_40px_rgba(37,55,241,0.12)]"
             />
           </div>
@@ -94,7 +108,7 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
       </section>
 
       {/* 2. TRUST PILL STRIP */}
-      <section className="mt-5 sm:mt-8 xl:mt-[80px]">
+      <section aria-label="Platform Trust & Security" className="mt-5 sm:mt-8 xl:mt-[80px]">
         <div className={HOME_CONTAINER}>
           {/* Mobile & Portrait Tablet (< 1024px): Single-line continuous pill bar */}
           <div
@@ -189,7 +203,10 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
       </section>
 
       {/* 3. MANAGE YOUR BUSINESS SMARTER, GROW BIGGER */}
-      <section className="mt-9 sm:mt-14 xl:mt-[80px]">
+      <section
+        aria-labelledby="home-features-heading"
+        className="mt-9 sm:mt-14 xl:mt-[80px]"
+      >
         <div className={HOME_CONTAINER}>
           <div data-gsap="reveal" className="max-w-[808px] mx-auto text-center">
             <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
@@ -198,7 +215,10 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
               </span>
             </div>
 
-            <h2 className="mt-3 sm:mt-6 xl:mt-[32px] text-[22px] leading-[30px] sm:text-[32px] sm:leading-[40px] xl:text-[36px] xl:leading-[44px] font-semibold text-[#171b35]">
+            <h2
+              id="home-features-heading"
+              className="mt-3 sm:mt-6 xl:mt-[32px] text-[22px] leading-[30px] sm:text-[32px] sm:leading-[40px] xl:text-[36px] xl:leading-[44px] font-semibold text-[#171b35]"
+            >
               Manage Your Business{" "}
               <span className="text-[#4338ca]">Smarter</span>,{" "}
               <span className="text-[#0f9d8a]">Grow</span>{" "}

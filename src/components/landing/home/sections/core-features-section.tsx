@@ -27,7 +27,9 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
             >
               <img
                 src="/images/home/features/invoice-templates-dashboard.png"
-                alt="Modern Invoice Settings Template Dashboard"
+                alt="MyOwnBillBook custom GST invoice templates gallery preview"
+                loading="lazy"
+                decoding="async"
                 className="absolute h-[134.43%] left-[-4.43%] max-w-none top-[-16.14%] w-[108.85%]"
               />
             </div>
@@ -130,7 +132,9 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
               >
                 <img
                   src="/images/home/features/ai-purchase-scan.png"
-                  alt="Purchase Bill Scan Preview"
+                  alt="AI purchase bill scan preview extracting supplier and GST item details"
+                  loading="lazy"
+                  decoding="async"
                   className="absolute h-[131.47%] left-[-170.06%] max-w-none top-[-13.55%] w-[359.92%]"
                 />
               </div>
@@ -139,7 +143,9 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
                 <div className="relative w-full aspect-[271.69/479.32] rounded-[12px] sm:rounded-[16px] overflow-hidden shadow-xs border border-[#e5e7ef]/60 bg-white">
                   <img
                     src="/images/home/features/ai-purchase-scan.png"
-                    alt="AI Extracted Purchase Details"
+                    alt="AI extracted purchase invoice items, HSN codes and tax summary"
+                    loading="lazy"
+                    decoding="async"
                     className="absolute h-[137.86%] left-[-325.7%] max-w-none top-[-15.37%] w-[431.9%]"
                   />
                 </div>
@@ -166,7 +172,9 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
             >
               <img
                 src="/images/home/features/pos-billing-dashboard.png"
-                alt="Fast Checkout POS Billing Dashboard"
+                alt="MyOwnBillBook fast barcode checkout POS billing counter interface"
+                loading="lazy"
+                decoding="async"
                 className="absolute h-[126.82%] left-[-15.91%] max-w-none top-[-9.16%] w-[284.16%]"
               />
             </div>
@@ -231,6 +239,9 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
                   <img
                     src="/images/home/features/pos-receipt-bag.png"
                     alt=""
+                    aria-hidden="true"
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -310,7 +321,9 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
             >
               <img
                 src="/images/home/features/collections-dashboard.png"
-                alt="Collections Dashboard UI"
+                alt="MyOwnBillBook automated WhatsApp, SMS and Email payment collection dashboard"
+                loading="lazy"
+                decoding="async"
                 className="absolute h-[114.56%] left-[-2.09%] max-w-none top-[-5.14%] w-[104.18%]"
               />
             </div>

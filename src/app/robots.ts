@@ -2,6 +2,8 @@ import { MetadataRoute } from "next";
 
 const PUBLIC_SEO_PATHS = [
   "/",
+  "/solutions",
+  "/solution",
   "/features",
   "/gst-calculator",
   "/invoice-generator",

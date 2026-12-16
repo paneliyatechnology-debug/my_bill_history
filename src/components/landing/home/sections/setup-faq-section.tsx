@@ -21,7 +21,9 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
           <div className="hidden md:block absolute inset-0 overflow-hidden">
             <img
               src="/images/home/sections/setup-specialist-bg.png"
-              alt="MyOwnBillBook Support Specialist"
+              alt="MyOwnBillBook onboarding and support specialist"
+              loading="lazy"
+              decoding="async"
               className="absolute h-[226.75%] md:left-[6%] lg:left-[2%] xl:left-[-0.85%] max-w-none top-[-126.75%] w-[101.58%] pointer-events-none"
             />
             <div
@@ -80,7 +82,9 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
             <div className="relative w-full h-[170px] sm:h-[200px] rounded-[14px] overflow-hidden border-2 border-white/80 shadow-md">
               <img
                 src="/images/home/sections/setup-specialist-bg.png"
-                alt="MyOwnBillBook Support Specialist"
+                alt="MyOwnBillBook onboarding and support specialist"
+                loading="lazy"
+                decoding="async"
                 className="absolute h-[226.75%] left-[-106%] max-w-none top-[-126.75%] w-[212%] pointer-events-none"
               />
             </div>
@@ -119,7 +123,11 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
               <div className="relative w-full max-w-[200px] sm:max-w-[280px] md:max-w-[300px] lg:max-w-[360px] xl:max-w-[400px]">
                 <img
                   src="/images/home/sections/faq-3d-illustration.png"
-                  alt="Frequently Asked Questions Illustration"
+                  alt="Frequently Asked Questions about MyOwnBillBook GST billing software"
+                  width={421}
+                  height={427}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-auto object-contain"
                 />
               </div>
