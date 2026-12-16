@@ -5,12 +5,18 @@ import Link from "next/link";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 import { apiClient, extractList } from "@/lib/api-client";
-import { AlertTriangle, X, Phone, Check, Calendar, Trash2 } from "lucide-react";
+import { AlertTriangle, X, Phone, Check, Calendar, Trash2, Plus } from "lucide-react";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { CleanNumberInput } from "@/components/ui/clean-number-input";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { DEFAULT_EXPENSE_PAYMENT_MODE, EXPENSE_PAYMENT_MODES } from "@/lib/payment-modes";
-import { DEFAULT_EXPENSE_CATEGORIES } from "@/lib/expense-categories";
+import {
+  DEFAULT_EXPENSE_CATEGORIES,
+  extractExpenseLedgerCategoryNames,
+  readStoredExpenseCategories,
+  saveStoredExpenseCategories,
+  sortExpenseCategories,
+} from "@/lib/expense-categories";
 
 interface LedgerAccount {
   id: string;
@@ -62,8 +68,6 @@ function CreateExpenseForm() {
   const partyDropdownRef = useRef<HTMLDivElement>(null);
 
   const [selectedCategory, setSelectedCategory] = useState("Rent Expense");
-  const [isCategoryDropdownOpen, setIsCategoryDropdownOpen] = useState(false);
-  const categoryDropdownRef = useRef<HTMLDivElement>(null);
 
   const [expenseNumber, setExpenseNumber] = useState("1");
   const [originalInvoiceNumber, setOriginalInvoiceNumber] = useState("");
@@ -118,32 +122,18 @@ function CreateExpenseForm() {
 
   // Load custom categories from localStorage
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("mybill_expense_categories");
-      if (saved) {
-        setCustomCategories(JSON.parse(saved));
-      }
-    } catch {
-      // ignore
-    }
+    setCustomCategories(readStoredExpenseCategories());
   }, []);
 
   // Save custom categories to localStorage
   const updateCustomCategories = (newList: string[]) => {
     setCustomCategories(newList);
-    try {
-      localStorage.setItem("mybill_expense_categories", JSON.stringify(newList));
-    } catch {
-      // ignore
-    }
+    saveStoredExpenseCategories(newList);
   };
 
   // Close dropdowns on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
-      if (categoryDropdownRef.current && !categoryDropdownRef.current.contains(event.target as Node)) {
-        setIsCategoryDropdownOpen(false);
-      }
       if (partyDropdownRef.current && !partyDropdownRef.current.contains(event.target as Node)) {
         setIsPartyDropdownOpen(false);
       }
@@ -343,16 +333,14 @@ function CreateExpenseForm() {
     fetchData();
   }, [fetchData]);
 
-  // Combined list of categories
+  // Combined list of categories sorted alphabetically & naturally
   const allCategories = useMemo(() => {
-    const fromLedgers = ledgers
-      .filter((l) => l.group?.nature === "EXPENSE" || l.name.toLowerCase().includes("expense"))
-      .map((l) => l.name);
-
-    const merged = Array.from(
-      new Set([...DEFAULT_EXPENSE_CATEGORIES, ...fromLedgers, ...customCategories])
-    );
-    return merged.sort();
+    const fromLedgers = extractExpenseLedgerCategoryNames(ledgers);
+    return sortExpenseCategories([
+      ...DEFAULT_EXPENSE_CATEGORIES,
+      ...fromLedgers,
+      ...customCategories,
+    ]);
   }, [ledgers, customCategories]);
 
   // Derived cash and bank accounts
@@ -901,70 +889,56 @@ function CreateExpenseForm() {
             )}
 
             {/* Expense Category Selector */}
-            <div className="relative" ref={categoryDropdownRef}>
+            <div>
               <label className="block text-[11px] font-medium text-slate-500 uppercase tracking-wider mb-1">
                 Expense Category
               </label>
-              <div
-                onClick={() => setIsCategoryDropdownOpen(!isCategoryDropdownOpen)}
-                className="w-full px-3.5 py-2.5 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 flex items-center justify-between cursor-pointer hover:border-indigo-400"
-              >
-                <span className="font-semibold">{selectedCategory || "Select Category"}</span>
-                <div className="flex items-center gap-1.5">
-                  {selectedCategory && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setSelectedCategory("");
-                      }}
-                      className="text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                  <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
-                </div>
-              </div>
-
-              {/* Dropdown list matching myownBillBookscreenshot */}
-              {isCategoryDropdownOpen && (
-                <div className="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-40 max-h-72 overflow-y-auto">
-                  <div className="py-1">
-                    {allCategories.map((cat) => (
-                      <div
-                        key={cat}
-                        onClick={() => {
-                          setSelectedCategory(cat);
-                          setIsCategoryDropdownOpen(false);
-                        }}
-                        className={`px-4 py-2 text-xs cursor-pointer flex items-center justify-between hover:bg-slate-50 ${selectedCategory === cat ? "bg-teal-50/70 text-[#0F172A] font-bold" : "text-slate-700"
-                          }`}
-                      >
-                        <span>{cat}</span>
-                        {selectedCategory === cat && <Check className="w-4 h-4 text-[#0F172A]" />}
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Add/Manage Category dashed button at bottom */}
-                  <div className="p-2 border-t border-slate-100 bg-white">
+              <CustomCombobox
+                size="sm"
+                value={selectedCategory}
+                clearable
+                allowCustomValue
+                onChange={(val: string) => {
+                  const trimmed = (val || "").trim();
+                  if (trimmed && !allCategories.some((c) => c.toLowerCase() === trimmed.toLowerCase())) {
+                    updateCustomCategories([...customCategories, trimmed]);
+                  }
+                  setSelectedCategory(trimmed);
+                }}
+                options={allCategories.map((cat) => ({ value: cat, label: cat }))}
+                placeholder="Select Category"
+                searchPlaceholder="Search expense category..."
+                emptyMessage="No matching expense category found"
+                triggerClassName="rounded-lg border-slate-200 bg-white h-10 text-xs font-semibold"
+                panelFooter={(close) => (
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => {
-                        setIsCategoryDropdownOpen(false);
+                        close();
+                        setCategoryModalMode("add");
+                        setNewCategoryNameInput("");
+                        setIsManageCategoryModalOpen(true);
+                      }}
+                      className="flex-1 py-2 px-3 rounded-lg text-xs font-semibold text-[#1677E8] bg-blue-50/70 hover:bg-blue-100/80 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add New</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        close();
                         setCategoryModalMode("list");
                         setIsManageCategoryModalOpen(true);
                       }}
-                      className="w-full py-2 border border-dashed border-[#0F172A] text-[#0F172A] hover:bg-[#EFF6FF] font-medium text-[13px] rounded-lg transition-colors flex items-center justify-center gap-1"
+                      className="py-2 px-3 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
                     >
-                      <span>Add/Manage Category</span>
+                      Manage
                     </button>
                   </div>
-                </div>
-              )}
+                )}
+              />
             </div>
 
             {/* Expense Number */}
