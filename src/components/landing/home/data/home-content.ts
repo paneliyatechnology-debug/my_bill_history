@@ -63,36 +63,36 @@ export const FEATURE_CARDS = [
     title: "Quick Invoice Creation",
     desc: "Generate invoices in just a few clicks.",
     icon: "/images/home/icons/card-bolt.svg",
-    boxBg: "bg-[#4338ca]/10",
-    titleColor: "text-[#4338ca]",
+    boxBg: "bg-gradient-to-r from-[#4338ca]/10 to-[#0f9d8a]/10",
+    titleColor: "text-[#171b35]",
   },
   {
     title: "GST Compliant Creation",
     desc: "Stay compliant with automatic GST.",
     icon: "/images/home/icons/card-stamp.svg",
-    boxBg: "bg-[#0f9d8a]/10",
-    titleColor: "text-[#0f9d8a]",
+    boxBg: "bg-gradient-to-r from-[#4338ca]/10 to-[#0f9d8a]/10",
+    titleColor: "text-[#171b35]",
   },
   {
     title: "Multiple Payment Options",
     desc: "UPI, Cards, Net Banking and more.",
     icon: "/images/home/icons/card-payment.svg",
-    boxBg: "bg-[#f4a340]/10",
-    titleColor: "text-[#f4a340]",
+    boxBg: "bg-gradient-to-r from-[#4338ca]/10 to-[#0f9d8a]/10",
+    titleColor: "text-[#171b35]",
   },
   {
     title: "Automated Reminders",
     desc: "Reduce Payment delays effortlessly.",
     icon: "/images/home/icons/card-bell.svg",
-    boxBg: "bg-[#0f9d8a]/10",
-    titleColor: "text-[#0f9d8a]",
+    boxBg: "bg-gradient-to-r from-[#4338ca]/10 to-[#0f9d8a]/10",
+    titleColor: "text-[#171b35]",
   },
   {
     title: "Custom Templates",
     desc: "Add your Brand with beautiful designs.",
     icon: "/images/home/icons/card-palette.svg",
-    boxBg: "bg-[#4338ca]/10",
-    titleColor: "text-[#4338ca]",
+    boxBg: "bg-gradient-to-r from-[#4338ca]/10 to-[#0f9d8a]/10",
+    titleColor: "text-[#171b35]",
   },
 ] as const;
 
@@ -166,49 +166,31 @@ export const WHY_CHOOSE_CARDS = [
     title: "All in one solution",
     desc: "Manage sales, purchases, inventory and accounts in one place.",
     titleColor: "text-[#4338ca]",
-    bgImage: "/images/home/sections/wave-indigo.png",
-    opacity: "opacity-70",
-    cropClass: "h-[177.92%] left-0 top-[-75.25%] w-full",
   },
   {
     title: "Easy to use",
     desc: "Manage sales, purchases, inventory and accounts in one place.",
-    titleColor: "text-[#0f9d8a]",
-    bgImage: "/images/home/sections/wave-mint.png",
-    opacity: "opacity-50",
-    cropClass: "h-[177.92%] left-0 top-[-75.25%] w-full",
+    titleColor: "text-[#2563eb]",
   },
   {
     title: "Real-time insights",
     desc: "Manage sales, purchases, inventory and accounts in one place.",
-    titleColor: "text-[#f4a340]",
-    bgImage: "/images/home/sections/wave-peach.png",
-    opacity: "opacity-50",
-    cropClass: "h-[192.03%] left-[-3.84%] top-[-67.74%] w-[107.93%]",
+    titleColor: "text-[#2563eb]",
   },
   {
     title: "GST Ready",
     desc: "Manage sales, purchases, inventory and accounts in one place.",
-    titleColor: "text-[#0f9d8a]",
-    bgImage: "/images/home/sections/wave-mint.png",
-    opacity: "opacity-50",
-    cropClass: "h-[177.92%] left-0 top-[-75.25%] w-full",
+    titleColor: "text-[#2563eb]",
   },
   {
     title: "Secure & Reliable",
     desc: "Manage sales, purchases, inventory and accounts in one place.",
-    titleColor: "text-[#f4a340]",
-    bgImage: "/images/home/sections/wave-peach.png",
-    opacity: "opacity-50",
-    cropClass: "h-[192.03%] left-[-3.84%] top-[-67.74%] w-[107.93%]",
+    titleColor: "text-[#2563eb]",
   },
   {
     title: "Grow Your Business",
     desc: "Manage sales, purchases, inventory and accounts in one place.",
     titleColor: "text-[#4338ca]",
-    bgImage: "/images/home/sections/wave-indigo.png",
-    opacity: "opacity-70",
-    cropClass: "h-[177.92%] left-0 top-[-75.25%] w-full",
   },
 ] as const;
 
@@ -358,42 +340,42 @@ export const FAQ_ITEMS: FaqItem[] = [
     question: "What is MyOwnBillBook ?",
     answer:
       "MyOwnBillBook is a modern billing and inventory management solution designed for retailers, wholesalers and distributors. It helps you create bills, manage inventory, track sales and grow your business effortlessly.",
-    iconBg: "bg-[#4338ca]",
+    iconBg: "bg-[#2563eb]",
     Icon: null,
   },
   {
     question: "How can I get started?",
     answer:
       "Sign up in seconds with your mobile number, add your business GST details, upload your products or parties in bulk, and start creating professional GST invoices right away.",
-    iconBg: "bg-[#0f9d8a]",
+    iconBg: "bg-[#2563eb]",
     Icon: Rocket,
   },
   {
     question: "What are the key features?",
     answer:
       "MyOwnBillBook includes GST & non-GST invoicing, AI-powered purchase bill scanning, fast barcode POS billing, multi-godown inventory tracking, automated WhatsApp payment reminders, and real-time P&L and Balance Sheet reports.",
-    iconBg: "bg-[#f4a340]",
+    iconBg: "bg-[#2563eb]",
     Icon: Crown,
   },
   {
     question: "Is my data secure?",
     answer:
       "Yes. Your business data is protected with SSL encryption, automatic cloud backups, and strict role-based access controls so only authorized team members can view or edit records.",
-    iconBg: "bg-[#4338ca]",
+    iconBg: "bg-[#2563eb]",
     Icon: ShieldCheck,
   },
   {
     question: "Can I contact support?",
     answer:
       "Yes. Our dedicated 7-day support team helps you with 100% free complete account setup, invoice customisation, data upload, and staff training via phone, WhatsApp, and live product demos.",
-    iconBg: "bg-[#0f9d8a]",
+    iconBg: "bg-[#2563eb]",
     Icon: Headphones,
   },
   {
     question: "Do you offer a free trial?",
     answer:
       "Yes. You can start with a free trial to explore GST billing, AI purchase scanning, POS counter checkout, and smart payment collections before choosing a plan.",
-    iconBg: "bg-[#f4a340]",
+    iconBg: "bg-[#2563eb]",
     Icon: FileText,
   },
 ];
@@ -408,7 +390,7 @@ export interface FooterColumn {
 export const FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: "Software",
-    iconBg: "bg-[#4338ca]",
+    iconBg: "bg-[#2563eb]",
     Icon: LayoutGrid,
     links: [
       { label: "Invoice Software", href: "/online-invoicing-software" },
@@ -422,7 +404,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   },
   {
     title: "Business Solution",
-    iconBg: "bg-[#0f9d8a]",
+    iconBg: "bg-[#2563eb]",
     Icon: Briefcase,
     links: [
       { label: "Retail", href: "/retail-billing-software" },
@@ -436,7 +418,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   },
   {
     title: "Popular Features",
-    iconBg: "bg-[#f4a340]",
+    iconBg: "bg-[#2563eb]",
     Icon: Star,
     links: [
       { label: "GST Invoicing", href: "/gst-billing-software" },
@@ -450,7 +432,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   },
   {
     title: "Free Business Tools",
-    iconBg: "bg-[#0f9d8a]",
+    iconBg: "bg-[#2563eb]",
     Icon: Gift,
     links: [
       { label: "Free Invoice Generator", href: "/invoice-generator" },
@@ -463,7 +445,7 @@ export const FOOTER_COLUMNS: FooterColumn[] = [
   },
   {
     title: "Resources",
-    iconBg: "bg-[#4338ca]",
+    iconBg: "bg-[#2563eb]",
     Icon: BookOpen,
     links: [
       { label: "GST Guide", href: "/blog/how-to-calculate-cgst-sgst-and-igst" },

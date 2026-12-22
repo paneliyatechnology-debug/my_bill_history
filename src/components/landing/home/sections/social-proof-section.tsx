@@ -32,7 +32,7 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
         <div className={HOME_CONTAINER}>
           <div data-gsap="reveal" className="max-w-[808px] mx-auto text-center">
             <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
-              <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
+              <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#2563eb]">
                 Trusted &amp; Loved by Business
               </span>
             </div>
@@ -40,7 +40,7 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
             <h2 className="mt-3 sm:mt-5 xl:mt-[32px] text-[22px] leading-[30px] sm:text-[32px] sm:leading-[40px] xl:text-[36px] xl:leading-[44px] font-semibold text-[#171b35]">
               Trusted by Small Businesses{" "}
               <span className="text-[#4338ca]">Across</span>{" "}
-              <span className="text-[#0f9d8a]">India</span>
+              <span className="text-[#2563eb]">India</span>
             </h2>
 
             <p className="mt-2 sm:mt-3 xl:mt-[16px] text-[13.5px] leading-[20px] sm:text-[16px] sm:leading-[26px] xl:text-[18px] xl:leading-[28px] font-medium text-[#667085]">
@@ -57,101 +57,101 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
               <div
                 data-gsap="stagger-item"
                 key={idx}
-                className={`relative w-[84%] sm:w-[66%] md:w-auto shrink-0 snap-center bg-white border border-solid ${card.borderColor} ${card.shadowColor} rounded-[20px] xl:rounded-[24px] p-3.5 md:p-3 lg:p-4 flex flex-col justify-between min-h-[310px] lg:min-h-[360px] xl:min-h-[390px] hover:-translate-y-1 transition-transform duration-200`}
+                className="relative w-[84%] sm:w-[66%] md:w-auto shrink-0 snap-center p-[1px] rounded-[20px] xl:rounded-[24px] bg-[#2563eb] hover:-translate-y-1 hover:shadow-[0_14px_30px_rgba(37,99,235,0.12)] transition-all duration-200"
               >
-                {/* Floating tilted turnover pill */}
-                <div
-                  className={`absolute left-2 -top-[24px] md:-left-[6px] md:-top-[24px] lg:-left-[10px] lg:-top-[30px] xl:-left-[13px] xl:-top-[35px] z-20 w-[184px] md:w-[162px] lg:w-[192px] xl:w-[216px] h-[56px] md:h-[52px] lg:h-[62px] xl:h-[70px] rounded-[37px] ${card.badgeBg} flex items-center gap-[8px] xl:gap-[10px] px-[14px] md:px-[12px] xl:px-[18px] -rotate-[10.82deg] shadow-sm`}
-                >
-                  <img
-                    src="/images/home/icons/testimonial-graph.svg"
-                    alt=""
-                    width={32}
-                    height={32}
-                    className="scale-[0.76] md:scale-[0.72] lg:scale-[0.85] xl:scale-100 shrink-0"
-                  />
-                  <span className="text-[12.5px] md:text-[11px] lg:text-[12.5px] xl:text-[14px] font-semibold leading-[16px] md:leading-[14px] lg:leading-[17px] xl:leading-[20px] text-white">
-                    Increased Turnover by 40%
-                  </span>
-                </div>
-
-                {/* Top photo with MyOwnBillBook brand overlay */}
-                <div className="relative w-full h-[176px] sm:h-[200px] md:h-[150px] lg:h-[190px] xl:h-[230px] rounded-[14px] xl:rounded-[16px] overflow-hidden bg-[#ff8d28]">
-                  <img
-                    src={card.photo}
-                    alt="MyOwnBillBook customer testimonial highlight"
-                    loading="lazy"
-                    decoding="async"
-                    className={`absolute max-w-none ${card.photoClass}`}
-                  />
-                  <div
-                    className={`absolute overflow-hidden pointer-events-none ${card.logoWordmark}`}
-                  >
+                <div className="bg-white rounded-[19px] xl:rounded-[23px] p-3.5 md:p-3 lg:p-4 flex flex-col justify-between min-h-[310px] lg:min-h-[360px] xl:min-h-[390px] h-full">
+                  {/* Floating tilted turnover pill */}
+                  <div className="absolute left-2 -top-[24px] md:-left-[6px] md:-top-[24px] lg:-left-[10px] lg:-top-[30px] xl:-left-[13px] xl:-top-[35px] z-20 w-[184px] md:w-[162px] lg:w-[192px] xl:w-[216px] h-[56px] md:h-[52px] lg:h-[62px] xl:h-[70px] rounded-[37px] bg-[#2563eb] flex items-center gap-[8px] xl:gap-[10px] px-[14px] md:px-[12px] xl:px-[18px] -rotate-[10.82deg] shadow-sm">
                     <img
-                      src="/images/home/brand/logo-growth.png"
+                      src="/images/home/icons/testimonial-graph.svg"
                       alt=""
-                      className="absolute h-[197.04%] left-[-34.33%] max-w-none top-[-49.46%] w-[136.43%]"
+                      width={32}
+                      height={32}
+                      className="scale-[0.76] md:scale-[0.72] lg:scale-[0.85] xl:scale-100 shrink-0"
                     />
+                    <span className="text-[12.5px] md:text-[11px] lg:text-[12.5px] xl:text-[14px] font-semibold leading-[16px] md:leading-[14px] lg:leading-[17px] xl:leading-[20px] text-white">
+                      Increased Turnover by 40%
+                    </span>
                   </div>
-                  <div
-                    className={`absolute overflow-hidden pointer-events-none ${card.logoIcon}`}
-                  >
-                    <img
-                      src="/images/home/brand/logo-growth.png"
-                      alt=""
-                      className="absolute h-[146.6%] left-[-5.15%] max-w-none top-[-20%] w-[394.49%]"
-                    />
-                  </div>
-                </div>
 
-                {/* Quote */}
-                <div className="mt-3 xl:mt-[16px] flex items-start gap-2.5 md:gap-2.5 xl:gap-[15px]">
-                  <img
-                    src="/images/home/icons/quote-mark.svg"
-                    alt=""
-                    width={27}
-                    height={20}
-                    className="scale-[0.8] md:scale-[0.75] xl:scale-100 shrink-0 mt-[2px]"
-                  />
-                  <p className="text-[14px] md:text-[13px] lg:text-[14px] xl:text-[16px] font-medium leading-[20px] md:leading-[19px] lg:leading-[21px] xl:leading-[24px] text-[#171b35]">
-                    MyOwnBillBook has made our billing super easy. Sales have
-                    grown by 40%!
-                  </p>
-                </div>
-
-                {/* Author + Stars */}
-                <div className="mt-3.5 xl:mt-[24px] flex flex-wrap items-center justify-between gap-2 pb-[2px]">
-                  <div className="flex items-center gap-[8px]">
+                  {/* Top photo with MyOwnBillBook brand overlay */}
+                  <div className="relative w-full h-[176px] sm:h-[200px] md:h-[150px] lg:h-[190px] xl:h-[230px] rounded-[14px] xl:rounded-[16px] overflow-hidden bg-[#ff8d28]">
                     <img
-                      src="/images/home/testimonials/testimonial-avatar.png"
-                      alt="Aniket Lunagariya"
-                      width={40}
-                      height={40}
+                      src={card.photo}
+                      alt="MyOwnBillBook customer testimonial highlight"
                       loading="lazy"
                       decoding="async"
-                      className="w-[34px] h-[34px] md:w-[32px] md:h-[32px] xl:w-[40px] xl:h-[40px] rounded-full object-cover shrink-0"
+                      className={`absolute max-w-none ${card.photoClass}`}
                     />
-                    <div>
-                      <p className="text-[13px] md:text-[12px] xl:text-[14px] font-semibold leading-[18px] md:leading-[16px] xl:leading-[20px] text-[#171b35]">
-                        Aniket Lunagariya
-                      </p>
-                      <p className="text-[11px] md:text-[10.5px] xl:text-[12px] font-medium leading-[15px] md:leading-[14px] xl:leading-[16px] text-[#667085]">
-                        Retail Business Owner
-                      </p>
+                    <div
+                      className={`absolute overflow-hidden pointer-events-none ${card.logoWordmark}`}
+                    >
+                      <img
+                        src="/images/home/brand/logo-growth.png"
+                        alt=""
+                        className="absolute h-[197.04%] left-[-34.33%] max-w-none top-[-49.46%] w-[136.43%]"
+                      />
+                    </div>
+                    <div
+                      className={`absolute overflow-hidden pointer-events-none ${card.logoIcon}`}
+                    >
+                      <img
+                        src="/images/home/brand/logo-growth.png"
+                        alt=""
+                        className="absolute h-[146.6%] left-[-5.15%] max-w-none top-[-20%] w-[394.49%]"
+                      />
                     </div>
                   </div>
 
-                  <div className="flex items-center shrink-0">
-                    {[0, 1, 2, 3, 4].map((star) => (
+                  {/* Quote */}
+                  <div className="mt-3 xl:mt-[16px] flex items-start gap-2.5 md:gap-2.5 xl:gap-[15px]">
+                    <img
+                      src="/images/home/icons/quote-mark.svg"
+                      alt=""
+                      width={27}
+                      height={20}
+                      className="scale-[0.8] md:scale-[0.75] xl:scale-100 shrink-0 mt-[2px]"
+                    />
+                    <p className="text-[14px] md:text-[13px] lg:text-[14px] xl:text-[16px] font-medium leading-[20px] md:leading-[19px] lg:leading-[21px] xl:leading-[24px] text-[#171b35]">
+                      MyOwnBillBook has made our billing super easy. Sales have
+                      grown by 40%!
+                    </p>
+                  </div>
+
+                  {/* Author + Stars */}
+                  <div className="mt-3.5 xl:mt-[24px] flex flex-wrap items-center justify-between gap-2 pb-[2px]">
+                    <div className="flex items-center gap-[8px]">
                       <img
-                        key={star}
-                        src="/images/home/icons/star-filled.svg"
-                        alt=""
-                        width={20}
-                        height={20}
-                        className="scale-[0.78] md:scale-[0.72] xl:scale-100"
+                        src="/images/home/testimonials/testimonial-avatar.png"
+                        alt="Aniket Lunagariya"
+                        width={40}
+                        height={40}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-[34px] h-[34px] md:w-[32px] md:h-[32px] xl:w-[40px] xl:h-[40px] rounded-full object-cover shrink-0"
                       />
-                    ))}
+                      <div>
+                        <p className="text-[13px] md:text-[12px] xl:text-[14px] font-semibold leading-[18px] md:leading-[16px] xl:leading-[20px] text-[#171b35]">
+                          Aniket Lunagariya
+                        </p>
+                        <p className="text-[11px] md:text-[10.5px] xl:text-[12px] font-medium leading-[15px] md:leading-[14px] xl:leading-[16px] text-[#667085]">
+                          Retail Business Owner
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center shrink-0">
+                      {[0, 1, 2, 3, 4].map((star) => (
+                        <img
+                          key={star}
+                          src="/images/home/icons/star-filled.svg"
+                          alt=""
+                          width={20}
+                          height={20}
+                          className="scale-[0.78] md:scale-[0.72] xl:scale-100"
+                        />
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -161,14 +161,13 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
       </section>
 
       {/* 13. START USING MYOWNBILLBOOK TODAY */}
-      <section id="download-app" className="mt-10 sm:mt-16 xl:mt-[128px]">
+      <section id="download-app" className="scroll-mt-24 mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
           <div className="grid grid-cols-1 md:grid-cols-12 xl:grid-cols-[minmax(0,659px)_1fr] gap-5 sm:gap-8 md:gap-6 xl:gap-[40px] items-center">
             <div data-gsap="reveal" className="md:col-span-7 xl:col-span-1">
               <h2 className="text-[26px] leading-[34px] sm:text-[38px] sm:leading-[46px] md:text-[34px] md:leading-[42px] lg:text-[42px] lg:leading-[50px] xl:text-[48px] xl:leading-[56px] font-bold text-[#171b35] max-w-[602px]">
-                Start Using <span className="text-[#4338ca]">MyOwn</span>
-                <span className="text-[#0f9d8a]">Bill</span>
-                <span className="text-[#f4a340]">Book</span> Today
+                Start Using{" "}
+                <span className="text-[#2563eb]">MyOwnBillBook</span> Today
               </h2>
 
               <p className="mt-2 sm:mt-3 xl:mt-[16px] text-[14px] leading-[21px] sm:text-[16px] sm:leading-[26px] xl:text-[18px] xl:leading-[28px] font-medium text-[#667085]">
@@ -226,7 +225,7 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
 
                 <button
                   type="submit"
-                  className="w-full sm:w-[144px] lg:w-[168px] xl:w-[208px] h-[44px] sm:h-full rounded-[8px] sm:rounded-none bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[14px] lg:text-[15px] xl:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center shrink-0 hover:opacity-95 transition-opacity cursor-pointer"
+                  className="w-full sm:w-[144px] lg:w-[168px] xl:w-[208px] h-[44px] sm:h-full rounded-[8px] sm:rounded-none bg-[#2563eb] hover:bg-[#1d4ed8] text-[14px] lg:text-[15px] xl:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
                 >
                   Sign up for free
                 </button>

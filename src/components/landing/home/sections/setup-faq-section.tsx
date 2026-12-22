@@ -38,8 +38,7 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
             className="relative z-10 px-4 sm:px-6 md:px-10 lg:px-8 xl:pl-[72px] min-[1440px]:pl-[108px] pt-6 pb-4 md:py-8 xl:py-[40px] w-full md:max-w-[400px] lg:max-w-[540px] xl:max-w-[740px]"
           >
             <h2 className="text-[24px] leading-[32px] sm:text-[36px] sm:leading-[44px] md:text-[26px] md:leading-[34px] lg:text-[36px] lg:leading-[44px] xl:text-[48px] xl:leading-[56px] font-bold text-white max-w-[600px]">
-              100% Free Complete{" "}
-              <span className="text-[#f4a340]">Account Setup</span>
+              100% Free Complete Account Setup
             </h2>
 
             <div
@@ -54,7 +53,7 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
                 >
                   <div className="w-[44px] h-[44px] sm:w-[56px] sm:h-[56px] md:w-[46px] md:h-[46px] lg:w-[56px] lg:h-[56px] rounded-[8px] bg-white flex items-center justify-center shadow-xs">
                     <img
-                      src={item.icon}
+                      src={`${item.icon}?v=2`}
                       alt=""
                       width={item.w}
                       height={item.h}
@@ -71,9 +70,11 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
             <button
               type="button"
               onClick={onScrollToDownload}
-              className="mt-4 sm:mt-6 xl:mt-[24px] w-full sm:w-[220px] lg:w-[240px] xl:w-[260px] h-[42px] sm:h-[44px] xl:h-[48px] rounded-[8px] bg-white text-[14px] sm:text-[16px] font-semibold leading-[24px] text-[#4338ca] flex items-center justify-center shadow-xs hover:bg-white/95 transition-colors cursor-pointer"
+              className="mt-4 sm:mt-6 xl:mt-[24px] w-full sm:w-[220px] lg:w-[240px] xl:w-[288px] h-[42px] sm:h-[44px] xl:h-[48px] rounded-[8px] bg-white text-[14px] sm:text-[16px] font-semibold leading-[24px] flex items-center justify-center shadow-xs hover:bg-white/95 transition-colors cursor-pointer"
             >
-              Download MyOwnBillBook
+              <span className="text-[#2563eb]">
+                Download MyOwnBillBook
+              </span>
             </button>
           </div>
 
@@ -93,18 +94,17 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
       </section>
 
       {/* 15. FREQUENTLY ASKED QUESTIONS */}
-      <section id="faq" className="mt-10 sm:mt-16 xl:mt-[128px]">
+      <section id="faq" className="scroll-mt-24 mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
           <div data-gsap="reveal" className="max-w-[808px] mx-auto text-center">
             <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
-              <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
+              <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#2563eb]">
                 Have Question?
               </span>
             </div>
 
             <h2 className="mt-3 sm:mt-5 xl:mt-[28px] text-[22px] leading-[30px] sm:text-[32px] sm:leading-[40px] xl:text-[36px] xl:leading-[44px] font-semibold text-[#171b35]">
-              Frequently <span className="text-[#4338ca]">Asked</span>{" "}
-              <span className="text-[#0f9d8a]">Questions</span>
+              Frequently <span className="text-[#2563eb]">Asked Questions</span>
             </h2>
 
             <p className="mt-2 sm:mt-3 xl:mt-[16px] text-[13.5px] leading-[20px] sm:text-[16px] sm:leading-[26px] xl:text-[18px] xl:leading-[28px] font-medium text-[#667085]">
@@ -114,88 +114,70 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
             </p>
           </div>
 
-          <div className="mt-5 sm:mt-10 xl:mt-[64px] grid grid-cols-1 md:grid-cols-12 gap-5 sm:gap-8 md:gap-6 xl:gap-[48px] items-center">
-            {/* Left 3D Illustration */}
-            <div
-              data-gsap="float-slow"
-              className="md:col-span-5 flex items-center justify-center"
-            >
-              <div className="relative w-full max-w-[200px] sm:max-w-[280px] md:max-w-[300px] lg:max-w-[360px] xl:max-w-[400px]">
-                <img
-                  src="/images/home/sections/faq-3d-illustration.png"
-                  alt="Frequently Asked Questions about MyOwnBillBook GST billing software"
-                  width={421}
-                  height={427}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-full h-auto object-contain"
-                />
-              </div>
-            </div>
-
-            {/* Right Accordion List */}
-            <div data-gsap="stagger-group" className="md:col-span-7 space-y-2.5 sm:space-y-[12px]">
-              {FAQ_ITEMS.map((item, idx) => {
-                const isOpen = openFaqIdx === idx;
-                const Icon = item.Icon;
-                return (
-                  <div
-                    data-gsap="stagger-item"
-                    key={item.question}
-                    className="bg-white border border-[#e5e7ef] rounded-[12px] sm:rounded-[16px] overflow-hidden transition-colors"
+          <div
+            data-gsap="stagger-group"
+            className="mt-5 sm:mt-10 xl:mt-[64px] space-y-3 sm:space-y-[16px]"
+          >
+            {FAQ_ITEMS.map((item, idx) => {
+              const isOpen = openFaqIdx === idx;
+              const Icon = item.Icon;
+              return (
+                <div
+                  data-gsap="stagger-item"
+                  key={item.question}
+                  className="bg-white border border-[#e5e7ef] rounded-[12px] sm:rounded-[16px] overflow-hidden transition-colors"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full px-4 sm:px-[16px] py-3.5 sm:py-[16px] flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#f8f9fd]/60 transition-colors"
                   >
-                    <button
-                      type="button"
-                      onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                      aria-expanded={isOpen}
-                      className="w-full px-3.5 sm:px-[18px] py-2.5 sm:py-[13px] flex items-center justify-between gap-3 text-left cursor-pointer hover:bg-[#f8f9fd]/60 transition-colors"
-                    >
-                      <div className="flex items-center gap-2.5 sm:gap-[14px] min-w-0">
-                        <span
-                          className={`w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] rounded-[6px] ${item.iconBg} text-white flex items-center justify-center shrink-0`}
-                        >
-                          {Icon ? (
-                            <Icon
-                              className="w-[14px] h-[14px] sm:w-[16px] sm:h-[16px]"
-                              strokeWidth={2.2}
-                            />
-                          ) : (
-                            <span className="text-[16px] sm:text-[18px] font-bold leading-none">
-                              ?
-                            </span>
-                          )}
-                        </span>
-                        <span className="text-[14px] leading-[20px] sm:text-[16px] sm:leading-[24px] font-semibold text-[#171b35]">
-                          {item.question}
-                        </span>
-                      </div>
-
-                      <span className="text-[#4338ca] shrink-0">
-                        {isOpen ? (
-                          <ChevronUp
-                            className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px]"
-                            strokeWidth={2}
+                    <div className="flex items-center gap-3 sm:gap-[16px] min-w-0">
+                      <span
+                        className={`w-[28px] h-[28px] sm:w-[32px] sm:h-[32px] rounded-[6px] ${item.iconBg} text-white flex items-center justify-center shrink-0`}
+                      >
+                        {Icon ? (
+                          <Icon
+                            className="w-[14px] h-[14px] sm:w-[16px] sm:h-[16px]"
+                            strokeWidth={2.2}
                           />
                         ) : (
-                          <ChevronDown
-                            className="w-[16px] h-[16px] sm:w-[18px] sm:h-[18px]"
-                            strokeWidth={2}
-                          />
+                          <span className="text-[16px] sm:text-[18px] font-bold leading-none">
+                            ?
+                          </span>
                         )}
                       </span>
-                    </button>
+                      <span className="text-[14.5px] leading-[21px] sm:text-[18px] sm:leading-[28px] font-medium text-[#171b35]">
+                        {item.question}
+                      </span>
+                    </div>
 
-                    {isOpen && (
-                      <div className="px-3.5 sm:px-[18px] pb-3 sm:pb-[16px]">
-                        <p className="text-[13px] leading-[19px] sm:text-[14px] sm:leading-[20px] font-normal text-[#667085]">
-                          {item.answer}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                    <span className="text-[#2563eb] shrink-0">
+                      {isOpen ? (
+                        <ChevronUp
+                          className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px]"
+                          strokeWidth={2}
+                        />
+                      ) : (
+                        <ChevronDown
+                          className="w-[18px] h-[18px] sm:w-[20px] sm:h-[20px]"
+                          strokeWidth={2}
+                        />
+                      )}
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-4 sm:px-[16px] pb-4 sm:pb-[16px]">
+                      <p className="text-[13.5px] leading-[20px] sm:text-[16px] sm:leading-[24px] font-medium text-[#667085]">
+                        {item.answer}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       </section>

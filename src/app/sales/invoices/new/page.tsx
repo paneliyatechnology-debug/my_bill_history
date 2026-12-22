@@ -2178,6 +2178,7 @@ export default function NewInvoicePage() {
                 }}
                 settings={{
                   ...activeInvoiceTheme,
+                  signatureUrl: signatureData || activeInvoiceTheme.signatureUrl || currentCompany?.signatureUrl || null,
                   termsAndConditions: {
                     ...activeInvoiceTheme.termsAndConditions,
                     sales: termsAndConditions || activeInvoiceTheme.termsAndConditions?.sales,
@@ -2191,6 +2192,7 @@ export default function NewInvoicePage() {
                   gstin: currentCompany?.gstin,
                   phone: (currentCompany as any)?.phone,
                   stateCode: currentCompany?.stateCode || "24",
+                  signatureUrl: signatureData || currentCompany?.signatureUrl,
                 }}
                 printableId="printable-sales-invoice"
               />
@@ -3518,8 +3520,17 @@ export default function NewInvoicePage() {
       <SignatureModal
         isOpen={isSignatureModalOpen}
         onClose={() => setIsSignatureModalOpen(false)}
-        onSaveSignature={(sig) => setSignatureData(sig)}
-        existingSignature={signatureData}
+        onSaveSignature={async (sig) => {
+          setSignatureData(sig);
+          try {
+            await apiClient.post("/tenants/company/signature", { fileBase64: sig });
+            setToastMessage("Authorized signature saved!");
+          } catch {
+            // Keep signature applied for the current invoice even if backend persistence fails
+            setToastMessage("Signature applied to this invoice.");
+          }
+        }}
+        existingSignature={signatureData || activeInvoiceTheme.signatureUrl || currentCompany?.signatureUrl || null}
       />
     </div>
   );

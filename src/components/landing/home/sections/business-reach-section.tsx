@@ -15,10 +15,10 @@ export interface BusinessReachSectionProps {
 const WHY_CHOOSE_MOBILE_ORDERS = [
   "order-1 lg:order-none",
   "order-2 lg:order-none",
+  "order-4 lg:order-none",
   "order-3 lg:order-none",
   "order-5 lg:order-none",
   "order-6 lg:order-none",
-  "order-4 lg:order-none",
 ] as const;
 
 /** Sections 8–11: Why Choose cards, Multi-device showcase, Built for Every Business, and Across India reach. */
@@ -28,18 +28,18 @@ export function BusinessReachSection({
   return (
     <>
       {/* 8. WHY CHOOSE MYOWNBILLBOOK */}
-      <section id="why-choose" className="mt-10 sm:mt-16 xl:mt-[128px]">
+      <section id="why-choose" className="scroll-mt-24 mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
           <div data-gsap="reveal" className="max-w-[808px] mx-auto text-center">
             <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
-              <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
+              <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#2563eb]">
                 Why Choose MyOwnBillBook?
               </span>
             </div>
 
             <h2 className="mt-3 sm:mt-5 xl:mt-[32px] text-[22px] leading-[30px] sm:text-[32px] sm:leading-[40px] xl:text-[36px] xl:leading-[44px] font-semibold text-[#171b35]">
-              A <span className="text-[#4338ca]">Smart</span> Way to Manage Your{" "}
-              <span className="text-[#0f9d8a]">Business</span>
+              A <span className="text-[#2563eb]">Smart</span> Way to Manage Your{" "}
+              <span className="text-[#2563eb]">Business</span>
             </h2>
 
             <p className="mt-2 sm:mt-3 xl:mt-[16px] text-[13.5px] leading-[20px] sm:text-[16px] sm:leading-[26px] xl:text-[18px] xl:leading-[28px] font-medium text-[#667085]">
@@ -56,16 +56,8 @@ export function BusinessReachSection({
               <div
                 data-gsap="stagger-item"
                 key={card.title}
-                className={`relative min-h-[92px] sm:min-h-[116px] xl:min-h-[124px] rounded-[12px] sm:rounded-[16px] overflow-hidden p-3 sm:p-5 xl:p-[24px] flex flex-col justify-center bg-[#f8f9fd] hover:-translate-y-0.5 hover:shadow-xs transition-all duration-200 ${WHY_CHOOSE_MOBILE_ORDERS[idx] ?? ""}`}
+                className={`relative min-h-[92px] sm:min-h-[116px] xl:min-h-[124px] rounded-[12px] sm:rounded-[16px] p-3 sm:p-5 xl:p-[24px] flex flex-col justify-center bg-white border border-[#2563eb]/70 hover:-translate-y-0.5 hover:border-[#2563eb] hover:shadow-[0_10px_24px_rgba(37,99,235,0.08)] transition-all duration-200 ${WHY_CHOOSE_MOBILE_ORDERS[idx] ?? ""}`}
               >
-                <img
-                  src={card.bgImage}
-                  alt=""
-                  aria-hidden="true"
-                  loading="lazy"
-                  decoding="async"
-                  className={`absolute max-w-none pointer-events-none ${card.opacity} ${card.cropClass}`}
-                />
                 <div className="relative z-10">
                   <h3
                     className={`text-[14px] leading-[19px] sm:text-[17px] sm:leading-[24px] xl:text-[18px] xl:leading-[28px] font-semibold ${card.titleColor}`}
@@ -83,20 +75,19 @@ export function BusinessReachSection({
       </section>
 
       {/* 9. THE REAL MULTI DEVICE EXPERIENCE */}
-      <section id="multi-device" className="mt-10 sm:mt-16 xl:mt-[128px]">
+      <section id="multi-device" className="scroll-mt-24 mt-10 sm:mt-16 xl:mt-[128px]">
         <div className={HOME_CONTAINER}>
           <div className="grid grid-cols-1 md:grid-cols-12 xl:grid-cols-[minmax(0,600px)_1fr] gap-5 sm:gap-8 md:gap-6 xl:gap-[16px] items-center">
             <div data-gsap="reveal" className="md:col-span-6 xl:col-span-1">
               <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
-                <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
+                <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#2563eb]">
                   The Real Multi Device Experience
                 </span>
               </div>
 
               <h2 className="mt-3 sm:mt-6 xl:mt-[42px] text-[22px] leading-[30px] sm:text-[32px] sm:leading-[40px] md:text-[26px] md:leading-[34px] lg:text-[32px] lg:leading-[40px] xl:text-[36px] xl:leading-[44px] font-semibold text-[#171b35]">
-                <span className="text-[#4338ca]">Access,</span>{" "}
-                <span className="text-[#0f9d8a]">Manage,</span>{" "}
-                <span className="text-[#f4a340]">Grow</span>
+                Access, Manage,{" "}
+                <span className="text-[#2563eb]">Grow</span>
               </h2>
 
               <p className="mt-2 sm:mt-4 xl:mt-[26px] text-[14px] leading-[21px] sm:text-[16px] sm:leading-[26px] md:text-[14px] md:leading-[21px] lg:text-[16px] lg:leading-[26px] xl:text-[18px] xl:leading-[28px] font-medium text-[#667085] max-w-[659px]">
@@ -107,9 +98,9 @@ export function BusinessReachSection({
               <div className="mt-4 sm:mt-6 xl:mt-[40px] grid grid-cols-2 gap-3 lg:gap-4 xl:gap-[24px] max-w-[600px]">
                 <div className="bg-white border border-[#e5e7ef] rounded-[14px] sm:rounded-[20px] xl:rounded-[24px] min-h-[76px] sm:min-h-[86px] lg:min-h-[96px] xl:h-[116px] p-3 lg:p-4 xl:px-[24px] flex items-center gap-2.5 lg:gap-3.5 xl:gap-[16px]">
                   <div className="relative w-[38px] h-[38px] md:w-[40px] md:h-[40px] lg:w-[50px] lg:h-[50px] xl:w-[64px] xl:h-[64px] shrink-0 flex items-center justify-center">
-                    <div className="absolute inset-0 rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] opacity-15" />
+                    <div className="absolute inset-0 rounded-[8px] bg-[#2563eb]/10" />
                     <img
-                      src="/images/home/icons/trust-people.svg"
+                      src="/images/home/icons/trust-people.svg?v=2"
                       alt=""
                       width={48}
                       height={48}
@@ -135,9 +126,9 @@ export function BusinessReachSection({
 
                 <div className="bg-white border border-[#e5e7ef] rounded-[14px] sm:rounded-[20px] xl:rounded-[24px] min-h-[76px] sm:min-h-[86px] lg:min-h-[96px] xl:h-[116px] p-3 lg:p-4 xl:px-[24px] flex items-center gap-2.5 lg:gap-3.5 xl:gap-[16px]">
                   <div className="relative w-[38px] h-[38px] md:w-[40px] md:h-[40px] lg:w-[50px] lg:h-[50px] xl:w-[64px] xl:h-[64px] shrink-0 flex items-center justify-center">
-                    <div className="absolute inset-0 rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] opacity-10" />
+                    <div className="absolute inset-0 rounded-[8px] bg-[#2563eb]/10" />
                     <img
-                      src="/images/home/icons/trust-bolt.svg"
+                      src="/images/home/icons/trust-bolt.svg?v=2"
                       alt=""
                       width={48}
                       height={48}
@@ -158,7 +149,7 @@ export function BusinessReachSection({
               <button
                 type="button"
                 onClick={onScrollToDownload}
-                className="mt-4 sm:mt-6 xl:mt-[40px] w-full sm:w-[230px] lg:w-[260px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center hover:opacity-95 transition-opacity cursor-pointer"
+                className="mt-4 sm:mt-6 xl:mt-[40px] w-full sm:w-[230px] lg:w-[260px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-[#2563eb] hover:bg-[#1d4ed8] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center transition-colors cursor-pointer"
               >
                 Download MyOwnBillBook
               </button>
@@ -183,7 +174,7 @@ export function BusinessReachSection({
       {/* 10. BUILT FOR EVERY BUSINESS */}
       <section className="mt-12 sm:mt-20 xl:mt-[157px]">
         <div className={HOME_CONTAINER}>
-          <div className="relative bg-[#0f9d8a]/[0.15] rounded-[20px] sm:rounded-[32px] xl:rounded-[36px] md:min-h-[300px] lg:min-h-[360px] xl:min-h-[420px] pt-0 pb-5 px-4 sm:px-8 md:p-0">
+          <div className="relative bg-[#2563eb]/[0.15] rounded-[20px] sm:rounded-[32px] xl:rounded-[36px] md:min-h-[300px] lg:min-h-[360px] xl:min-h-[420px] pt-0 pb-5 px-4 sm:px-8 md:p-0">
             <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] lg:grid-cols-[360px_1fr] xl:grid-cols-[460px_1fr] min-[1440px]:grid-cols-[520px_1fr] items-center gap-3 md:gap-5 lg:gap-6">
               {/* Smiling professional cutout popping slightly above & left */}
               <div className="relative mx-auto md:mx-0 w-[195px] sm:w-[270px] md:w-[270px] md:h-[222px] lg:w-[380px] lg:h-[314px] xl:w-[480px] xl:h-[396px] min-[1440px]:w-[545px] min-[1440px]:h-[449px] -mt-4 md:-mt-[22px] lg:-mt-[29px] md:-ml-3 lg:-ml-4 xl:-ml-8 min-[1440px]:-ml-[49px] md:self-end shrink-0">
@@ -198,16 +189,14 @@ export function BusinessReachSection({
 
               <div data-gsap="reveal" className="md:py-6 md:pr-5 lg:py-8 lg:pr-6 xl:py-[32px] xl:pr-[32px]">
                 <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
-                  <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
+                  <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#2563eb]">
                     Built for Every Business
                   </span>
                 </div>
 
                 <h2 className="mt-3 md:mt-5 xl:mt-[28px] text-[21px] leading-[28px] sm:text-[28px] sm:leading-[36px] md:text-[24px] md:leading-[32px] lg:text-[32px] lg:leading-[40px] xl:text-[36px] xl:leading-[44px] font-semibold text-[#171b35] max-w-[625px]">
-                  Perfect for <span className="text-[#4338ca]">Retailers</span>,{" "}
-                  <span className="text-[#0f9d8a]">Wholesalers</span>,{" "}
-                  <span className="text-[#f4a340]">Distributors</span> and{" "}
-                  <span className="text-[#4338ca]">Service Providers</span>
+                  Perfect for Retailers, Wholesalers, Distributors and Service
+                  Providers
                 </h2>
 
                 <p className="mt-2 md:mt-3 xl:mt-[16px] text-[13.5px] leading-[20px] md:text-[14px] md:leading-[22px] lg:text-[16px] lg:leading-[26px] xl:text-[18px] xl:leading-[28px] font-medium text-[#667085] max-w-[672px]">
@@ -227,7 +216,7 @@ export function BusinessReachSection({
                     >
                       <div className="w-[46px] h-[46px] sm:w-[52px] sm:h-[52px] md:w-[50px] md:h-[50px] lg:w-[56px] lg:h-[56px] xl:w-[64px] xl:h-[64px] rounded-[8px] bg-white flex items-center justify-center shadow-2xs">
                         <img
-                          src={biz.icon}
+                          src={`${biz.icon}?v=2`}
                           alt=""
                           width={biz.w}
                           height={biz.h}
@@ -249,7 +238,7 @@ export function BusinessReachSection({
       {/* 11. ACROSS EVERY CORNER OF INDIA */}
       <section
         id="across-india"
-        className="relative bg-[#f8f9fd] mt-10 sm:mt-16 xl:mt-[128px] overflow-hidden"
+        className="scroll-mt-24 relative bg-[#f8f9fd] mt-10 sm:mt-16 xl:mt-[128px] overflow-hidden"
       >
         <div className="max-w-[1440px] mx-auto relative xl:h-[824px]">
           {/* Background Skyline + India Map (1280px+ full stage) */}
@@ -305,15 +294,15 @@ export function BusinessReachSection({
             <div className="grid grid-cols-1 lg:grid-cols-12 xl:block gap-6 lg:gap-5 items-center">
               <div className="lg:col-span-5 xl:max-w-[560px] min-[1440px]:max-w-[659px]">
                 <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
-                  <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
+                  <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#2563eb]">
                     Product Overview
                   </span>
                 </div>
 
                 <h2 className="mt-3 md:mt-5 xl:mt-[46px] text-[22px] leading-[30px] sm:text-[30px] sm:leading-[38px] lg:text-[30px] lg:leading-[38px] xl:text-[36px] xl:leading-[44px] font-semibold text-[#171b35]">
                   Supporting Local Small &amp; Medium Businesses Across{" "}
-                  <span className="text-[#4338ca]">Every Corner of</span>{" "}
-                  <span className="text-[#0f9d8a]">India</span>
+                  <span className="text-[#4338ca]">Every Corner of </span>
+                  <span className="text-[#2563eb]">India</span>
                 </h2>
 
                 <p className="mt-2 xl:mt-[16px] text-[13.5px] leading-[20px] sm:text-[15px] sm:leading-[23px] lg:text-[15px] lg:leading-[23px] xl:text-[18px] xl:leading-[28px] font-medium text-[#667085]">
@@ -321,7 +310,7 @@ export function BusinessReachSection({
                   brings everything together in one simple, powerful platform.
                 </p>
 
-                {/* 3 Amber Metrics */}
+                {/* 3 Metrics */}
                 <div className="mt-4 sm:mt-6 xl:mt-[40px] grid grid-cols-3 gap-2.5 sm:gap-6 lg:gap-4 xl:flex xl:items-start xl:gap-[48px]">
                   <div>
                     <p
@@ -329,7 +318,7 @@ export function BusinessReachSection({
                       data-start="0"
                       data-target="5"
                       data-suffix="L+"
-                      className="text-[26px] leading-[32px] sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px] xl:text-[56px] xl:leading-[64px] font-bold text-[#f4a340]"
+                      className="text-[26px] leading-[32px] sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px] xl:text-[56px] xl:leading-[64px] font-bold text-[#2563eb]"
                     >
                       5L+
                     </p>
@@ -343,7 +332,7 @@ export function BusinessReachSection({
                       data-start="0"
                       data-target="1"
                       data-suffix="Cr+"
-                      className="text-[26px] leading-[32px] sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px] xl:text-[56px] xl:leading-[64px] font-bold text-[#f4a340]"
+                      className="text-[26px] leading-[32px] sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px] xl:text-[56px] xl:leading-[64px] font-bold text-[#2563eb]"
                     >
                       1Cr+
                     </p>
@@ -357,7 +346,7 @@ export function BusinessReachSection({
                       data-start="1"
                       data-target="7"
                       data-suffix="-Day"
-                      className="text-[26px] leading-[32px] sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px] xl:text-[56px] xl:leading-[64px] font-bold text-[#f4a340]"
+                      className="text-[26px] leading-[32px] sm:text-[40px] sm:leading-[48px] lg:text-[38px] lg:leading-[46px] xl:text-[56px] xl:leading-[64px] font-bold text-[#2563eb]"
                     >
                       7-Day
                     </p>
@@ -370,7 +359,7 @@ export function BusinessReachSection({
                 <button
                   type="button"
                   onClick={onScrollToDownload}
-                  className="mt-4 sm:mt-6 xl:mt-[40px] w-full sm:w-[240px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center hover:opacity-95 transition-opacity cursor-pointer"
+                  className="mt-4 sm:mt-6 xl:mt-[40px] w-full sm:w-[240px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-[#2563eb] hover:bg-[#1d4ed8] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
                   Download MyOwnBillBook
                 </button>

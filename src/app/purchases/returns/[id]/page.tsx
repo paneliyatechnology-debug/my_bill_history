@@ -313,11 +313,13 @@ export default function PurchaseReturnViewPage() {
     invoiceNumber: returnNumber,
     invoiceDate: returnDateIso,
     status:
-      balAmt <= 0.01 && grandTotal > 0
-        ? "PAID"
-        : paidAmt > 0
-          ? "PARTIALLY_PAID"
-          : "ISSUED",
+      data?.status === "CANCELLED"
+        ? "CANCELLED"
+        : balAmt <= 0.01 && grandTotal > 0
+          ? "PAID"
+          : paidAmt > 0
+            ? "PARTIALLY_PAID"
+            : "ISSUED",
     placeOfSupply: data?.placeOfSupply
       ? getStateDisplayName(data.placeOfSupply)
       : party.stateCode

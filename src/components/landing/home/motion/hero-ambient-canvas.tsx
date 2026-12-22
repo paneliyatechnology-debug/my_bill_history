@@ -135,7 +135,7 @@ export function HeroAmbientCanvas() {
     intersectionObserver.observe(container);
 
     let rafId = 0;
-    const clock = new THREE.Clock();
+    const startTime = performance.now();
 
     const animate = () => {
       rafId = window.requestAnimationFrame(animate);
@@ -143,7 +143,7 @@ export function HeroAmbientCanvas() {
         return;
       }
 
-      const elapsed = clock.getElapsedTime();
+      const elapsed = (performance.now() - startTime) * 0.001;
       particles.rotation.y = elapsed * 0.065 + targetX * 0.25;
       particles.rotation.x = Math.sin(elapsed * 0.38) * 0.045 + targetY * 0.18;
 

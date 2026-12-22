@@ -1,0 +1,9 @@
+<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="proformaClockGrad" x1="3" y1="16" x2="29" y2="16" gradientUnits="userSpaceOnUse">
+<stop stop-color="#4338CA"/>
+<stop offset="0.923077" stop-color="#0F9D8A"/>
+</linearGradient>
+</defs>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M16 3C8.82 3 3 8.82 3 16C3 23.18 8.82 29 16 29C23.18 29 29 23.18 29 16C29 8.82 23.18 3 16 3ZM17.3 9.5C17.3 8.78203 16.718 8.2 16 8.2C15.282 8.2 14.7 8.78203 14.7 9.5V16C14.7 16.4307 14.9136 16.8333 15.27 17.075L19.82 20.108C20.4173 20.5062 21.2244 20.3448 21.6226 19.7475C22.0208 19.1502 21.8594 18.3431 21.262 17.9449L17.3 15.303V9.5Z" fill="url(#proformaClockGrad)"/>
+</svg>

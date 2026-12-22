@@ -7,7 +7,7 @@ import { HOME_CONTAINER, SOLUTION_LINKS } from "../data/home-content";
 
 export interface HomeHeaderProps {
   lang?: "en" | "gu";
-  activeNav?: "home" | "solution";
+  activeNav?: "home" | "solution" | "pricing";
   onToggleLang?: () => void;
   onOpenLogin?: () => void;
   onOpenDemo?: () => void;
@@ -63,13 +63,13 @@ export function HomeHeader({
           {/* Brand Logo */}
           <Link
             href="/"
-            className="relative h-[36px] w-[154px] sm:h-[42px] sm:w-[180px] xl:h-[48px] xl:w-[206px] shrink-0 overflow-hidden block"
+            className="flex items-center h-[36px] w-[154px] sm:h-[42px] sm:w-[180px] xl:h-[48px] xl:w-[206px] shrink-0"
             aria-label="MyOwnBillBook Home"
           >
             <img
-              src="/images/home/brand/logo-growth.png"
+              src="/images/home/brand/logo-purple-teal.png"
               alt="MyOwnBillBook"
-              className="absolute h-[146.6%] left-0 max-w-none top-[-20%] w-full pointer-events-none"
+              className="w-full h-auto max-h-full object-contain object-left pointer-events-none"
             />
           </Link>
 
@@ -80,14 +80,14 @@ export function HomeHeader({
                 <a
                   href="#top"
                   onClick={(e) => scrollToSection(e, "top")}
-                  className="font-semibold text-[#4338ca] whitespace-nowrap hover:opacity-90 transition-opacity"
+                  className="font-semibold text-[#2563eb] whitespace-nowrap hover:opacity-90 transition-opacity"
                 >
                   Home
                 </a>
               ) : (
                 <Link
                   href="/"
-                  className="font-medium text-[#171b35] hover:text-[#4338ca] whitespace-nowrap transition-colors"
+                  className="font-medium text-[#171b35] hover:text-[#2563eb] whitespace-nowrap transition-colors"
                 >
                   Home
                 </Link>
@@ -100,8 +100,8 @@ export function HomeHeader({
                   onClick={() => setSolutionOpen((prev) => !prev)}
                   className={`flex items-center gap-[5px] whitespace-nowrap transition-colors cursor-pointer ${
                     activeNav === "solution"
-                      ? "font-semibold text-[#4338ca]"
-                      : "font-medium text-[#171b35] hover:text-[#4338ca]"
+                      ? "font-semibold text-[#2563eb]"
+                      : "font-medium text-[#171b35] hover:text-[#2563eb]"
                   }`}
                 >
                   <span>Solution</span>
@@ -122,7 +122,7 @@ export function HomeHeader({
                         key={item.href}
                         href={item.href}
                         onClick={() => setSolutionOpen(false)}
-                        className="block px-4 py-2 text-[14px] font-medium text-[#171b35] hover:bg-[#eff2fd] hover:text-[#4338ca] transition-colors"
+                        className="block px-4 py-2 text-[14px] font-medium text-[#171b35] hover:bg-[#eff2fd] hover:text-[#2563eb] transition-colors"
                       >
                         {item.label}
                       </Link>
@@ -131,18 +131,21 @@ export function HomeHeader({
                 )}
               </div>
 
-              <a
-                href={sectionHref("why-choose")}
-                onClick={(e) => scrollToSection(e, "why-choose")}
-                className="font-medium text-[#171b35] hover:text-[#4338ca] whitespace-nowrap transition-colors"
+              <Link
+                href="/pricing"
+                className={`whitespace-nowrap transition-colors ${
+                  activeNav === "pricing"
+                    ? "font-semibold text-[#2563eb]"
+                    : "font-medium text-[#171b35] hover:text-[#2563eb]"
+                }`}
               >
                 Pricing
-              </a>
+              </Link>
 
               <a
                 href={sectionHref("across-india")}
                 onClick={(e) => scrollToSection(e, "across-india")}
-                className="font-medium text-[#171b35] hover:text-[#4338ca] whitespace-nowrap transition-colors"
+                className="font-medium text-[#171b35] hover:text-[#2563eb] whitespace-nowrap transition-colors"
               >
                 About Us
               </a>
@@ -150,7 +153,7 @@ export function HomeHeader({
               <a
                 href={sectionHref("multi-device")}
                 onClick={(e) => scrollToSection(e, "multi-device")}
-                className="font-medium text-[#171b35] hover:text-[#4338ca] whitespace-nowrap transition-colors"
+                className="font-medium text-[#171b35] hover:text-[#2563eb] whitespace-nowrap transition-colors"
               >
                 Desktop
               </a>
@@ -158,7 +161,7 @@ export function HomeHeader({
               <a
                 href={sectionHref("download-app")}
                 onClick={(e) => scrollToSection(e, "download-app")}
-                className="font-medium text-[#171b35] hover:text-[#4338ca] whitespace-nowrap transition-colors"
+                className="font-medium text-[#171b35] hover:text-[#2563eb] whitespace-nowrap transition-colors"
               >
                 Mobile App
               </a>
@@ -170,7 +173,7 @@ export function HomeHeader({
                 <button
                   type="button"
                   onClick={() => setLangOpen((prev) => !prev)}
-                  className="flex items-center gap-[5px] font-medium text-[14px] xl:text-[16px] leading-[24px] text-[#171b35] hover:text-[#4338ca] transition-colors cursor-pointer"
+                  className="flex items-center gap-[5px] font-medium text-[14px] xl:text-[16px] leading-[24px] text-[#171b35] hover:text-[#2563eb] transition-colors cursor-pointer"
                 >
                   <span>{lang === "gu" ? "GU" : "EN"}</span>
                   <span className="-rotate-90 flex items-center justify-center w-[14px] h-[14px]">
@@ -192,7 +195,7 @@ export function HomeHeader({
                         setLangOpen(false);
                       }}
                       className={`w-full text-left px-4 py-2 text-[14px] font-medium hover:bg-[#eff2fd] cursor-pointer ${
-                        lang === "en" ? "text-[#4338ca] font-semibold" : "text-[#171b35]"
+                        lang === "en" ? "text-[#2563eb] font-semibold" : "text-[#171b35]"
                       }`}
                     >
                       English (EN)
@@ -204,7 +207,7 @@ export function HomeHeader({
                         setLangOpen(false);
                       }}
                       className={`w-full text-left px-4 py-2 text-[14px] font-medium hover:bg-[#eff2fd] cursor-pointer ${
-                        lang === "gu" ? "text-[#4338ca] font-semibold" : "text-[#171b35]"
+                        lang === "gu" ? "text-[#2563eb] font-semibold" : "text-[#171b35]"
                       }`}
                     >
                       ગુજરાતી (GU)
@@ -218,14 +221,14 @@ export function HomeHeader({
                 <button
                   type="button"
                   onClick={onOpenLogin}
-                  className="w-[96px] xl:w-[116px] h-[38px] xl:h-[40px] rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[14px] xl:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center hover:opacity-95 transition-opacity cursor-pointer"
+                  className="w-[96px] xl:w-[116px] h-[38px] xl:h-[40px] rounded-[8px] bg-[#2563eb] hover:bg-[#1d4ed8] text-[14px] xl:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
                   Login
                 </button>
               ) : (
                 <Link
                   href="/login"
-                  className="w-[96px] xl:w-[116px] h-[38px] xl:h-[40px] rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[14px] xl:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center hover:opacity-95 transition-opacity"
+                  className="w-[96px] xl:w-[116px] h-[38px] xl:h-[40px] rounded-[8px] bg-[#2563eb] hover:bg-[#1d4ed8] text-[14px] xl:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center transition-colors"
                 >
                   Login
                 </Link>
@@ -239,14 +242,14 @@ export function HomeHeader({
               <button
                 type="button"
                 onClick={onOpenLogin}
-                className="h-[36px] px-4 rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[14px] font-semibold text-white cursor-pointer"
+                className="h-[36px] px-4 rounded-[8px] bg-[#2563eb] hover:bg-[#1d4ed8] text-[14px] font-semibold text-white transition-colors cursor-pointer"
               >
                 Login
               </button>
             ) : (
               <Link
                 href="/login"
-                className="h-[36px] px-4 rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[14px] font-semibold text-white flex items-center"
+                className="h-[36px] px-4 rounded-[8px] bg-[#2563eb] hover:bg-[#1d4ed8] text-[14px] font-semibold text-white flex items-center transition-colors"
               >
                 Login
               </Link>
@@ -270,7 +273,7 @@ export function HomeHeader({
                 <a
                   href="#top"
                   onClick={(e) => scrollToSection(e, "top")}
-                  className="px-3 py-2 rounded-lg font-semibold text-[#4338ca] bg-[#eff2fd]"
+                  className="px-3 py-2 rounded-lg font-semibold text-[#2563eb] bg-[#eff6ff]"
                 >
                   Home
                 </a>
@@ -288,19 +291,23 @@ export function HomeHeader({
                 onClick={() => setMobileMenuOpen(false)}
                 className={`px-3 py-2 rounded-lg ${
                   activeNav === "solution"
-                    ? "font-semibold text-[#4338ca] bg-[#eff2fd]"
+                    ? "font-semibold text-[#2563eb] bg-[#eff6ff]"
                     : "font-medium text-[#171b35] hover:bg-[#f8f9fd]"
                 }`}
               >
                 Solution — GST Billing
               </Link>
-              <a
-                href={sectionHref("why-choose")}
-                onClick={(e) => scrollToSection(e, "why-choose")}
-                className="px-3 py-2 rounded-lg font-medium text-[#171b35] hover:bg-[#f8f9fd]"
+              <Link
+                href="/pricing"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`px-3 py-2 rounded-lg hover:bg-[#f8f9fd] ${
+                  activeNav === "pricing"
+                    ? "font-semibold text-[#2563eb]"
+                    : "font-medium text-[#171b35]"
+                }`}
               >
                 Pricing
-              </a>
+              </Link>
               <a
                 href={sectionHref("across-india")}
                 onClick={(e) => scrollToSection(e, "across-india")}
@@ -341,7 +348,7 @@ export function HomeHeader({
                     setMobileMenuOpen(false);
                     onOpenDemo();
                   }}
-                  className="px-4 py-2 rounded-lg bg-[#0f9d8a]/10 text-[#0f9d8a] text-[13px] font-semibold"
+                  className="px-4 py-2 rounded-lg bg-[#0f9d8a]/10 text-[#2563eb] text-[13px] font-semibold"
                 >
                   Book Free Demo
                 </button>

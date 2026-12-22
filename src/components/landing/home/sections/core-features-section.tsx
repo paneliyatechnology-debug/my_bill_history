@@ -36,7 +36,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
 
             <div data-gsap="reveal" className="md:col-span-5 xl:col-span-1">
               <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
-                <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
+                <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#2563eb]">
                   Beautiful Templates
                 </span>
               </div>
@@ -45,7 +45,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
                 Design Invoices
                 <br />
                 That Reflect <span className="text-[#4338ca]">Your</span>{" "}
-                <span className="text-[#0f9d8a]">Brand</span>
+                <span className="text-[#2563eb]">Brand</span>
               </h2>
 
               <p className="mt-2 sm:mt-3 xl:mt-[16px] text-[14px] leading-[21px] sm:text-[16px] sm:leading-[26px] md:text-[14px] md:leading-[21px] lg:text-[16px] lg:leading-[26px] xl:text-[18px] xl:leading-[28px] font-medium text-[#667085]">
@@ -55,7 +55,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
 
               <Link
                 href="/invoice-generator"
-                className="mt-4 sm:mt-6 xl:mt-[32px] w-full sm:w-[220px] lg:w-[250px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center hover:opacity-95 transition-opacity"
+                className="mt-4 sm:mt-6 xl:mt-[32px] w-full sm:w-[220px] lg:w-[250px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-[#2563eb] hover:bg-[#1d4ed8] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center transition-colors"
               >
                 Explore Templates
               </Link>
@@ -70,7 +70,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
           <div className="grid grid-cols-1 md:grid-cols-12 xl:grid-cols-[minmax(0,600px)_1fr] gap-5 sm:gap-8 md:gap-6 xl:gap-[24px] items-center">
             <div data-gsap="reveal" className="md:col-span-6 xl:col-span-1">
               <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
-                <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
+                <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#2563eb]">
                   AI Powered Purchase Entry
                 </span>
               </div>
@@ -79,7 +79,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
                 Scan a Purchase Bill.
                 <br />
                 Entry Done. <span className="text-[#4338ca]">Stock</span>{" "}
-                <span className="text-[#0f9d8a]">Updated</span>
+                <span className="text-[#2563eb]">Updated</span>
               </h2>
 
               <p className="mt-2 sm:mt-3 xl:mt-[16px] text-[14px] leading-[21px] sm:text-[16px] sm:leading-[26px] md:text-[14px] md:leading-[21px] lg:text-[16px] lg:leading-[26px] xl:text-[18px] xl:leading-[28px] font-medium text-[#667085] max-w-[600px]">
@@ -115,7 +115,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
               <button
                 type="button"
                 onClick={onOpenSignup}
-                className="mt-4 sm:mt-6 xl:mt-[32px] w-full sm:w-[230px] lg:w-[260px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center hover:opacity-95 transition-opacity cursor-pointer"
+                className="mt-4 sm:mt-6 xl:mt-[32px] w-full sm:w-[230px] lg:w-[260px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-[#2563eb] hover:bg-[#1d4ed8] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center transition-colors cursor-pointer"
               >
                 Try Scan &amp; Record Bills
               </button>
@@ -181,7 +181,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
 
             <div data-gsap="reveal" className="order-1 md:order-2 md:col-span-7 xl:col-span-1 relative">
               <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
-                <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
+                <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#2563eb]">
                   Fast &amp; Easy Billing
                 </span>
               </div>
@@ -190,7 +190,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
                 Faster Checkout.
                 <br />
                 <span className="text-[#4338ca]">Less</span>{" "}
-                <span className="text-[#0f9d8a]">Waiting.</span>
+                <span className="text-[#2563eb]">Waiting.</span>
               </h2>
 
               <p className="mt-2 sm:mt-3 xl:mt-[16px] text-[14px] leading-[21px] sm:text-[16px] sm:leading-[26px] md:text-[14px] md:leading-[21px] lg:text-[16px] lg:leading-[26px] xl:text-[18px] xl:leading-[28px] font-medium text-[#667085] max-w-[652px]">
@@ -226,25 +226,13 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
                 ))}
               </div>
 
-              <div className="mt-4 sm:mt-6 xl:mt-[32px] flex items-end justify-between gap-3">
+              <div className="mt-4 sm:mt-6 xl:mt-[32px]">
                 <Link
                   href="/pos-billing-software"
-                  className="relative z-10 w-full sm:w-[200px] md:w-[190px] lg:w-[240px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center hover:opacity-95 transition-opacity shrink-0"
+                  className="relative z-10 w-full sm:w-[200px] md:w-[190px] lg:w-[240px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-[#2563eb] hover:bg-[#1d4ed8] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center transition-colors shrink-0"
                 >
                   Try POS Billing
                 </Link>
-
-                {/* Decorative 3D POS Receipt and Shopping Bag */}
-                <div className="hidden sm:block xl:absolute xl:right-[-10px] min-[1440px]:right-[-52px] xl:bottom-[-24px] w-[130px] md:w-[120px] lg:w-[175px] xl:w-[250px] min-[1440px]:w-[326px] aspect-[326/356] pointer-events-none shrink-0">
-                  <img
-                    src="/images/home/features/pos-receipt-bag.png"
-                    alt=""
-                    aria-hidden="true"
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
               </div>
             </div>
           </div>
@@ -257,7 +245,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
           <div className="grid grid-cols-1 md:grid-cols-12 xl:grid-cols-[minmax(0,496px)_1fr] gap-5 sm:gap-8 md:gap-6 xl:gap-[24px] items-center">
             <div data-gsap="reveal" className="md:col-span-6 lg:col-span-5 xl:col-span-1">
               <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
-                <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
+                <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#2563eb]">
                   Smart Collection
                 </span>
               </div>
@@ -266,7 +254,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
                 Stop Chasing Payments.
                 <br />
                 Let <span className="text-[#4338ca]">AI</span>
-                <span className="text-[#0f9d8a]"> Follow Up.</span>
+                <span className="text-[#2563eb]"> Follow Up.</span>
               </h2>
 
               <p className="mt-2 sm:mt-3 xl:mt-[16px] text-[14px] leading-[21px] sm:text-[16px] sm:leading-[26px] md:text-[14px] md:leading-[21px] lg:text-[16px] lg:leading-[26px] xl:text-[18px] xl:leading-[28px] font-medium text-[#667085]">
@@ -309,7 +297,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
 
               <Link
                 href="/features"
-                className="mt-4 sm:mt-6 xl:mt-[32px] w-full sm:w-[230px] lg:w-[250px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center hover:opacity-95 transition-opacity"
+                className="mt-4 sm:mt-6 xl:mt-[32px] w-full sm:w-[230px] lg:w-[250px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-[#2563eb] hover:bg-[#1d4ed8] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center transition-colors"
               >
                 Explore MyOwnBillBook
               </Link>

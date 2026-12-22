@@ -972,9 +972,19 @@ export default function ReportsPage({
       const totalTaxable = filtered.reduce((s: number, inv: any) => s + Number(inv.taxableAmount || 0), 0);
       const totalGst = filtered.reduce(
         (s: number, inv: any) =>
-          s + Number(inv.cgstAmount || 0) + Number(inv.sgstAmount || 0) + Number(inv.igstAmount || 0),
+          s +
+          Number(inv.cgstAmount || 0) +
+          Number(inv.sgstAmount || 0) +
+          Number(inv.igstAmount || 0) +
+          Number(inv.utgstAmount || 0) +
+          Number(inv.cessAmount || 0),
         0
       );
+      const totalOtherCharges = filtered.reduce(
+        (s: number, inv: any) => s + Number(inv.otherChargesAmount ?? inv.otherCharges ?? 0),
+        0
+      );
+      const totalRoundOff = filtered.reduce((s: number, inv: any) => s + Number(inv.roundOff || 0), 0);
       const totalSales = filtered.reduce((s: number, inv: any) => s + Number(inv.grandTotal || 0), 0);
       return [
         {
@@ -997,6 +1007,17 @@ export default function ReportsPage({
           value: formatReportInr(totalGst),
           tone: "purple",
           icon: <Layers className="w-4 h-4" strokeWidth={1.8} />,
+        },
+        {
+          id: "total-other-charges",
+          label: "Other Charges",
+          value: formatReportInr(totalOtherCharges),
+          subtext:
+            Math.abs(totalRoundOff) >= 0.01
+              ? `Round Off: ${totalRoundOff > 0 ? "+" : ""}${formatReportInr(totalRoundOff)}`
+              : undefined,
+          tone: "amber",
+          icon: <Package className="w-4 h-4" strokeWidth={1.8} />,
         },
         {
           id: "total-sales",
@@ -1529,6 +1550,8 @@ export default function ReportsPage({
                         return Number(inv.sgstAmount || 0);
                       case "igst":
                         return Number(inv.igstAmount || 0);
+                      case "otherCharges":
+                        return Number(inv.otherChargesAmount ?? inv.otherCharges ?? 0);
                       case "total":
                         return Number(inv.grandTotal || 0);
                       case "status":
@@ -1553,6 +1576,7 @@ export default function ReportsPage({
                                 <SortableTh label="CGST (₹)" sortKey="cgst" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
                                 <SortableTh label="SGST (₹)" sortKey="sgst" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
                                 <SortableTh label="IGST (₹)" sortKey="igst" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
+                                <SortableTh label="Other Charges (₹)" sortKey="otherCharges" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
                                 <SortableTh label="Total (₹)" sortKey="total" sortConfig={sortConfig} onSort={handleSort} align="right" className="whitespace-nowrap" />
                                 <SortableTh label="Status" sortKey="status" sortConfig={sortConfig} onSort={handleSort} align="center" className="whitespace-nowrap" />
                               </tr>
@@ -1580,6 +1604,18 @@ export default function ReportsPage({
                                   <td className="text-right tabular-nums">{formatReportInr(inv.cgstAmount)}</td>
                                   <td className="text-right tabular-nums">{formatReportInr(inv.sgstAmount)}</td>
                                   <td className="text-right tabular-nums">{formatReportInr(inv.igstAmount)}</td>
+                                  <td
+                                    className="text-right tabular-nums"
+                                    title={
+                                      Array.isArray(inv.additionalCharges) && inv.additionalCharges.length > 0
+                                        ? inv.additionalCharges
+                                            .map((c: any) => `${c.name}: ${formatReportInr(c.amount)}`)
+                                            .join("\n")
+                                        : undefined
+                                    }
+                                  >
+                                    {formatReportInr(inv.otherChargesAmount ?? inv.otherCharges ?? 0)}
+                                  </td>
                                   <td className="text-right tabular-nums font-medium text-[#243247]">
                                     {formatReportInr(inv.grandTotal)}
                                   </td>

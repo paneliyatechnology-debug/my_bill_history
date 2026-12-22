@@ -41,7 +41,7 @@ interface DeliveryChallan {
   challanDate: string;
   dueDate?: string;
   challanType: "JOB_WORK" | "SUPPLY_ON_APPROVAL" | "BRANCH_TRANSFER" | "OTHER";
-  status: "DRAFT" | "ISSUED" | "CLOSED" | "CANCELLED";
+  status: "DRAFT" | "ISSUED" | "CLOSED" | "CONVERTED" | "CANCELLED";
   eWayBillNumber?: string;
   placeOfSupply?: string;
   taxableAmount: number;
@@ -166,7 +166,7 @@ export default function DeliveryChallanListingPage() {
 
       if (ch.status === "CANCELLED") {
         cancelledCount += 1;
-      } else if (ch.status === "CLOSED") {
+      } else if (ch.status === "CLOSED" || ch.status === "CONVERTED") {
         closedCount += 1;
         closedValue += amt;
       } else {
@@ -189,7 +189,7 @@ export default function DeliveryChallanListingPage() {
   // Filtered List
   const filteredChallans = useMemo(() => {
     return challans.filter((ch) => {
-      const isClosed = ch.status === "CLOSED";
+      const isClosed = ch.status === "CLOSED" || ch.status === "CONVERTED";
 
       // Status filter
       if (statusFilter === "OPEN" && (isClosed || ch.status === "CANCELLED")) return false;
@@ -595,7 +595,7 @@ export default function DeliveryChallanListingPage() {
 
               {!isLoading &&
                 paginatedChallans.map((ch) => {
-                  const isClosed = ch.status === "CLOSED";
+                  const isClosed = ch.status === "CLOSED" || ch.status === "CONVERTED";
                   const amt = ch.totalAmount || 0;
                   return (
                     <tr
@@ -708,7 +708,7 @@ export default function DeliveryChallanListingPage() {
                             View
                           </Link>
 
-                          {!isClosed && ch.status !== "CANCELLED" && (
+                          {ch.status !== "CANCELLED" && (
                             <button
                               type="button"
                               onClick={() => {
@@ -716,7 +716,7 @@ export default function DeliveryChallanListingPage() {
                                 setIsCancelModalOpen(true);
                               }}
                               className="p-1.5 text-[13px] text-amber-600 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
-                              title="Cancel Challan"
+                              title={isClosed ? "Void Challan & Linked Invoice" : "Cancel Challan"}
                             >
                               <Ban className="w-3.5 h-3.5" />
                             </button>
@@ -784,6 +784,11 @@ export default function DeliveryChallanListingPage() {
             Are you sure you want to cancel delivery challan{" "}
             <strong>#{selectedChallan?.challanNumber}</strong>?
           </p>
+          {(selectedChallan?.status === "CLOSED" || selectedChallan?.status === "CONVERTED") && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
+              This challan has already been converted to a Sales Invoice. Voiding this challan will also void/cancel the linked Sales Invoice.
+            </div>
+          )}
           <div>
             <label className="block font-medium text-slate-700 mb-1">Cancellation Reason</label>
             <input

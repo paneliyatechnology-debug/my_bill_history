@@ -17,17 +17,26 @@ import { DEFAULT_INVOICE_CUSTOMIZATION } from "@/lib/invoice-theme";
 import { Edit3, Eye, Settings, X, Printer, AlertTriangle, Package, ArrowLeft } from "lucide-react";
 import { INDIAN_STATES, resolvePartyStateCode, getStateDisplayName } from "@billing/shared-types";
 import { CustomCombobox } from "@/components/ui/dropdown-system";
+import { DEFAULT_EXPENSE_CATEGORIES } from "@/lib/expense-categories";
 import {
   DocumentHeaderCard,
   DocumentInfoStrip,
   DocumentItemsCard,
   DocumentNotesAndTermsCard,
   DocumentAdditionalInfoCard,
+  AdditionalChargeRows,
   DocumentSummaryCard,
   DocumentBottomBar,
   PartySelectorCompact,
   CleanNumberInput,
 } from "@/components/document-studio";
+
+interface AdditionalChargeItem {
+  id: string;
+  name: string;
+  amount: number;
+  taxRate: number;
+}
 
 interface PartyOption {
   id: string;
@@ -72,6 +81,35 @@ interface ChallanItemRow {
   taxRate: number;
 }
 
+function numberToWordsINR(amount: number): string {
+  const a = [
+    "", "One ", "Two ", "Three ", "Four ", "Five ", "Six ", "Seven ", "Eight ", "Nine ", "Ten ",
+    "Eleven ", "Twelve ", "Thirteen ", "Fourteen ", "Fifteen ", "Sixteen ", "Seventeen ", "Eighteen ", "Nineteen ",
+  ];
+  const b = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+  function inWords(num: number): string {
+    if ((num = num.toString().length > 9 ? parseFloat(num.toString().substring(0, 9)) : num) === 0) return "";
+    const n = ("000000000" + num).substr(-9).match(/^(\d{2})(\d{2})(\d{2})(\d{1})(\d{2})$/);
+    if (!n) return "";
+    let str = "";
+    str += Number(n[1]) !== 0 ? (a[Number(n[1])] || b[Number(n[1][0])] + " " + a[Number(n[1][1])]) + "Crore " : "";
+    str += Number(n[2]) !== 0 ? (a[Number(n[2])] || b[Number(n[2][0])] + " " + a[Number(n[2][1])]) + "Lakh " : "";
+    str += Number(n[3]) !== 0 ? (a[Number(n[3])] || b[Number(n[3][0])] + " " + a[Number(n[3][1])]) + "Thousand " : "";
+    str += Number(n[4]) !== 0 ? (a[Number(n[4])] || b[Number(n[4][0])] + " " + a[Number(n[4][1])]) + "Hundred " : "";
+    str += Number(n[5]) !== 0 ? ((str !== "") ? "and " : "") + (a[Number(n[5])] || b[Number(n[5][0])] + " " + a[Number(n[5][1])]) : "";
+    return str.trim();
+  }
+
+  const whole = Math.floor(Math.max(0, amount));
+  const paise = Math.round((Math.max(0, amount) - whole) * 100);
+  let res = whole === 0 ? "Zero Rupees" : inWords(whole) + " Rupees";
+  if (paise > 0) {
+    res += " and " + inWords(paise) + " Paise";
+  }
+  return res + " Only";
+}
+
 export default function CreateDeliveryChallanPage() {
   const router = useRouter();
   const { lang, tenantContext, currentCompany } = useAuth();
@@ -107,6 +145,7 @@ export default function CreateDeliveryChallanPage() {
   const [activeNotesTab, setActiveNotesTab] = useState<"notes" | "terms">("notes");
   const [transportMode, setTransportMode] = useState("Road");
   const [dispatchDate, setDispatchDate] = useState("");
+  const [salespersonName, setSalespersonName] = useState("");
   const [notes, setNotes] = useState("");
   const [terms, setTerms] = useState(
     `1. Goods once sold will not be taken back or exchanged\n2. All disputes are subject to ${currentCompany?.city || "AHMEDABAD"} jurisdiction only`
@@ -118,14 +157,40 @@ export default function CreateDeliveryChallanPage() {
 
   // Additional Charges & Overall Discount
   const [showAdditionalCharges, setShowAdditionalCharges] = useState(false);
-  const [additionalChargeName, setAdditionalChargeName] = useState("Delivery / Freight");
-  const [additionalChargeAmount, setAdditionalChargeAmount] = useState<number | "">("");
+  const [additionalCharges, setAdditionalCharges] = useState<AdditionalChargeItem[]>([]);
+
+  const handleAddChargeRow = () => {
+    setAdditionalCharges((prev) => [
+      ...prev,
+      {
+        id: String(Date.now()),
+        name: "",
+        amount: 0,
+        taxRate: 0,
+      },
+    ]);
+    setShowAdditionalCharges(true);
+  };
+
+  const handleUpdateCharge = (
+    id: string,
+    field: keyof AdditionalChargeItem,
+    val: any
+  ) => {
+    setAdditionalCharges((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, [field]: val } : c))
+    );
+  };
+
+  const handleRemoveCharge = (id: string) => {
+    setAdditionalCharges((prev) => prev.filter((c) => c.id !== id));
+  };
 
   const [showOverallDiscount, setShowOverallDiscount] = useState(false);
   const [overallDiscountAmount, setOverallDiscountAmount] = useState<number | "">("");
 
   // Auto Round Off & Payment Received
-  const [autoRoundOff, setAutoRoundOff] = useState(false);
+  const [autoRoundOff, setAutoRoundOff] = useState(true);
   const [roundOffType, setRoundOffType] = useState<"add" | "reduce">("add");
   const [paymentAmountReceived, setPaymentAmountReceived] = useState<number | "">("");
 
@@ -202,8 +267,33 @@ export default function CreateDeliveryChallanPage() {
               if (src.placeOfSupply) setPlaceOfSupply(src.placeOfSupply);
               if (src.notes) setNotes(src.notes);
               if (src.termsAndConditions) setTerms(src.termsAndConditions);
-              const fAmt = Number(src.freightAmount ?? src.shippingAddress?.freightAmount ?? 0);
-              if (fAmt > 0) setAdditionalChargeAmount(fAmt);
+              const srcCharges = Array.isArray(src.shippingAddress?.additionalCharges)
+                ? src.shippingAddress.additionalCharges
+                : [];
+              if (srcCharges.length > 0) {
+                setAdditionalCharges(
+                  srcCharges
+                    .filter((c: any) => Number(c?.amount) > 0)
+                    .map((c: any, idx: number) => ({
+                      id: `src-charge-${Date.now()}-${idx}`,
+                      name: String(c?.name || "Additional Charge"),
+                      amount: Number(c?.amount) || 0,
+                      taxRate: Number(c?.taxRate) || 0,
+                    })),
+                );
+              } else {
+                const fAmt = Number(src.freightAmount ?? src.shippingAddress?.freightAmount ?? 0);
+                if (fAmt > 0) {
+                  setAdditionalCharges([
+                    {
+                      id: `src-freight-${Date.now()}`,
+                      name: "Freight & Cartage",
+                      amount: fAmt,
+                      taxRate: 0,
+                    },
+                  ]);
+                }
+              }
               if (Array.isArray(src.items) && src.items.length > 0) {
                 setRows(
                   src.items.map((it: any) => ({
@@ -383,6 +473,7 @@ export default function CreateDeliveryChallanPage() {
   const isInterState = posState !== companyState;
 
   let totalQuantity = 0;
+  let totalGross = 0;
   let totalTaxable = 0;
   let totalDiscount = 0;
   let totalCgst = 0;
@@ -400,6 +491,7 @@ export default function CreateDeliveryChallanPage() {
     const tax = (taxable * r.taxRate) / 100;
 
     totalQuantity += qty;
+    totalGross += gross;
     totalDiscount += lineDiscount;
     totalTaxable += taxable;
 
@@ -412,8 +504,9 @@ export default function CreateDeliveryChallanPage() {
   });
 
   const totalTax = totalCgst + totalSgst + totalIgst;
-  const addCharges = Number(additionalChargeAmount) || 0;
+  const addCharges = additionalCharges.reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
   const overallDisc = Number(overallDiscountAmount) || 0;
+  const combinedDiscount = totalDiscount + overallDisc;
 
   const rawSubtotal = totalTaxable + totalTax + addCharges - overallDisc;
   const grandTotal = autoRoundOff ? Math.round(rawSubtotal) : rawSubtotal;
@@ -455,9 +548,21 @@ export default function CreateDeliveryChallanPage() {
         partyId: partyId || undefined,
         warehouseId: selectedWarehouseId || warehouses[0]?.id,
         placeOfSupply: placeOfSupply || (selectedParty ? resolvePartyStateCode(selectedParty, companyState) : companyState) || "24",
+        isTaxable: rows.some((r) => (Number(r.taxRate) || 0) > 0),
         vehicleNumber: vehicleNumber.trim() || undefined,
         transporterName: transporterName.trim() || undefined,
         eWayBillNumber: eWayBillNumber.trim() || undefined,
+        transportMode: transportMode || undefined,
+        dispatchDate: dispatchDate || undefined,
+        salespersonName: salespersonName.trim() || undefined,
+        additionalCharges: additionalCharges
+          .filter((c) => (Number(c.amount) || 0) > 0)
+          .map((c) => ({
+            name: c.name.trim() || "Additional Charge",
+            amount: Number(c.amount) || 0,
+            taxRate: Number(c.taxRate) || 0,
+          })),
+        freightAmount: addCharges > 0 ? addCharges : undefined,
         notes: notes.trim() || undefined,
         terms: terms.trim() || undefined,
         items: rows.map((r) => ({
@@ -1051,35 +1156,56 @@ export default function CreateDeliveryChallanPage() {
                   onEwayBillNoChange={setEWayBillNumber}
                   dispatchDate={dispatchDate}
                   onDispatchDateChange={setDispatchDate}
-                  freightAmount={additionalChargeAmount}
-                  onFreightAmountChange={setAdditionalChargeAmount}
+                  showFreight={false}
+                  salespersonName={salespersonName}
+                  onSalespersonNameChange={setSalespersonName}
+                  customFields={undefined}
                 />
+
+                <div className="bg-white rounded-2xl border border-slate-200/80 shadow-xs px-5 py-4">
+                  <AdditionalChargeRows
+                    charges={additionalCharges}
+                    categories={DEFAULT_EXPENSE_CATEGORIES}
+                    onAdd={handleAddChargeRow}
+                    onUpdate={(id, patch) => {
+                      if (patch.name !== undefined) handleUpdateCharge(id, "name", patch.name);
+                      if (patch.amount !== undefined) handleUpdateCharge(id, "amount", patch.amount);
+                    }}
+                    onRemove={handleRemoveCharge}
+                  />
+                </div>
               </div>
 
               {/* Right Column (5 cols): Summary Card */}
               <div className="lg:col-span-5 space-y-5">
                 <DocumentSummaryCard
                   title="Challan Valuation Summary"
-                  subtotal={totalTaxable}
-                  discount={Number(overallDiscountAmount) > 0 ? Number(overallDiscountAmount) : undefined}
-                  preTaxRows={
-                    Number(additionalChargeAmount) > 0
+                  subtotal={totalGross}
+                  discount={combinedDiscount > 0 ? combinedDiscount : undefined}
+                  preTaxRows={[
+                    ...additionalCharges
+                      .filter((charge) => Number(charge.amount) > 0)
+                      .map((charge) => ({
+                        label: charge.name.trim() || "Additional Charge",
+                        value: Number(charge.amount),
+                      })),
+                    ...(combinedDiscount > 0 || addCharges > 0
                       ? [
-                        { label: "Freight", value: Number(additionalChargeAmount) },
                         {
                           label: "Taxable Amount",
-                          value: totalTaxable + Number(additionalChargeAmount),
+                          value: Math.max(0, totalTaxable - overallDisc) + addCharges,
                           className: "font-semibold pt-1 border-t border-slate-100",
                         },
                       ]
-                      : []
-                  }
+                      : []),
+                  ]}
                   cgst={!isInterState ? totalCgst : undefined}
                   sgst={!isInterState ? totalSgst : undefined}
                   igst={isInterState ? totalIgst : undefined}
                   customRows={[]}
-                  roundOff={autoRoundOff ? (grandTotal - (totalTaxable + totalTax)) : undefined}
+                  roundOff={autoRoundOff ? roundOffDifference : undefined}
                   grandTotal={grandTotal}
+                  amountInWords={numberToWordsINR(grandTotal)}
                 />
               </div>
             </div>

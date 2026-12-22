@@ -344,15 +344,33 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
 export function getBackendOrigin(): string {
   const envUrl = process.env.NEXT_PUBLIC_API_URL || "";
   if (envUrl.startsWith("http://") || envUrl.startsWith("https://")) {
-    return envUrl.replace(/\/api\/v1\/?$/, "");
+    const origin = envUrl.replace(/\/api\/v1\/?$/, "");
+    if (typeof window !== "undefined") {
+      try {
+        const parsed = new URL(origin);
+        const browserHost = window.location.hostname;
+        if (
+          (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") &&
+          browserHost &&
+          browserHost !== "localhost" &&
+          browserHost !== "127.0.0.1"
+        ) {
+          parsed.hostname = browserHost;
+          return parsed.toString().replace(/\/$/, "");
+        }
+      } catch {
+        // Fallback to configured origin
+      }
+    }
+    return origin;
   }
   if (typeof window !== "undefined") {
     const host = window.location.hostname;
-    if (host === "localhost" || host === "127.0.0.1") {
-      return "http://localhost:4000";
-    }
     if (host.includes("myownbillbook.com")) {
       return "https://api.myownbillbook.com";
+    }
+    if (host === "localhost" || host === "127.0.0.1") {
+      return `${window.location.protocol}//${host}:4000`;
     }
   }
   return "";

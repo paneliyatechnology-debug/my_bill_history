@@ -718,7 +718,7 @@ export default function ProformaInvoiceListingPage() {
                             Copy
                           </button>
 
-                          {!isClosed && inv.status !== "CANCELLED" && (
+                          {inv.status !== "CANCELLED" && (
                             <button
                               type="button"
                               onClick={() => {
@@ -726,7 +726,7 @@ export default function ProformaInvoiceListingPage() {
                                 setIsCancelModalOpen(true);
                               }}
                               className="p-1.5 text-[13px] text-amber-600 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer"
-                              title="Cancel Proforma"
+                              title={isClosed ? "Void Proforma & Linked Invoice" : "Cancel Proforma"}
                             >
                               <Ban className="w-3.5 h-3.5" />
                             </button>

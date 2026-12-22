@@ -1066,32 +1066,15 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
     const qty = Number(it.currentStock || 0);
     if (qty <= 0) return 0;
 
-    // If Opening Stock Value was just saved and stock hasn't moved since opening
-    const cached = openingStockValueCache[it.id];
-    if (cached && qty === cached.qty) {
-      return cached.value;
-    }
-
-    // Tally-style Moving Average valuation from /reports/stock-summary
-    if (stockSummaryValuationMap[it.id] !== undefined) {
-      return stockSummaryValuationMap[it.id];
-    }
-
-    const backendOpening = openingStockMap[it.id];
-    if (backendOpening && qty === backendOpening.qty) {
-      return backendOpening.value;
-    }
-
     const rate = Number(
       it.purchaseRate ??
       (it as any).purchasePrice ??
       (it as any).costPrice ??
       (it as any).lastPurchasePrice ??
-      it.retailPrice ??
       0
     );
     return qty * rate;
-  }, [openingStockValueCache, stockSummaryValuationMap, openingStockMap]);
+  }, []);
 
   const totalStockValue = useMemo(() => {
     return items.reduce((acc, it) => acc + getItemStockValue(it), 0);

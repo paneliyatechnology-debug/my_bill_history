@@ -84,18 +84,36 @@ const CONFIGURED_API_BASE = (
 
 /**
  * Resolves the backend API base URL.
- * Always routes requests directly to the NestJS backend port (default http://localhost:4000/api/v1)
- * from both the browser and server-side contexts.
+ * When accessed from another device over LAN, replaces localhost/127.0.0.1
+ * with the browser's current hostname dynamically (no hardcoded IP).
  */
 function resolveApiBase(): string {
-  if (CONFIGURED_API_BASE && /^https?:\/\//i.test(CONFIGURED_API_BASE)) {
-    return CONFIGURED_API_BASE;
+  const base =
+    CONFIGURED_API_BASE && /^https?:\/\//i.test(CONFIGURED_API_BASE)
+      ? CONFIGURED_API_BASE
+      : process.env.API_INTERNAL_URL && /^https?:\/\//i.test(process.env.API_INTERNAL_URL)
+        ? process.env.API_INTERNAL_URL.replace(/\/$/, "")
+        : "http://localhost:4000/api/v1";
+
+  if (typeof window !== "undefined") {
+    try {
+      const parsed = new URL(base);
+      const browserHost = window.location.hostname;
+      if (
+        (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") &&
+        browserHost &&
+        browserHost !== "localhost" &&
+        browserHost !== "127.0.0.1"
+      ) {
+        parsed.hostname = browserHost;
+        return parsed.toString().replace(/\/$/, "");
+      }
+    } catch {
+      // Fallback to configured base if URL parsing fails
+    }
   }
-  const internal = process.env.API_INTERNAL_URL;
-  if (internal && /^https?:\/\//i.test(internal)) {
-    return internal.replace(/\/$/, "");
-  }
-  return "http://localhost:4000/api/v1";
+
+  return base;
 }
 
 /** Bumped by writes so a refetch after a mutation never reuses a list GET that started earlier. */

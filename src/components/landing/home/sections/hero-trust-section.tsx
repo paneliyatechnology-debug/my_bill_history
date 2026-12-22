@@ -33,17 +33,15 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
         aria-labelledby="home-hero-heading"
         className="relative overflow-hidden bg-[#f8faff]"
       >
-        {/* Figma Growth Wave Backdrop (#13:179) */}
-        <img
-          src="/images/home/hero/hero-wave-bg-18ad03.png"
-          alt=""
-          aria-hidden="true"
-          width={1335}
-          height={556}
-          loading="eager"
-          decoding="async"
-          className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
-        />
+        {/* Exact Figma Growth Wave Backdrop */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
+          <img
+            src="/images/inventory-management/hero-wave-bg.png"
+            alt=""
+            aria-hidden="true"
+            className="absolute h-[159.5%] left-[-16.46%] max-w-none top-[-51.5%] w-[132.92%]"
+          />
+        </div>
 
         {/* Lightweight Three.js ambient particle & wireframe depth */}
         <HeroAmbientCanvas />
@@ -55,7 +53,7 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
               data-gsap="hero-stagger"
               className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]"
             >
-              <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
+              <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#2563eb]">
                 Product Overview
               </span>
             </div>
@@ -66,8 +64,8 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
               className="mt-3 sm:mt-[24px] text-[26px] leading-[34px] sm:text-[34px] sm:leading-[42px] md:text-[30px] md:leading-[38px] lg:text-[40px] lg:leading-[50px] xl:text-[46px] xl:leading-[58px] min-[1440px]:text-[48px] min-[1440px]:leading-[64px] font-bold text-[#171b35] max-w-[587px]"
             >
               One Powerful Platform for Your{" "}
-              <span className="text-[#4338ca]">Entire</span>{" "}
-              <span className="text-[#0f9d8a]">Business</span>
+              <span className="text-[#4338ca]">Entire </span>
+              <span className="text-[#2563eb]">Business</span>
             </h1>
 
             <p
@@ -82,26 +80,26 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
               data-gsap="hero-stagger"
               type="button"
               onClick={onScrollToDownload}
-              className="mt-4 sm:mt-[28px] xl:mt-[36px] min-[1440px]:mt-[40px] w-full sm:w-[240px] lg:w-[260px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center hover:opacity-95 transition-opacity cursor-pointer"
+              className="mt-4 sm:mt-[28px] xl:mt-[36px] min-[1440px]:mt-[40px] w-full sm:w-[240px] lg:w-[260px] xl:w-[288px] h-[44px] sm:h-[48px] rounded-[8px] bg-[#2563eb] hover:bg-[#1d4ed8] text-[15px] sm:text-[16px] font-semibold leading-[24px] text-white flex items-center justify-center transition-colors cursor-pointer"
             >
               Download MyOwnBillBook
             </button>
           </div>
 
-          {/* Right Dashboard Visual */}
+          {/* Right Dashboard Visual — Figma Laptop Mockup (#263:750) */}
           <div
             data-gsap="float"
-            className="relative w-full max-w-[420px] sm:max-w-[520px] md:max-w-none mx-auto aspect-[720/480] min-[1440px]:w-[720px] min-[1440px]:h-[480px] md:ml-auto pointer-events-none"
+            className="relative w-full max-w-[420px] sm:max-w-[520px] md:max-w-none mx-auto aspect-[760/420] min-[1440px]:w-[760px] min-[1440px]:h-[420px] md:ml-auto pointer-events-none"
           >
             <img
-              src="/images/home/hero/hero-dashboard-3d.png"
+              src="/images/home/hero/hero-laptop-mockup-1fa560.png"
               alt="MyOwnBillBook GST billing, sales, purchases and inventory overview dashboard"
-              width={1536}
-              height={1024}
+              width={1604}
+              height={887}
               loading="eager"
               fetchPriority="high"
               decoding="async"
-              className="w-full h-full object-contain object-center md:object-right drop-shadow-[0_20px_40px_rgba(37,55,241,0.12)]"
+              className="w-full h-full object-contain object-center md:object-right drop-shadow-[0_20px_40px_rgba(37,99,235,0.14)]"
             />
           </div>
         </div>
@@ -125,9 +123,9 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
                   >
                     <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
                       <div className="relative w-[36px] h-[36px] sm:w-[44px] sm:h-[44px] shrink-0 flex items-center justify-center">
-                        <div className="absolute inset-0 rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] opacity-15" />
+                        <div className="absolute inset-0 rounded-[8px] bg-[#2563eb]/10" />
                         <img
-                          src={item.icon}
+                          src={`${item.icon}?v=2`}
                           alt=""
                           width={item.iconW}
                           height={item.iconH}
@@ -165,9 +163,9 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
                   className="flex items-center gap-2.5 xl:gap-[16px] xl:w-[242px] min-w-0"
                 >
                   <div className="relative w-[46px] h-[46px] xl:w-[64px] xl:h-[64px] shrink-0 flex items-center justify-center">
-                    <div className="absolute inset-0 rounded-[8px] bg-gradient-to-r from-[#4338ca] to-[#0f9d8a] to-[92.308%] opacity-15" />
+                    <div className="absolute inset-0 rounded-[8px] bg-[#2563eb]/10" />
                     <img
-                      src={item.icon}
+                      src={`${item.icon}?v=2`}
                       alt=""
                       width={item.iconW}
                       height={item.iconH}
@@ -210,7 +208,7 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
         <div className={HOME_CONTAINER}>
           <div data-gsap="reveal" className="max-w-[808px] mx-auto text-center">
             <div className="inline-flex items-center justify-center bg-[#0f9d8a]/10 px-3.5 py-1 sm:px-[16px] sm:py-[6px] rounded-[24px]">
-              <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#0f9d8a]">
+              <span className="text-[12px] sm:text-[14px] font-semibold leading-[18px] sm:leading-[20px] text-[#2563eb]">
                 Your Business Journey Simpler &amp; Safer
               </span>
             </div>
@@ -220,9 +218,7 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
               className="mt-3 sm:mt-6 xl:mt-[32px] text-[22px] leading-[30px] sm:text-[32px] sm:leading-[40px] xl:text-[36px] xl:leading-[44px] font-semibold text-[#171b35]"
             >
               Manage Your Business{" "}
-              <span className="text-[#4338ca]">Smarter</span>,{" "}
-              <span className="text-[#0f9d8a]">Grow</span>{" "}
-              <span className="text-[#f4a340]">Bigger</span>
+              <span className="text-[#2563eb]">Smarter, Grow Bigger</span>
             </h2>
 
             <p className="mt-2 sm:mt-[16px] text-[13.5px] leading-[20px] sm:text-[16px] sm:leading-[26px] xl:text-[18px] xl:leading-[28px] font-medium text-[#667085]">
@@ -250,14 +246,12 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
                 <div
                   data-gsap="feature-card"
                   key={card.title}
-                  className={`group bg-white border border-[#e5e7ef] rounded-[16px] sm:rounded-[20px] xl:rounded-[24px] p-3.5 sm:p-5 lg:p-4 xl:p-[24px] min-h-0 sm:min-h-[176px] lg:min-h-[205px] xl:min-h-[232px] flex flex-row sm:flex-col items-center sm:items-start gap-3.5 sm:gap-0 hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-200 ${hoverStyle} ${mobileGridSpan}`}
+                  className={`group bg-white border border-[#e5e7ef] rounded-[16px] sm:rounded-[20px] xl:rounded-[24px] p-3.5 sm:p-5 lg:p-4 xl:p-[24px] min-h-0 sm:min-h-[176px] lg:min-h-[205px] xl:min-h-[232px] flex flex-row sm:flex-col items-center sm:text-center gap-3.5 sm:gap-0 hover:-translate-y-0.5 active:scale-[0.99] transition-all duration-200 ${hoverStyle} ${mobileGridSpan}`}
                 >
                   <div className="relative w-[46px] h-[46px] sm:w-[56px] sm:h-[56px] xl:w-[64px] xl:h-[64px] flex items-center justify-center shrink-0">
-                    <div
-                      className={`absolute inset-0 rounded-[10px] sm:rounded-[8px] ${card.boxBg}`}
-                    />
+                    <div className="absolute inset-0 rounded-[10px] sm:rounded-[8px] bg-[#2563eb]/10" />
                     <img
-                      src={card.icon}
+                      src={`${card.icon}?v=2`}
                       alt=""
                       width={48}
                       height={48}

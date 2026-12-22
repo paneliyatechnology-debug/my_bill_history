@@ -321,7 +321,7 @@ function PurchaseInvoiceDetailContent() {
     invoiceNumber: invoice.vendorInvoiceNumber,
     invoiceDate: invoice.invoiceDate,
     dueDate: invoice.dueDate,
-    status: isPaid ? "PAID" : isPartiallyPaid ? "PARTIALLY_PAID" : "ISSUED",
+    status: (invoice as any).status === "CANCELLED" ? "CANCELLED" : isPaid ? "PAID" : isPartiallyPaid ? "PARTIALLY_PAID" : "ISSUED",
     placeOfSupply: invoice.placeOfSupply,
     isB2B: !!invoice.party?.gstin,
     taxableAmount: Number(invoice.taxableAmount),

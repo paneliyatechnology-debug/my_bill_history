@@ -161,7 +161,7 @@ const formatReadableEnum = (val: any): string => {
   return str;
 };
 
-/** Exact 17 columns shared by Sales Register Download Excel and Email Excel exports. */
+/** Exact 18 columns shared by Sales Register Download Excel and Email Excel exports. */
 export function getSalesRegisterColumns(): ExportColumn[] {
   return [
     {
@@ -232,6 +232,12 @@ export function getSalesRegisterColumns(): ExportColumn[] {
     {
       header: "Cess Amount",
       format: (_, r) => num(r.cessAmount),
+      type: "currency",
+      align: "right",
+    },
+    {
+      header: "Other Charges",
+      format: (_, r) => num(r.otherChargesAmount ?? r.otherCharges),
       type: "currency",
       align: "right",
     },
@@ -330,6 +336,7 @@ export async function exportReportData(params: ReportExportParams): Promise<void
     const rowSgst = invoices.reduce((s, r) => s + num(r.sgstAmount), 0);
     const rowIgst = invoices.reduce((s, r) => s + num(r.igstAmount), 0);
     const rowCess = invoices.reduce((s, r) => s + num(r.cessAmount), 0);
+    const rowOtherCharges = invoices.reduce((s, r) => s + num(r.otherChargesAmount ?? r.otherCharges), 0);
     const rowRoundOff = invoices.reduce((s, r) => s + num(r.roundOff), 0);
     const rowGrandTotal = invoices.reduce((s, r) => s + num(r.grandTotal), 0);
     const rowPaid = invoices.reduce((s, r) => s + num(r.paidAmount), 0);
@@ -345,6 +352,7 @@ export async function exportReportData(params: ReportExportParams): Promise<void
     const totalSgst = useRowTotals ? rowSgst : (sum.totalSgst ?? rowSgst);
     const totalIgst = useRowTotals ? rowIgst : (sum.totalIgst ?? rowIgst);
     const totalCess = useRowTotals ? rowCess : (sum.totalCess ?? rowCess);
+    const totalOtherCharges = useRowTotals ? rowOtherCharges : (sum.totalOtherCharges ?? rowOtherCharges);
     const totalRoundOff = useRowTotals ? rowRoundOff : (sum.totalRoundOff ?? rowRoundOff);
     const totalTax = useRowTotals
       ? rowCgst + rowSgst + rowIgst
@@ -362,6 +370,7 @@ export async function exportReportData(params: ReportExportParams): Promise<void
         { label: "Total Invoices", value: useRowTotals ? invoices.length : (sum.totalInvoices ?? invoices.length) },
         { label: "Taxable Amount", value: `₹${inr(totalTaxable)}` },
         { label: "Total Tax", value: `₹${inr(totalTax)}` },
+        { label: "Other Charges", value: `₹${inr(totalOtherCharges)}` },
         { label: "Grand Total", value: `₹${inr(totalGrand)}`, color: "success" },
       ],
       totals: {
@@ -370,6 +379,7 @@ export async function exportReportData(params: ReportExportParams): Promise<void
         "SGST Amount": totalSgst,
         "IGST Amount": totalIgst,
         "Cess Amount": totalCess,
+        "Other Charges": totalOtherCharges,
         "Round Off": totalRoundOff,
         "Grand Total": totalGrand,
         "Paid Amount": totalPaid,

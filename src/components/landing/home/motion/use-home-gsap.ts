@@ -155,6 +155,56 @@ export function useHomeGsap(scopeRef: RefObject<HTMLElement | null>) {
             },
           });
         });
+
+        // 7. Subtle directional reveals on desktop (safe vertical fallback on mobile/tablet)
+        const isDesktop = window.innerWidth >= 1024;
+        gsap.utils.toArray<HTMLElement>("[data-gsap='slide-left']").forEach((el) => {
+          gsap.from(el, {
+            x: isDesktop ? -20 : 0,
+            y: isDesktop ? 6 : 14,
+            opacity: 0,
+            duration: 0.26,
+            ease: "power2.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 95%",
+              once: true,
+            },
+          });
+        });
+
+        gsap.utils.toArray<HTMLElement>("[data-gsap='slide-right']").forEach((el) => {
+          gsap.from(el, {
+            x: isDesktop ? 20 : 0,
+            y: isDesktop ? 6 : 14,
+            opacity: 0,
+            duration: 0.26,
+            ease: "power2.out",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 95%",
+              once: true,
+            },
+          });
+        });
+
+        gsap.utils.toArray<HTMLElement>("[data-gsap='scale-pop']").forEach((el) => {
+          gsap.from(el, {
+            scale: 0.96,
+            y: 12,
+            opacity: 0,
+            duration: 0.24,
+            ease: "back.out(1.2)",
+            clearProps: "transform,opacity",
+            scrollTrigger: {
+              trigger: el,
+              start: "top 96%",
+              once: true,
+            },
+          });
+        });
       }, scopeEl);
 
       revertFn = () => ctx.revert();

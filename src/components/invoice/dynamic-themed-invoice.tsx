@@ -56,6 +56,15 @@ export interface DynamicInvoiceData {
   invoiceNumber: string;
   invoiceDate: string;
   dueDate?: string;
+  deliveryChallanId?: string | null;
+  deliveryChallanNumber?: string | null;
+  deliveryChallanDate?: string | Date | null;
+  deliveryChallan?: {
+    id?: string;
+    challanNumber?: string;
+    challanDate?: string | Date;
+    status?: string;
+  } | null;
   status?: string;
   paymentMode?: string;
   placeOfSupply?: string;
@@ -713,6 +722,24 @@ export function DynamicThemedInvoice({
     };
   }, [isPdf, pdfPage?.preloaded?.eInvoiceQrDataUrl, invoice.eInvoiceRecord?.signedQrCode]);
 
+  const renderCancelledWatermark = () => {
+    const normalizedStatus = String(invoice.status || "").toUpperCase();
+    if (normalizedStatus !== "CANCELLED" && normalizedStatus !== "VOID") {
+      return null;
+    }
+    const stampText = normalizedStatus === "VOID" ? "VOID" : "CANCELLED";
+    return (
+      <div
+        aria-label={`Document ${stampText}`}
+        className="pointer-events-none select-none absolute inset-0 z-30 flex items-center justify-center print:opacity-100"
+      >
+        <div className="border-[4px] border-red-600/80 bg-white/80 text-red-600/85 px-7 py-2 rounded-xl -rotate-12 font-black uppercase tracking-[0.28em] text-3xl sm:text-5xl shadow-sm">
+          {stampText}
+        </div>
+      </div>
+    );
+  };
+
   const renderEInvoiceBanner = () => {
     const eInv = invoice.eInvoiceRecord;
     if (eInv) {
@@ -857,6 +884,23 @@ export function DynamicThemedInvoice({
     (lineItemsDiscount > 0 ? lineItemsDiscount : 0)
   ) || 0;
 
+  const formatLineDiscount = (item: any) => {
+    const discAmt = Number(item.discountAmount || 0);
+    const discPct = Number(item.discountPercent || 0);
+    const gross = Number(item.quantity || 0) * Number(item.unitPrice || 0);
+    const resolvedAmt = discAmt > 0 ? discAmt : discPct > 0 ? (gross * discPct) / 100 : 0;
+    if (resolvedAmt > 0 && discPct > 0) {
+      return `${resolvedAmt.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} (${discPct}%)`;
+    }
+    if (resolvedAmt > 0) {
+      return `₹${resolvedAmt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+    if (discPct > 0) {
+      return `${discPct}%`;
+    }
+    return "0 (0%)";
+  };
+
   const hsnList = Object.values(hsnMap);
   const isInterState = Number(invoice.igstAmount || 0) > 0;
 
@@ -874,6 +918,7 @@ export function DynamicThemedInvoice({
         style={{ fontFamily: settings.fontFamily || "Inter, sans-serif", ...pdfRootStyle }}
       >
         {printMarginOverrideStyle}
+        {renderCancelledWatermark()}
         {/* Contained Festive Background Artwork - soft watermark without jarring white boxes */}
         <FestiveBackgroundSvg
           skinId={resolvedDef.uniqueKey}
@@ -943,17 +988,44 @@ export function DynamicThemedInvoice({
 
                   <div className="col-span-5 p-3 flex flex-col justify-between text-[11px] text-slate-900 bg-transparent">
                     <div className="flex justify-between py-0.5">
-                      <span className="font-semibold text-slate-800">Invoice No.:</span>
+                      <span className="font-semibold text-slate-800">
+                        {invoice.category === "DELIVERY_CHALLAN"
+                          ? "Challan No.:"
+                          : "Invoice No.:"}
+                      </span>
                       <span className="font-bold text-slate-950 font-mono">
                         #{invoice.invoiceNumber}
                       </span>
                     </div>
                     <div className="flex justify-between py-0.5">
-                      <span className="font-semibold text-slate-800">Invoice Date:</span>
+                      <span className="font-semibold text-slate-800">
+                        {invoice.category === "DELIVERY_CHALLAN"
+                          ? "Challan Date:"
+                          : "Invoice Date:"}
+                      </span>
                       <span className="font-bold text-slate-950">
                         {formatDate(invoice.invoiceDate)}
                       </span>
                     </div>
+                    {invoice.category !== "DELIVERY_CHALLAN" &&
+                      (invoice.deliveryChallanNumber || invoice.deliveryChallan?.challanNumber) && (
+                        <>
+                          <div className="flex justify-between py-0.5">
+                            <span className="font-semibold text-slate-800">Challan No.:</span>
+                            <span className="font-bold text-slate-950 font-mono">
+                              #{invoice.deliveryChallanNumber || invoice.deliveryChallan?.challanNumber}
+                            </span>
+                          </div>
+                          {(invoice.deliveryChallanDate || invoice.deliveryChallan?.challanDate) && (
+                            <div className="flex justify-between py-0.5">
+                              <span className="font-semibold text-slate-800">Challan Date:</span>
+                              <span className="font-bold text-slate-950">
+                                {formatDate(String(invoice.deliveryChallanDate || invoice.deliveryChallan?.challanDate))}
+                              </span>
+                            </div>
+                          )}
+                        </>
+                      )}
                     {invoice.dueDate && (
                       <div className="flex justify-between py-0.5">
                         <span className="font-semibold text-slate-800">Due Date:</span>
@@ -1095,6 +1167,11 @@ export function DynamicThemedInvoice({
                             RATE
                           </th>
                         )}
+                        {settings.showDiscount && (
+                          <th className="py-2 px-2 border-r border-black text-right w-20 whitespace-nowrap">
+                            DISC.
+                          </th>
+                        )}
                         {settings.showTax && (
                           <th className="py-2 px-2 border-r border-black text-right w-16 whitespace-nowrap">
                             TAX
@@ -1142,6 +1219,11 @@ export function DynamicThemedInvoice({
                                 ₹{Number(item.unitPrice || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                               </td>
                             )}
+                            {settings.showDiscount && (
+                              <td className="py-1.5 px-2 border-r border-black text-right font-mono text-[10px] text-slate-800 align-top whitespace-nowrap">
+                                {formatLineDiscount(item)}
+                              </td>
+                            )}
                             {settings.showTax && (
                               <td className="py-1.5 px-2 border-r border-black text-right font-mono text-[10px] text-slate-800 align-top whitespace-nowrap">
                                 {item.taxRate ? `${item.taxRate}%` : "0%"}
@@ -1163,6 +1245,7 @@ export function DynamicThemedInvoice({
                           {settings.showQuantity && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
                           {settings.showBatchNo && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
                           {settings.showPricePerItem && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
+                          {settings.showDiscount && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
                           {settings.showTax && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
                           <td className="py-1 px-2.5">&nbsp;</td>
                         </tr>
@@ -1477,6 +1560,7 @@ export function DynamicThemedInvoice({
         style={{ fontFamily: settings.fontFamily || "Georgia, serif", ...pdfRootStyle }}
       >
         {printMarginOverrideStyle}
+        {renderCancelledWatermark()}
         <div className={`border-2 border-amber-600/40 ${isPdf ? "p-4 flex-1 min-h-0 flex flex-col justify-between" : "p-4 sm:p-6"} rounded-md bg-amber-50/10`}>
           <div className="shrink-0">
             {showEInvoice && <div data-pdf-einvoice>{renderEInvoiceBanner()}</div>}
@@ -1545,6 +1629,7 @@ export function DynamicThemedInvoice({
                     {settings.showHsn && <th className="p-2 text-center w-20 border-r border-amber-500">HSN</th>}
                     <th className="p-2 text-center w-16 border-r border-amber-500">QTY</th>
                     <th className="p-2 text-right w-24 min-w-[85px] border-r border-amber-500 whitespace-nowrap">RATE</th>
+                    {settings.showDiscount && <th className="p-2 text-right w-20 border-r border-amber-500 whitespace-nowrap">DISC.</th>}
                     {settings.showTax && <th className="p-2 text-right w-16 border-r border-amber-500 whitespace-nowrap">GST</th>}
                     <th className="p-2 text-right w-28 min-w-[110px] whitespace-nowrap">TOTAL</th>
                   </tr>
@@ -1562,6 +1647,7 @@ export function DynamicThemedInvoice({
                       {settings.showHsn && <td className="p-2 text-center font-mono border-r border-amber-200 whitespace-nowrap">{it.hsnCode || "-"}</td>}
                       <td className="p-2 text-center font-mono font-bold border-r border-amber-200 whitespace-nowrap">{it.quantity} {it.unit || (it as any).uom || (it as any).item?.primaryUom?.symbol || "PCS"}</td>
                       <td className="p-2 text-right font-mono border-r border-amber-200 whitespace-nowrap">₹{Number(it.unitPrice || 0).toFixed(2)}</td>
+                      {settings.showDiscount && <td className="p-2 text-right font-mono text-[10px] border-r border-amber-200 whitespace-nowrap">{formatLineDiscount(it)}</td>}
                       {settings.showTax && <td className="p-2 text-right font-mono border-r border-amber-200 whitespace-nowrap">{it.taxRate || 0}%</td>}
                       <td className="p-2 text-right font-mono font-bold whitespace-nowrap">₹{Number(it.totalAmount || 0).toFixed(2)}</td>
                     </tr>
@@ -1574,6 +1660,7 @@ export function DynamicThemedInvoice({
                       {settings.showHsn && <td className="p-1 border-r border-amber-200">&nbsp;</td>}
                       <td className="p-1 border-r border-amber-200">&nbsp;</td>
                       <td className="p-1 border-r border-amber-200">&nbsp;</td>
+                      {settings.showDiscount && <td className="p-1 border-r border-amber-200">&nbsp;</td>}
                       {settings.showTax && <td className="p-1 border-r border-amber-200">&nbsp;</td>}
                       <td className="p-1">&nbsp;</td>
                     </tr>
@@ -1679,6 +1766,7 @@ export function DynamicThemedInvoice({
       Number(Boolean(settings.showHsn)) +
       Number(Boolean(settings.showQuantity)) +
       Number(Boolean(settings.showPricePerItem)) +
+      Number(Boolean(settings.showDiscount)) +
       Number(Boolean(settings.showTax));
     const hasTallyHsnBlock = showTaxSummary && settings.showTax && hsnList.length > 0;
     return (
@@ -1689,6 +1777,7 @@ export function DynamicThemedInvoice({
         style={{ fontFamily: settings.fontFamily || "Arial, Helvetica, sans-serif", ...pdfRootStyle }}
       >
         {printMarginOverrideStyle}
+        {renderCancelledWatermark()}
         <div className="invoice-tally-main flex flex-col justify-between flex-1 min-h-0 h-full">
           {showEInvoice && <div data-pdf-einvoice>{renderEInvoiceBanner()}</div>}
           {/* Header Title Bar */}
@@ -1890,6 +1979,7 @@ export function DynamicThemedInvoice({
                       {settings.showHsn && <th className="py-2 px-2 border-r border-black text-center w-16">HSN/SAC</th>}
                       {settings.showQuantity && <th className="py-2 px-2 border-r border-black text-center w-16">QTY</th>}
                       {settings.showPricePerItem && <th className="py-2 px-2 border-r border-black text-right w-24 min-w-[85px] whitespace-nowrap">RATE (₹)</th>}
+                      {settings.showDiscount && <th className="py-2 px-2 border-r border-black text-right w-20 whitespace-nowrap">DISC.</th>}
                       {settings.showTax && <th className="py-2 px-2 border-r border-black text-right w-16 whitespace-nowrap">TAX %</th>}
                       <th className="py-2 px-2.5 text-right w-28 min-w-[110px] whitespace-nowrap">AMOUNT (₹)</th>
                     </tr>
@@ -1913,6 +2003,7 @@ export function DynamicThemedInvoice({
                           {settings.showHsn && <td className="py-1.5 px-2 border-r border-black text-center font-mono text-slate-700 whitespace-nowrap">{it.hsnCode || "-"}</td>}
                           {settings.showQuantity && <td className="py-1.5 px-2 border-r border-black text-center font-mono font-bold text-slate-900 whitespace-nowrap">{lineQty} {it.unit || (it as any).uom || (it as any).item?.primaryUom?.symbol || "PCS"}</td>}
                           {settings.showPricePerItem && <td className="py-1.5 px-2 border-r border-black text-right font-mono text-slate-900 whitespace-nowrap">{lineRate.toFixed(2)}</td>}
+                          {settings.showDiscount && <td className="py-1.5 px-2 border-r border-black text-right font-mono text-[10px] text-slate-700 whitespace-nowrap">{formatLineDiscount(it)}</td>}
                           {settings.showTax && <td className="py-1.5 px-2 border-r border-black text-right font-mono text-slate-600 whitespace-nowrap">{lineTaxRate}%</td>}
                           <td className="py-1.5 px-2.5 text-right font-mono font-bold text-slate-950 whitespace-nowrap">{lineAmt.toFixed(2)}</td>
                         </tr>
@@ -1926,6 +2017,7 @@ export function DynamicThemedInvoice({
                         {settings.showHsn && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
                         {settings.showQuantity && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
                         {settings.showPricePerItem && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
+                        {settings.showDiscount && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
                         {settings.showTax && <td className="py-1 px-2 border-r border-black">&nbsp;</td>}
                         <td className="py-1 px-2.5">&nbsp;</td>
                       </tr>
@@ -2097,6 +2189,7 @@ export function DynamicThemedInvoice({
       }}
     >
       {printMarginOverrideStyle}
+      {renderCancelledWatermark()}
       <div className={isPdf ? "shrink-0" : undefined}>
         {showEInvoice && <div data-pdf-einvoice>{renderEInvoiceBanner()}</div>}
         {/* Brand Accent Top Banner */}
@@ -2212,6 +2305,7 @@ export function DynamicThemedInvoice({
                 {settings.showHsn && <th className="p-2.5 text-center w-20 border-r border-white/20">HSN</th>}
                 <th className="p-2.5 text-center w-16 border-r border-white/20">QTY</th>
                 <th className="p-2.5 text-right w-24 min-w-[85px] border-r border-white/20 whitespace-nowrap">RATE</th>
+                {settings.showDiscount && <th className="p-2.5 text-right w-20 border-r border-white/20 whitespace-nowrap">DISC.</th>}
                 {settings.showTax && <th className="p-2.5 text-right w-16 border-r border-white/20 whitespace-nowrap">GST</th>}
                 <th className="p-2.5 text-right w-28 min-w-[110px] whitespace-nowrap">AMOUNT</th>
               </tr>
@@ -2229,6 +2323,7 @@ export function DynamicThemedInvoice({
                   {settings.showHsn && <td className="p-2.5 text-center font-mono border-r border-slate-200 whitespace-nowrap">{it.hsnCode || "-"}</td>}
                   <td className="p-2.5 text-center font-mono font-bold border-r border-slate-200 whitespace-nowrap">{it.quantity} {it.unit || (it as any).uom || (it as any).item?.primaryUom?.symbol || "PCS"}</td>
                   <td className="p-2.5 text-right font-mono border-r border-slate-200 whitespace-nowrap">₹{Number(it.unitPrice || 0).toFixed(2)}</td>
+                  {settings.showDiscount && <td className="p-2.5 text-right font-mono text-[10px] border-r border-slate-200 whitespace-nowrap">{formatLineDiscount(it)}</td>}
                   {settings.showTax && <td className="p-2.5 text-right font-mono border-r border-slate-200 whitespace-nowrap">{it.taxRate || 0}%</td>}
                   <td className="p-2.5 text-right font-mono font-bold whitespace-nowrap">₹{Number(it.totalAmount || 0).toFixed(2)}</td>
                 </tr>
@@ -2241,6 +2336,7 @@ export function DynamicThemedInvoice({
                   {settings.showHsn && <td className="p-1 border-r border-slate-200">&nbsp;</td>}
                   <td className="p-1 border-r border-slate-200">&nbsp;</td>
                   <td className="p-1 border-r border-slate-200">&nbsp;</td>
+                  {settings.showDiscount && <td className="p-1 border-r border-slate-200">&nbsp;</td>}
                   {settings.showTax && <td className="p-1 border-r border-slate-200">&nbsp;</td>}
                   <td className="p-1">&nbsp;</td>
                 </tr>

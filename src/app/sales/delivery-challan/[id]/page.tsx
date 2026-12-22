@@ -34,6 +34,7 @@ export default function DeliveryChallanViewPage() {
   }, [(invoiceThemeState as any)?.paperSize]);
 
   const [challan, setChallan] = useState<any>(null);
+  const [companyDetails, setCompanyDetails] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
@@ -81,8 +82,14 @@ export default function DeliveryChallanViewPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const res: any = await apiClient.get(`/sales/delivery-challan/${challanId}`);
+      const [res, compRes]: any = await Promise.all([
+        apiClient.get(`/sales/delivery-challan/${challanId}`),
+        apiClient.get(`/tenants/company`).catch(() => null),
+      ]);
       setChallan(res?.data || res);
+      if (compRes) {
+        setCompanyDetails(compRes);
+      }
     } catch (err: any) {
       setError(err?.message || "Delivery Challan not found");
     } finally {
@@ -294,7 +301,7 @@ export default function DeliveryChallanViewPage() {
 
   // ─── Map to DynamicInvoiceData ───────────────────────────────────────────
   const party = challan.party || {};
-  const isClosed = challan.status === "CLOSED";
+  const isClosed = challan.status === "CLOSED" || challan.status === "CONVERTED";
   const isCancelled = challan.status === "CANCELLED";
   const challanDateIso = challan.challanDate
     ? challan.challanDate.split("T")[0]
@@ -308,7 +315,7 @@ export default function DeliveryChallanViewPage() {
     category: "DELIVERY_CHALLAN",
     invoiceNumber: challan.challanNumber,
     invoiceDate: challanDateIso,
-    status: isClosed ? "CLOSED" : isCancelled ? "CANCELLED" : "ISSUED",
+    status: isCancelled ? "CANCELLED" : isClosed ? "CLOSED" : "ISSUED",
     placeOfSupply: (challan as any).placeOfSupply
       ? getStateDisplayName((challan as any).placeOfSupply)
       : party.stateCode
@@ -355,16 +362,22 @@ export default function DeliveryChallanViewPage() {
       );
       const lineTotal = Number(it.totalAmount || taxable + taxAmt);
 
+      const gross = qty * unitPrice;
+      const discountAmount = Math.max(0, gross - taxable);
+      const discountPercent = gross > 0 && discountAmount > 0 ? Math.round((discountAmount / gross) * 10000) / 100 : 0;
+
       return {
         id: it.id || `row-${idx}`,
         description: itmName,
         hsnCode: itmHsn,
         quantity: qty,
         unitPrice: unitPrice,
+        discountPercent,
+        discountAmount,
         taxRate: taxRate,
         taxableAmount: taxable,
-        cgstAmount: Number(it.cgstAmount || (it.igstAmount ? 0 : taxAmt / 2)),
-        sgstAmount: Number(it.sgstAmount || (it.igstAmount ? 0 : taxAmt / 2)),
+        cgstAmount: Number(it.cgstAmount || 0),
+        sgstAmount: Number(it.sgstAmount || 0),
         igstAmount: Number(it.igstAmount || 0),
         totalAmount: lineTotal,
         unit: it.item?.primaryUom?.symbol || it.unit || "PCS",
@@ -378,23 +391,8 @@ export default function DeliveryChallanViewPage() {
     }),
   };
 
-  const companyData: DynamicCompanyData = {
-    tradeName: currentCompany?.tradeName || currentCompany?.legalName || "My Company",
-    legalName: currentCompany?.legalName,
-    addressLine1: (currentCompany as any)?.address || currentCompany?.city || "Gujarat, India",
-    city: currentCompany?.city,
-    gstin: currentCompany?.gstin,
-    phone: (currentCompany as any)?.phone,
-    stateCode: currentCompany?.stateCode || "24",
-    email: currentCompany?.email,
-    pan: (currentCompany as any)?.pan,
-    upiVpa: (currentCompany as any)?.upiVpa,
-    bankName: (currentCompany as any)?.bankName,
-    accountNumber: (currentCompany as any)?.accountNumber,
-    ifscCode: (currentCompany as any)?.ifscCode,
-    branchName: (currentCompany as any)?.branchName,
-    accountHolderName: (currentCompany as any)?.accountHolderName,
-  };
+  const activeCompany = companyDetails || currentCompany;
+  const companyData: DynamicCompanyData = activeCompany as any;
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-16 print:space-y-0 print:max-w-none print:w-full print:m-0 print:p-0">
@@ -441,7 +439,7 @@ export default function DeliveryChallanViewPage() {
           <div className="hidden md:flex items-center gap-2.5 bg-slate-50 px-3.5 py-1.5 rounded-xl border border-slate-200/90 text-xs shadow-2xs">
             <span className="text-slate-500 font-medium">{lang === "gu" ? "કુલ:" : "Total:"}</span>
             <span className="tabular-nums font-semibold text-slate-900">
-              ₹{Number(challan.grandTotal || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+              ₹{Number(challan.totalAmount ?? challan.grandTotal ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
             </span>
             {isClosed ? (
               <>
@@ -602,7 +600,7 @@ export default function DeliveryChallanViewPage() {
             </button>
             {isMoreMenuOpen && (
               <div className="absolute right-0 top-10 z-40 w-36 rounded-xl border border-slate-200 bg-white py-1 shadow-lg text-xs">
-                {!isClosed && !isCancelled && (
+                {!isCancelled && (
                   <button
                     type="button"
                     onClick={() => {
@@ -611,7 +609,7 @@ export default function DeliveryChallanViewPage() {
                     }}
                     className="flex w-full items-center h-9 px-3 hover:bg-amber-50 text-amber-700 cursor-pointer"
                   >
-                    Cancel Challan
+                    {isClosed ? "Void Challan" : "Cancel Challan"}
                   </button>
                 )}
                 <button
@@ -653,6 +651,11 @@ export default function DeliveryChallanViewPage() {
           <p className="text-slate-600">
             Are you sure you want to cancel delivery challan <strong>#{challan.challanNumber}</strong>?
           </p>
+          {isClosed && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-800">
+              This challan was converted to a Sales Invoice. Voiding this challan will also void/cancel the linked Sales Invoice.
+            </div>
+          )}
           <div>
             <label className="block font-medium text-slate-700 mb-1">Cancellation Reason</label>
             <input
