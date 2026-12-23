@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useAuth } from "../../context/auth-context";
 import { apiClient } from "../../lib/api-client";
 import {
@@ -42,11 +42,20 @@ export default function ActivityLogsPage() {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState("");
   const [selectedModule, setSelectedModule] = useState("ALL");
   const [selectedAction, setSelectedAction] = useState("ALL");
   const [dateFilter, setDateFilter] = useState("THIS_FY");
   const [selectedCompanyId, setSelectedCompanyId] = useState<string>("");
   const [hideAuthNoise, setHideAuthNoise] = useState(true);
+  const logsAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // Summary Metrics
   const [summary, setSummary] = useState({
@@ -95,6 +104,10 @@ export default function ActivityLogsPage() {
   }, [dateFilter]);
 
   const fetchLogs = useCallback(async () => {
+    logsAbortRef.current?.abort();
+    const controller = new AbortController();
+    logsAbortRef.current = controller;
+
     setIsLoading(true);
     try {
       const params: Record<string, any> = {
@@ -102,14 +115,17 @@ export default function ActivityLogsPage() {
         limit: pageSize,
       };
 
-      if (searchQuery.trim()) params.search = searchQuery.trim();
+      if (debouncedSearchQuery) params.search = debouncedSearchQuery;
       if (selectedModule !== "ALL") params.module = selectedModule;
       if (selectedAction !== "ALL") params.action = selectedAction;
       if (dateRange.fromDate) params.fromDate = dateRange.fromDate;
       if (dateRange.toDate) params.toDate = dateRange.toDate;
       if (isSuperAdmin && selectedCompanyId) params.companyId = selectedCompanyId;
 
-      const res = await apiClient.get<any>("/activity-logs", params);
+      const res = await apiClient.get<any>("/activity-logs", params, undefined, {
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
       const itemsList: ActivityEventDetail[] = (res && (res.items || res.logs)) || [];
       if (res) {
         setLogs(itemsList);
@@ -130,15 +146,18 @@ export default function ActivityLogsPage() {
           });
         }
       }
-    } catch (err) {
+    } catch (err: any) {
+      if (err?.name === "AbortError" || controller.signal.aborted) return;
       console.error("Failed to load activity logs:", err);
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
   }, [
     currentPage,
     pageSize,
-    searchQuery,
+    debouncedSearchQuery,
     selectedModule,
     selectedAction,
     dateRange,
@@ -148,6 +167,9 @@ export default function ActivityLogsPage() {
 
   useEffect(() => {
     fetchLogs();
+    return () => {
+      logsAbortRef.current?.abort();
+    };
   }, [fetchLogs]);
 
   // Client-side filter to hide noisy token refreshes when toggle is active

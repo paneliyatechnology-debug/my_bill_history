@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useAuth } from "../../../context/auth-context";
 import { apiClient } from "../../../lib/api-client";
 import { Modal } from "../../../components/ui/modal";
@@ -77,8 +77,17 @@ export default function HsnMasterPage() {
 
   // Filters
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState<"ALL" | "HSN" | "SAC">("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+  const hsnAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Selection for bulk actions
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -133,18 +142,28 @@ export default function HsnMasterPage() {
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const fetchHsnList = useCallback(async () => {
+    hsnAbortRef.current?.abort();
+    const controller = new AbortController();
+    hsnAbortRef.current = controller;
+
     setIsLoading(true);
     setError(null);
     try {
       const params = new URLSearchParams();
       params.set("page", String(page));
       params.set("limit", String(limit));
-      if (search.trim()) params.set("search", search.trim());
+      if (debouncedSearch) params.set("search", debouncedSearch);
       if (typeFilter !== "ALL") params.set("type", typeFilter);
       if (statusFilter === "ACTIVE") params.set("isActive", "true");
       if (statusFilter === "INACTIVE") params.set("isActive", "false");
 
-      const res: HsnResponse = (await apiClient.get(`/masters/hsn?${params.toString()}`)) as any;
+      const res: HsnResponse = (await apiClient.get(
+        `/masters/hsn?${params.toString()}`,
+        undefined,
+        undefined,
+        { signal: controller.signal },
+      )) as any;
+      if (controller.signal.aborted) return;
       setData(res.items || []);
       setTotal(res.total || 0);
       setTotalPages(res.totalPages || 1);
@@ -159,14 +178,20 @@ export default function HsnMasterPage() {
         });
       }
     } catch (err: any) {
+      if (err?.name === "AbortError" || controller.signal.aborted) return;
       setError(err.message || "Failed to load HSN/SAC master records.");
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
-  }, [page, limit, search, typeFilter, statusFilter]);
+  }, [page, limit, debouncedSearch, typeFilter, statusFilter]);
 
   useEffect(() => {
     fetchHsnList();
+    return () => {
+      hsnAbortRef.current?.abort();
+    };
   }, [fetchHsnList]);
 
   // Debounce search input

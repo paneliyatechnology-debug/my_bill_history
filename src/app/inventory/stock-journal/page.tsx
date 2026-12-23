@@ -39,7 +39,7 @@ export default function StockJournalPage() {
     setIsLoading(true);
     try {
       const [itemsRes, journalsRes]: any = await Promise.all([
-        apiClient.get("/masters/items", { limit: 500 }),
+        apiClient.get("/masters/items", { limit: 500, view: "summary" }),
         apiClient.get("/inventory/stock/stock-journal").catch(() => ({ data: [] })),
       ]);
       setItems(extractList<ItemOption>(itemsRes).filter((i: any) => i.type !== "SERVICE"));

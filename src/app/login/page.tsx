@@ -82,7 +82,12 @@ function LoginContent() {
     }>
   >([]);
 
+  const plansLoadedRef = React.useRef(false);
+  const loginSubmittingRef = React.useRef(false);
+
   useEffect(() => {
+    if (mode !== "signup" || plansLoadedRef.current) return;
+    plansLoadedRef.current = true;
     apiClient
       .get<any[]>("/subscriptions/plans")
       .then((res) => {
@@ -101,8 +106,10 @@ function LoginContent() {
           );
         }
       })
-      .catch(() => { });
-  }, []);
+      .catch(() => {
+        plansLoadedRef.current = false;
+      });
+  }, [mode]);
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -167,17 +174,20 @@ function LoginContent() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loginSubmittingRef.current || isLoading) return;
+    loginSubmittingRef.current = true;
     setIsLoading(true);
     setError(null);
     setSuccessMsg(null);
 
     try {
-      const res: any = await apiClient.post("/auth/login", {
+      const res: any = await apiClient.post("/auth/login?responseMode=compact", {
         identifier: identifier.trim(),
         password,
       });
 
       if (res?.accessToken) {
+        setPassword("");
         await login({
           accessToken: res.accessToken,
           refreshToken: res.refreshToken,
@@ -199,6 +209,7 @@ function LoginContent() {
           : err.message || ("Login failed. Please check your credentials.")
       );
     } finally {
+      loginSubmittingRef.current = false;
       setIsLoading(false);
     }
   };

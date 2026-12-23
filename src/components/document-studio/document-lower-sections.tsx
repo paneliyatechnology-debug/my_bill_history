@@ -36,12 +36,23 @@ export function AdditionalChargeRows({
   const [customCategories, setCustomCategories] = useState<string[]>([]);
   const [addingForChargeId, setAddingForChargeId] = useState<string | null>(null);
   const [newCategoryName, setNewCategoryName] = useState("");
+  const loadedExpenseLedgersRef = React.useRef(false);
 
   useEffect(() => {
     setCustomCategories(readStoredExpenseCategories());
+  }, []);
+
+  useEffect(() => {
+    if (charges.length === 0 || loadedExpenseLedgersRef.current) return;
+    loadedExpenseLedgersRef.current = true;
     let active = true;
     apiClient
-      .get("/ledgers")
+      .get("/accounting/ledgers", {
+        nature: "EXPENSE",
+        view: "dropdown",
+        isActive: true,
+        limit: 100,
+      })
       .then((res) => {
         if (!active) return;
         const lList = extractList<{ name?: string; group?: { nature?: string } }>(res);
@@ -53,7 +64,7 @@ export function AdditionalChargeRows({
     return () => {
       active = false;
     };
-  }, []);
+  }, [charges.length]);
 
   const sortedCategories = useMemo(
     () =>
@@ -216,6 +227,7 @@ export function DocumentNotesAndTermsCard({
   onTabChange,
   notes,
   onNotesChange,
+  notesPlaceholder = "Enter notes for customer...",
   terms,
   onTermsChange,
   onAttachFiles,
@@ -335,7 +347,7 @@ export function DocumentNotesAndTermsCard({
             rows={3}
             value={notes}
             onChange={(e) => onNotesChange(e.target.value)}
-            placeholder="Enter notes for customer..."
+            placeholder={notesPlaceholder}
             className="w-full typo-input p-3 bg-slate-50/50 border border-slate-200 rounded-xl text-slate-800 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#1677E8] focus:ring-2 focus:ring-[#1677E8]/10 shadow-2xs resize-none"
           />
         ) : (

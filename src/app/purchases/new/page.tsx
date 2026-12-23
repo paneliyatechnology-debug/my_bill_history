@@ -18,6 +18,7 @@ import {
 import { ShortcutsModal } from "@/components/invoice/shortcuts-modal";
 import { AddItemsModal, CatalogItem } from "@/components/invoice/add-items-modal";
 import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
+import { useServerDropdown } from "@/lib/use-server-dropdown";
 import { DynamicThemedInvoice } from "@/components/invoice/dynamic-themed-invoice";
 import { INDIAN_STATES, resolvePartyStateCode, getStateDisplayName } from "@billing/shared-types";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
@@ -183,9 +184,23 @@ function NewPurchaseInvoiceContent() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const initialRowFilled = useRef(false);
 
-  // Dynamic Reference Dependencies
-  const [suppliers, setSuppliers] = useState<SupplierOption[]>([]);
-  const [items, setItems] = useState<ItemOption[]>([]);
+  // Dynamic Reference Dependencies (searchable server-side paginated dropdowns)
+  const suppliersDropdown = useServerDropdown<SupplierOption>({
+    endpoint: "/masters/parties",
+    baseParams: { type: "SUPPLIER", view: "dropdown" },
+    limit: 20,
+    enabled: Boolean(tenantContext.companyId),
+  });
+  const itemsDropdown = useServerDropdown<ItemOption>({
+    endpoint: "/masters/items",
+    baseParams: { view: "summary" },
+    limit: 20,
+    enabled: Boolean(tenantContext.companyId),
+  });
+  const suppliers = suppliersDropdown.items;
+  const setSuppliers = suppliersDropdown.setItems;
+  const items = itemsDropdown.items;
+  const setItems = itemsDropdown.setItems;
   const [warehouses, setWarehouses] = useState<WarehouseOption[]>([]);
   const [cashBankAccounts, setCashBankAccounts] = useState<any[]>([]);
   const [units, setUnits] = useState<any[]>([]);
@@ -450,30 +465,19 @@ function NewPurchaseInvoiceContent() {
     setError(null);
     try {
       const [
-        partiesRes,
-        itemsRes,
         whRes,
         ledgersRes,
         unitsRes,
         compRes,
-        purchasesRes,
         catsRes,
       ]: any = await Promise.all([
-        apiClient.get("/masters/parties", { type: "SUPPLIER", limit: 500 }),
-        apiClient.get("/masters/items"),
         apiClient.get("/masters/warehouses"),
-        apiClient.get("/accounting/ledgers", { nature: "ASSET", limit: 100 }),
-        apiClient.get("/masters/units").catch(() => apiClient.get("/masters/units")).catch(() => []),
+        apiClient.get("/accounting/ledgers", { nature: "ASSET", limit: 100, view: "dropdown", isActive: true }),
+        apiClient.get("/masters/units", { view: "dropdown" }).catch(() => []),
         apiClient.get("/tenants/company").catch(() => null),
-        apiClient.get("/purchases/invoices", { limit: 100 }).catch(() => null),
         apiClient.get("/masters/categories").catch(() => []),
       ]);
 
-      const rawParties = extractList<SupplierOption>(partiesRes);
-      const supplierList = rawParties.filter(
-        (p) => p.type === "SUPPLIER" || p.type === "BOTH" || (!p.type && (p as any).isSupplier)
-      );
-      const itemList = extractList<ItemOption>(itemsRes);
       const whList = extractList<WarehouseOption>(whRes);
       const ledgerRows = extractList<any>(ledgersRes);
       const cashBank = ledgerRows.filter(
@@ -483,9 +487,6 @@ function NewPurchaseInvoiceContent() {
       );
       const unitList = extractList<any>(unitsRes);
       const catList = extractList<CategoryOption>(catsRes);
-
-      setSuppliers(supplierList);
-      setItems(itemList);
       setWarehouses(whList);
       setCashBankAccounts(cashBank);
       setUnits(unitList);
@@ -494,10 +495,6 @@ function NewPurchaseInvoiceContent() {
       if (compRes) {
         setCompanyProfile(compRes);
       }
-
-      // Dynamic Bill Counter & Sequence
-      const totalPurchases = purchasesRes?.items?.length ?? (Array.isArray(purchasesRes) ? purchasesRes.length : 0);
-      setTotalBillsRecorded(totalPurchases);
 
       // Dynamic Terms with company name
       const compName = compRes?.tradeName || compRes?.legalName || currentCompany?.tradeName || "Godown";
@@ -524,7 +521,7 @@ function NewPurchaseInvoiceContent() {
       // Auto-set supplier ONLY if explicitly preselected via query parameter
       const preselectedSupplierId = searchParams?.get("supplierId");
       if (preselectedSupplierId) {
-        const matched = supplierList.find((s) => s.id === preselectedSupplierId);
+        const matched = suppliers.find((s) => s.id === preselectedSupplierId);
         if (matched) {
           setPartyId(matched.id);
           const st = resolvePartyStateCode(matched, compRes?.stateCode || currentCompany?.stateCode);
@@ -542,7 +539,7 @@ function NewPurchaseInvoiceContent() {
             localStorage.removeItem("billing_clone_purchase");
             if (clone.partyId) {
               setPartyId(clone.partyId);
-              const matched = supplierList.find((s) => s.id === clone.partyId);
+              const matched = suppliers.find((s) => s.id === clone.partyId);
               const st = resolvePartyStateCode(matched, compRes?.stateCode || currentCompany?.stateCode);
               if (st) {
                 setPlaceOfSupply(st);
@@ -2977,9 +2974,17 @@ function NewPurchaseInvoiceContent() {
                                       setActiveItemRowIdx(idx);
                                       setIsAddItemModalOpen(true);
                                     } else {
+                                      const picked = items.find((it) => it.id === val);
+                                      if (picked) itemsDropdown.pinItem(picked);
                                       handleItemSelect(idx, val);
                                     }
                                   }}
+                                  onSearch={itemsDropdown.onSearch}
+                                  onLoadMore={itemsDropdown.onLoadMore}
+                                  hasMore={itemsDropdown.hasMore}
+                                  isLoadingMore={itemsDropdown.isLoadingMore}
+                                  isLoading={itemsDropdown.isLoading}
+                                  disableClientFilter
                                   options={[
                                     {
                                       value: "__create_new__",
@@ -3185,7 +3190,7 @@ function NewPurchaseInvoiceContent() {
                             setIsDirty(true);
                             setNotes(e.target.value);
                           }}
-                          placeholder="Enter notes for customer..."
+                          placeholder="Enter notes for supplier..."
                           rows={4}
                           className="w-full p-3 text-xs border border-slate-200 rounded-xl focus:border-[#1677E8] focus:outline-none focus:ring-2 focus:ring-[#1677E8]/10 text-slate-800 placeholder:text-slate-400 resize-y"
                         />

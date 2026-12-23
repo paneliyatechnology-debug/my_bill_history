@@ -313,11 +313,13 @@ export default function InvoiceDetailPage() {
     setPaymentRef("");
     setPaymentError(null);
     setDepositToAccountId("");
-    setPaymentAccounts([]);
     setIsPaymentModalOpen(true);
+    if (paymentAccounts.length > 0) {
+      return;
+    }
     setIsLoadingPaymentAccounts(true);
     try {
-      const response: any = await apiClient.get("/accounting/ledgers", { nature: "ASSET", limit: 100 });
+      const response: any = await apiClient.get("/accounting/ledgers", { nature: "ASSET", limit: 100, view: "dropdown", isActive: true });
       setPaymentAccounts(
         extractList<PaymentAccountOption>(response).filter(
           (account) =>

@@ -458,7 +458,16 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
 
   // Filters
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
+  const itemsAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
   const [statusFilter, setStatusFilter] = useState<string>("ACTIVE");
   const [showPromoBanner, setShowPromoBanner] = useState(false);
   const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
@@ -557,16 +566,25 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
   const catalogCompanyRef = useRef<string | null>(null);
 
   const fetchData = useCallback(async () => {
+    itemsAbortRef.current?.abort();
+    const controller = new AbortController();
+    itemsAbortRef.current = controller;
+
     setIsLoading(true);
     setError(null);
     const companyId = tenantContext.companyId || "";
     const shouldLoadCatalog = catalogCompanyRef.current !== companyId;
     try {
       const [itemsRes, summaryRes, movementRes, unitsRes, catsRes, whRes, partiesRes]: any = await Promise.all([
-        apiClient.get("/masters/items", {
-          search: searchTerm || undefined,
-          type: typeFilter !== "ALL" ? typeFilter : undefined,
-        }),
+        apiClient.get(
+          "/masters/items",
+          {
+            search: debouncedSearchTerm || undefined,
+            type: typeFilter !== "ALL" ? typeFilter : undefined,
+          },
+          undefined,
+          { signal: controller.signal },
+        ),
         apiClient
           .get(
             "/reports/stock-summary",
@@ -638,16 +656,22 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
         catalogCompanyRef.current = companyId;
       }
     } catch (err: any) {
+      if (err?.name === "AbortError" || controller.signal.aborted) return;
       setError(err.message || "Failed to load item catalog.");
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
-  }, [searchTerm, typeFilter, tenantContext.companyId, dateRange.startDate, dateRange.endDate, dateRangePreset]);
+  }, [debouncedSearchTerm, typeFilter, tenantContext.companyId, dateRange.startDate, dateRange.endDate, dateRangePreset]);
 
   useEffect(() => {
     if (tenantContext.companyId) {
       fetchData();
     }
+    return () => {
+      itemsAbortRef.current?.abort();
+    };
   }, [tenantContext.companyId, fetchData]);
 
   const handleOpenCreateModal = () => {
@@ -673,10 +697,8 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       categoryId: data.categoryId || undefined,
       taxRate: Number(data.taxRate) || 0,
       retailPrice: Number(data.retailPrice) || 0,
-      salesPrice: Number(data.retailPrice) || 0,
       mrp: Number(data.mrp) || Number(data.retailPrice) || 0,
       purchaseRate: Number(data.purchaseRate) || 0,
-      purchasePrice: Number(data.purchaseRate) || 0,
       wholesalePrice: data.wholesalePrice ? Number(data.wholesalePrice) : undefined,
       minStockLevel: data.enableLowStockWarning ? (Number(data.minStockLevel) || 0) : 0,
       openingStock: data.type === "PRODUCT" ? Number(data.openingStock) || 0 : 0,
@@ -819,10 +841,8 @@ export default function ItemsPage({ initialItemId }: { initialItemId?: string } 
       categoryId: data.categoryId || undefined,
       taxRate: Number(data.taxRate) || 0,
       retailPrice: Number(data.retailPrice) || 0,
-      salesPrice: Number(data.retailPrice) || 0,
       mrp: Number(data.mrp) || Number(data.retailPrice) || 0,
       purchaseRate: Number(data.purchaseRate) || 0,
-      purchasePrice: Number(data.purchaseRate) || 0,
       wholesalePrice: data.wholesalePrice ? Number(data.wholesalePrice) : undefined,
       openingStock:
         data.openingStock !== undefined && data.openingStock !== ""

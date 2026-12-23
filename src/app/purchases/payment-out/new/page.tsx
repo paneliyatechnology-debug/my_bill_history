@@ -227,8 +227,8 @@ function CreatePaymentOutForm() {
         const [partiesRes, ledgersRes, nextNumRes] = await Promise.all([
           apiClient.get<any>("/masters/parties", { type: "SUPPLIER", limit: 100 }),
           apiClient
-            .get<any>("/accounting/ledgers", { nature: "ASSET", limit: 100 })
-            .catch(() => apiClient.get<any>("/accounting/accounts", { limit: 100 }))
+            .get<any>("/accounting/ledgers", { nature: "ASSET", limit: 100, view: "dropdown", isActive: true })
+            .catch(() => apiClient.get<any>("/accounting/accounts", { limit: 100, view: "dropdown", isActive: true }))
             .catch(() => ({ data: [] })),
           apiClient.get<any>("/purchases/payment-out", { limit: 1 }).catch(() => null),
         ]);

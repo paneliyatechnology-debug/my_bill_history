@@ -215,8 +215,8 @@ export default function NewQuotationPage() {
     try {
       const [partiesRes, itemsRes, unitsRes]: any = await Promise.all([
         apiClient.get("/parties", { type: "CUSTOMER", limit: 500 }),
-        apiClient.get("/items", { limit: 500 }),
-        apiClient.get("/units").catch(() => []),
+        apiClient.get("/items", { limit: 500, view: "summary" }),
+        apiClient.get("/units", { view: "dropdown" }).catch(() => []),
       ]);
       const pList = extractList<PartyOption>(partiesRes).filter(
         (p) => p.type === "CUSTOMER" || p.type === "BOTH" || (!p.type && (p as any).isCustomer),

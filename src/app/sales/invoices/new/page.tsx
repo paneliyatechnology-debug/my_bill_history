@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useAuth } from "../../../../context/auth-context";
 import { apiClient, extractList } from "../../../../lib/api-client";
 import { useActiveInvoiceTheme } from "@/lib/use-active-invoice-theme";
+import { useServerDropdown } from "@/lib/use-server-dropdown";
 import { isEditableEventTarget } from "@/lib/keyboard-utils";
 import { DEFAULT_PAYMENT_MODE } from "@/lib/payment-modes";
 import {
@@ -162,8 +163,22 @@ export default function NewInvoicePage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const invoiceSubmissionRef = useRef({ locked: false, idempotencyKey: null as string | null });
 
-  const [parties, setParties] = useState<PartyOption[]>([]);
-  const [items, setItems] = useState<ItemOption[]>([]);
+  const partiesDropdown = useServerDropdown<PartyOption>({
+    endpoint: "/masters/parties",
+    baseParams: { type: "CUSTOMER", view: "dropdown" },
+    limit: 20,
+    enabled: Boolean(tenantContext.companyId),
+  });
+  const itemsDropdown = useServerDropdown<ItemOption>({
+    endpoint: "/masters/items",
+    baseParams: { view: "summary" },
+    limit: 20,
+    enabled: Boolean(tenantContext.companyId),
+  });
+  const parties = partiesDropdown.items;
+  const setParties = partiesDropdown.setItems;
+  const items = itemsDropdown.items;
+  const setItems = itemsDropdown.setItems;
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -401,22 +416,14 @@ export default function NewInvoicePage() {
     setIsLoading(true);
     setError(null);
     try {
-      const [partiesRes, itemsRes, warehousesRes, nextNumRes, ledgersRes]: any = await Promise.all([
-        apiClient.get("/masters/parties", { type: "CUSTOMER", limit: 500 }),
-        apiClient.get("/masters/items", { limit: 500 }),
+      const [warehousesRes, nextNumRes, ledgersRes]: any = await Promise.all([
         apiClient.get("/masters/warehouses").catch(() => []),
         apiClient.get(`/invoices/next-number?category=${category}`).catch(() => null),
         apiClient
-          .get("/accounting/ledgers", { nature: "ASSET", limit: 100 })
-          .catch(() => apiClient.get("/accounting/accounts", { limit: 100 }))
+          .get("/accounting/ledgers", { nature: "ASSET", limit: 100, view: "dropdown", isActive: true })
+          .catch(() => apiClient.get("/accounting/accounts", { limit: 100, view: "dropdown", isActive: true }))
           .catch(() => ({ data: [] })),
       ]);
-      const pList = extractList<PartyOption>(partiesRes).filter(
-        (p) => p.type === "CUSTOMER" || p.type === "BOTH" || (!p.type && (p as any).isCustomer),
-      );
-      const iList = extractList<ItemOption>(itemsRes);
-      setParties(pList);
-      setItems(iList);
       const whList = extractList<any>(warehousesRes);
       setWarehouses(whList);
       const defWh = whList.find((w: any) => w.isDefault) || whList[0];
@@ -2231,7 +2238,10 @@ export default function NewInvoicePage() {
                     <PartySelectorCompact
                       selectedParty={selectedParty}
                       searchTerm={partySearchTerm}
-                      onSearchChange={setPartySearchTerm}
+                      onSearchChange={(val: string) => {
+                        setPartySearchTerm(val);
+                        partiesDropdown.onSearch(val);
+                      }}
                       isOpen={isPartyDropdownOpen}
                       onOpenChange={setIsPartyDropdownOpen}
                       filteredParties={filteredParties}
@@ -2387,7 +2397,17 @@ export default function NewInvoicePage() {
                                 <CustomCombobox
                                   size="sm"
                                   value={row.itemId}
-                                  onChange={(val: any) => handleItemSelect(idx, val)}
+                                  onChange={(val: any) => {
+                                    const picked = items.find((it) => it.id === val);
+                                    if (picked) itemsDropdown.pinItem(picked);
+                                    handleItemSelect(idx, val);
+                                  }}
+                                  onSearch={itemsDropdown.onSearch}
+                                  onLoadMore={itemsDropdown.onLoadMore}
+                                  hasMore={itemsDropdown.hasMore}
+                                  isLoadingMore={itemsDropdown.isLoadingMore}
+                                  isLoading={itemsDropdown.isLoading}
+                                  disableClientFilter
                                   options={items.map((it) => {
                                     const availStock = Number((it as any).currentStock ?? it.stockQuantity ?? 0);
                                     const isService = String((it as any).type || "PRODUCT").toUpperCase() === "SERVICE";

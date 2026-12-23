@@ -179,7 +179,7 @@ function PurchaseInvoiceDetailContent() {
       const [invRes, payRes, ledgerRes]: any = await Promise.all([
         apiClient.get(`/purchases/invoices/${id}`),
         apiClient.get(`/purchases/invoices/${id}/payments`).catch(() => ({ payments: [] })),
-        apiClient.get("/accounting/ledgers", { nature: "ASSET", limit: 100 }).catch(() => ({ data: [] })),
+        apiClient.get("/accounting/ledgers", { nature: "ASSET", limit: 100, view: "dropdown", isActive: true }).catch(() => ({ data: [] })),
       ]);
 
       const paymentsList = payRes?.payments || [];

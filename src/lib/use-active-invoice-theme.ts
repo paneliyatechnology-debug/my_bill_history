@@ -97,19 +97,18 @@ export function useActiveInvoiceTheme(companyId?: string) {
   const reload = useCallback(async () => {
     setIsLoading(true);
     try {
-      try {
-        const themeCatalog: any = await apiClient.get("/invoice-settings/themes");
-        if (themeCatalog?.managedThemes && Array.isArray(themeCatalog.managedThemes)) {
-          registerDynamicThemes(themeCatalog.managedThemes);
-          if (typeof window !== "undefined") {
-            try {
-              localStorage.setItem("billing_managed_themes", JSON.stringify(themeCatalog.managedThemes));
-            } catch {}
-          }
+      const [themeCatalog, res]: [any, any] = await Promise.all([
+        apiClient.get("/invoice-settings/themes").catch(() => null),
+        apiClient.get("/invoice-settings"),
+      ]);
+      if (themeCatalog?.managedThemes && Array.isArray(themeCatalog.managedThemes)) {
+        registerDynamicThemes(themeCatalog.managedThemes);
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem("billing_managed_themes", JSON.stringify(themeCatalog.managedThemes));
+          } catch {}
         }
-      } catch {}
-
-      const res: any = await apiClient.get("/invoice-settings");
+      }
       if (res && res.settings) {
         const s = res.settings;
         const def = resolveThemeDefinition(

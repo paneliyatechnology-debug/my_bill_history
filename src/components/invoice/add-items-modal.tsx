@@ -76,7 +76,7 @@ export function AddItemsModal({
         setFetchedCategories(extractList<any>(res));
       }).catch(() => { });
 
-      apiClient.get("/masters/items", { limit: 500 }).then((res) => {
+      apiClient.get("/masters/items", { limit: 500, view: "summary" }).then((res) => {
         const list = extractList<any>(res);
         const map: Record<string, number> = {};
         list.forEach((it: any) => {

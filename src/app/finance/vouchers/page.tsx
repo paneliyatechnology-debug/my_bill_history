@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useAuth } from "@/context/auth-context";
 import { apiClient, extractList } from "@/lib/api-client";
@@ -64,8 +64,17 @@ export default function FinanceVouchersPage() {
 
   // Filters
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [dateFilter, setDateFilter] = useState("ALL"); // ALL, TODAY, THIS_MONTH
+  const vouchersAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
 
   // Modals
   const [selectedVoucher, setSelectedVoucher] = useState<Voucher | null>(null);
@@ -118,21 +127,34 @@ export default function FinanceVouchersPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const fetchVouchers = useCallback(async () => {
+    vouchersAbortRef.current?.abort();
+    const controller = new AbortController();
+    vouchersAbortRef.current = controller;
+
     setIsLoading(true);
     setError(null);
     try {
-      const res: any = await apiClient.get("/vouchers", {
-        search: searchTerm || undefined,
-        voucherType: typeFilter !== "ALL" && typeFilter !== "CASH_BOOK" ? typeFilter : undefined,
-      });
+      const res: any = await apiClient.get(
+        "/vouchers",
+        {
+          search: debouncedSearchTerm || undefined,
+          voucherType: typeFilter !== "ALL" && typeFilter !== "CASH_BOOK" ? typeFilter : undefined,
+        },
+        undefined,
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
       const list = extractList<Voucher>(res);
       setVouchers(list);
     } catch (err: any) {
+      if (err?.name === "AbortError" || controller.signal.aborted) return;
       setError(err.message || "Failed to load vouchers.");
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
-  }, [searchTerm, typeFilter]);
+  }, [debouncedSearchTerm, typeFilter]);
 
   const fetchMetadata = useCallback(async () => {
     try {
@@ -150,9 +172,17 @@ export default function FinanceVouchersPage() {
   useEffect(() => {
     if (tenantContext.companyId) {
       fetchVouchers();
+    }
+    return () => {
+      vouchersAbortRef.current?.abort();
+    };
+  }, [tenantContext.companyId, fetchVouchers]);
+
+  useEffect(() => {
+    if (tenantContext.companyId) {
       fetchMetadata();
     }
-  }, [tenantContext.companyId, fetchVouchers, fetchMetadata]);
+  }, [tenantContext.companyId, fetchMetadata]);
 
   // Derived KPI Metrics
   const cashAccounts = useMemo(() => {

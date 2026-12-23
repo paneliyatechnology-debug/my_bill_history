@@ -344,7 +344,10 @@ export function DashboardContent() {
   }, [fetchSalesChart, tenantContext.companyId, tenantContext?.financialYearId, currentFY?.id, isMetadataLoading]);
 
   useEffect(() => {
-    const handleFyChanged = () => {
+    const handleFyChanged = (e: Event) => {
+      const detailFyId = (e as CustomEvent)?.detail?.financialYearId;
+      // Avoid duplicate fetch when React state update for financialYearId already triggers the effect above
+      if (detailFyId && detailFyId === tenantContext?.financialYearId) return;
       fetchDashboardData();
       fetchSalesChart();
     };
@@ -356,7 +359,7 @@ export function DashboardContent() {
       window.removeEventListener("financial-year-changed", handleFyChanged);
       window.removeEventListener("tenant-context-updated", handleFyChanged);
     };
-  }, [fetchDashboardData, fetchSalesChart]);
+  }, [fetchDashboardData, fetchSalesChart, tenantContext?.financialYearId]);
 
   // Lazy-load scanner masters dependencies only when scanner modal is opened
   useEffect(() => {

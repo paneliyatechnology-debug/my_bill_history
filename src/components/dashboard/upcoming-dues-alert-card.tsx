@@ -73,7 +73,9 @@ export function UpcomingDuesAlertCard() {
   }, [fetchDues, tenantContext?.companyId, tenantContext?.financialYearId]);
 
   useEffect(() => {
-    const handleRefresh = () => {
+    const handleRefresh = (e: Event) => {
+      const detail = (e as CustomEvent)?.detail;
+      if (detail?.financialYearId && detail.financialYearId === tenantContext?.financialYearId) return;
       fetchDues();
     };
     window.addEventListener("financial-year-changed", handleRefresh);
@@ -82,7 +84,7 @@ export function UpcomingDuesAlertCard() {
       window.removeEventListener("financial-year-changed", handleRefresh);
       window.removeEventListener("tenant-context-updated", handleRefresh);
     };
-  }, [fetchDues]);
+  }, [fetchDues, tenantContext?.financialYearId]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-IN", {

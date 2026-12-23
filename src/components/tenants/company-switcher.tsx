@@ -54,17 +54,19 @@ export function CompanySwitcher() {
     };
   }, [isOpen]);
 
-  // Focus search input and revalidate metadata when dropdown opens
+  // Focus search input when dropdown opens; only fetch metadata if list is empty
   useEffect(() => {
     if (isOpen) {
       setSearchQuery("");
       setSwitchError(null);
-      refreshTenantMetadata().catch(() => {});
+      if (companies.length === 0) {
+        refreshTenantMetadata().catch(() => {});
+      }
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 50);
     }
-  }, [isOpen, refreshTenantMetadata]);
+  }, [isOpen, companies.length, refreshTenantMetadata]);
 
   // Filtered companies based on search
   const filteredCompanies = useMemo(() => {

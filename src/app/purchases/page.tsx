@@ -480,10 +480,11 @@ export default function PurchasesPage() {
     setPayNotes("");
     setPayError(null);
     setPayKey(`pay-${invoice.id}-${Date.now()}`);
+    if (payAccounts.length > 0) return;
     try {
-      const [ledger] = await Promise.all([
-        apiClient.get<any>("/accounting/ledgers", { nature: "ASSET", limit: 100 }).catch(() => ({ data: [] })),
-      ]);
+      const ledger = await apiClient
+        .get<any>("/accounting/ledgers", { nature: "ASSET", limit: 100, view: "dropdown", isActive: true })
+        .catch(() => ({ data: [] }));
       const rows = ledger.data || ledger.items || [];
       setPayAccounts(rows.filter((account: any) => /cash|bank/i.test(account.name || "")));
     } catch (err: any) {

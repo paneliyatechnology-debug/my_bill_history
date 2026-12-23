@@ -57,6 +57,7 @@ export function NotificationCenter() {
   const [pushStatus, setPushStatus] = useState<"prompt" | "granted" | "denied" | "unsupported">("unsupported");
   const [isSubscribingPush, setIsSubscribingPush] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const allNotificationsCacheRef = useRef<NotificationItem[] | null>(null);
 
   // Check Web Push support & permission
   useEffect(() => {
@@ -113,8 +114,30 @@ export function NotificationCenter() {
     }
   }, []);
 
-  // Fetch notifications list
-  const fetchNotifications = useCallback(async () => {
+  const filterClientNotifications = useCallback(
+    (source: NotificationItem[], tab: "ALL" | "UNREAD" | "PAYMENTS" | "REMINDERS") => {
+      if (tab === "PAYMENTS") {
+        return source.filter((item) => item.type?.includes("PAYMENT") || item.entityType?.includes("PAYMENT"));
+      }
+      if (tab === "REMINDERS") {
+        return source.filter(
+          (item) =>
+            item.type?.includes("REMINDER") ||
+            item.type?.includes("DUE") ||
+            item.entityType?.includes("INVOICE")
+        );
+      }
+      return source;
+    },
+    []
+  );
+
+  // Fetch notifications list (reuses cached ALL list when switching between ALL/PAYMENTS/REMINDERS)
+  const fetchNotifications = useCallback(async (force = false) => {
+    if (!force && activeTab !== "UNREAD" && allNotificationsCacheRef.current) {
+      setNotifications(filterClientNotifications(allNotificationsCacheRef.current, activeTab));
+      return;
+    }
     setIsLoading(true);
     try {
       const params: any = { limit: 50 };
@@ -124,18 +147,11 @@ export function NotificationCenter() {
         "/api/v1/notifications",
         params
       );
-      let list = res?.items || res?.data || [];
-      if (activeTab === "PAYMENTS") {
-        list = list.filter((item) => item.type?.includes("PAYMENT") || item.entityType?.includes("PAYMENT"));
-      } else if (activeTab === "REMINDERS") {
-        list = list.filter(
-          (item) =>
-            item.type?.includes("REMINDER") ||
-            item.type?.includes("DUE") ||
-            item.entityType?.includes("INVOICE")
-        );
+      const rawList = res?.items || res?.data || [];
+      if (activeTab !== "UNREAD") {
+        allNotificationsCacheRef.current = rawList;
       }
-      setNotifications(list);
+      setNotifications(filterClientNotifications(rawList, activeTab));
       if (typeof res?.unreadCount === "number") {
         setUnreadCount(res.unreadCount);
       }
@@ -144,7 +160,7 @@ export function NotificationCenter() {
     } finally {
       setIsLoading(false);
     }
-  }, [activeTab]);
+  }, [activeTab, filterClientNotifications]);
 
   // 1. Fetch unread count ONCE on mount (no continuous polling loop)
   useEffect(() => {
@@ -175,8 +191,9 @@ export function NotificationCenter() {
           return next;
         });
       }
+      allNotificationsCacheRef.current = null;
       if (isOpen) {
-        fetchNotifications();
+        fetchNotifications(true);
       }
     };
 
@@ -185,8 +202,9 @@ export function NotificationCenter() {
       if (typeof detail?.unreadCount === "number") {
         setUnreadCount(detail.unreadCount);
       }
+      allNotificationsCacheRef.current = null;
       if (isOpen) {
-        fetchNotifications();
+        fetchNotifications(true);
       }
     };
 

@@ -87,7 +87,7 @@ export default function EditPurchaseInvoicePage() {
         const [invRes, partiesRes, itemsRes] = await Promise.all([
           apiClient.get<any>(`/purchases/invoices/${id}`),
           apiClient.get<any>("/masters/parties?limit=500"),
-          apiClient.get<any>("/masters/items?limit=500"),
+          apiClient.get<any>("/masters/items?limit=500&view=summary"),
         ]);
         if (!active) return;
 

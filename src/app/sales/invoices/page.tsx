@@ -319,12 +319,15 @@ export default function SalesInvoicesDashboardPage() {
     setPaymentDate(new Date().toISOString().split("T")[0]);
     setPaymentNotes("");
     setDepositToAccountId("");
-    setPaymentAccounts([]);
     setIsPaymentModalOpen(true);
-    setIsLoadingPaymentAccounts(true);
 
+    if (paymentAccounts.length > 0) {
+      return;
+    }
+
+    setIsLoadingPaymentAccounts(true);
     try {
-      const response: any = await apiClient.get("/accounting/ledgers", { nature: "ASSET", limit: 100 });
+      const response: any = await apiClient.get("/accounting/ledgers", { nature: "ASSET", limit: 100, view: "dropdown", isActive: true });
       const accounts = extractList<PaymentAccountOption>(response).filter(
         (account) =>
           account.isCashLedger || account.isBankLedger || /cash|bank|upi/i.test(account.name || ""),

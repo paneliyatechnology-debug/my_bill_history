@@ -112,7 +112,7 @@ export default function EditInvoicePage() {
       const [invRes, partiesRes, itemsRes]: any = await Promise.all([
         apiClient.get(`/sales/invoices/${id}`),
         apiClient.get("/masters/parties", { type: "CUSTOMER", limit: 500 }),
-        apiClient.get("/masters/items", { limit: 500 }),
+        apiClient.get("/masters/items", { limit: 500, view: "summary" }),
       ]);
 
       const pList = extractList<PartyOption>(partiesRes).filter(

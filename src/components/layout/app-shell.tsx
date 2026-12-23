@@ -601,6 +601,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     currentCompany,
     currentBranch,
     currentFY,
+    tenantContext,
     entitlements,
     switchCompany,
     switchBranch,
@@ -1796,7 +1797,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               </div>
             ) : (
-              <React.Fragment key={`${currentCompany?.id || "none"}-${currentFY?.id || "none"}`}>
+              <React.Fragment key={`${tenantContext.companyId || currentCompany?.id || "none"}-${tenantContext.branchId || currentBranch?.id || "none"}-${tenantContext.financialYearId || currentFY?.id || "none"}`}>
                 {children}
               </React.Fragment>
             )}

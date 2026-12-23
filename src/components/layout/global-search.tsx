@@ -78,6 +78,8 @@ export function GlobalSearch({ isMobileDrawer, onCloseMobileDrawer }: GlobalSear
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const lastSearchedQueryRef = useRef<string>("");
 
   // Global keyboard shortcut: Ctrl+K or Cmd+K focuses search
   useEffect(() => {
@@ -104,11 +106,13 @@ export function GlobalSearch({ isMobileDrawer, onCloseMobileDrawer }: GlobalSear
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Debounced search API caller
+  // Debounced search API caller with AbortController to cancel obsolete requests
   const performSearch = useCallback(
     async (searchTerm: string) => {
       const trimmed = searchTerm.trim();
       if (!trimmed) {
+        abortControllerRef.current?.abort();
+        lastSearchedQueryRef.current = "";
         setIsLoading(false);
         setResults({
           query: "",
@@ -122,9 +126,25 @@ export function GlobalSearch({ isMobileDrawer, onCloseMobileDrawer }: GlobalSear
         return;
       }
 
+      if (trimmed === lastSearchedQueryRef.current) {
+        setIsLoading(false);
+        return;
+      }
+
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
       setIsLoading(true);
       try {
-        const res: any = await apiClient.get("/dashboard/search", { q: trimmed, limit: 6 });
+        const res: any = await apiClient.get(
+          "/dashboard/search",
+          { q: trimmed, limit: 6 },
+          undefined,
+          { signal: controller.signal },
+        );
+        if (controller.signal.aborted) return;
+        lastSearchedQueryRef.current = trimmed;
         const data: GlobalSearchResponse = res?.data || res;
         setResults({
           query: data?.query || trimmed,
@@ -136,14 +156,27 @@ export function GlobalSearch({ isMobileDrawer, onCloseMobileDrawer }: GlobalSear
           vouchers: Array.isArray(data?.vouchers) ? data.vouchers : [],
         });
         setHighlightedIndex(0);
-      } catch (err) {
+      } catch (err: any) {
+        if (err?.name === "AbortError" || controller.signal.aborted || err?.isTimeout) {
+          return;
+        }
         console.error("Global search error:", err);
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
     },
     [tenantContext.companyId]
   );
+
+  // Clean up pending debounce & in-flight search on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   // Handle typing with debounce
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -156,6 +189,8 @@ export function GlobalSearch({ isMobileDrawer, onCloseMobileDrawer }: GlobalSear
     }
 
     if (!val.trim()) {
+      abortControllerRef.current?.abort();
+      lastSearchedQueryRef.current = "";
       setIsLoading(false);
       setResults({
         query: "",
@@ -169,13 +204,21 @@ export function GlobalSearch({ isMobileDrawer, onCloseMobileDrawer }: GlobalSear
       return;
     }
 
+    if (val.trim() === lastSearchedQueryRef.current) {
+      setIsLoading(false);
+      return;
+    }
+
     setIsLoading(true);
     debounceTimerRef.current = setTimeout(() => {
       performSearch(val);
-    }, 250);
+    }, 350);
   };
 
   const handleClear = () => {
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+    abortControllerRef.current?.abort();
+    lastSearchedQueryRef.current = "";
     setQuery("");
     setResults({
       query: "",

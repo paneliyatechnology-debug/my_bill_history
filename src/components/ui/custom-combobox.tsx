@@ -33,6 +33,10 @@ export interface CustomComboboxProps<T = any> extends BaseDropdownProps<T> {
   allowCustomValue?: boolean;
   onCustomValueSelect?: (val: string) => void;
   panelFooter?: React.ReactNode | ((close: () => void) => React.ReactNode);
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
+  onLoadMore?: () => void;
+  disableClientFilter?: boolean;
 }
 
 export const CustomCombobox = forwardRef<HTMLButtonElement, CustomComboboxProps<any>>(
@@ -68,6 +72,10 @@ export const CustomCombobox = forwardRef<HTMLButtonElement, CustomComboboxProps<
       allowCustomValue = false,
       onCustomValueSelect,
       panelFooter,
+      hasMore = false,
+      isLoadingMore = false,
+      onLoadMore,
+      disableClientFilter = false,
       onChange,
       onSearch,
     },
@@ -137,7 +145,7 @@ export const CustomCombobox = forwardRef<HTMLButtonElement, CustomComboboxProps<
       }
 
       const q = query.trim().toLowerCase();
-      if (!q) return list;
+      if (!q || disableClientFilter) return list;
 
       if (filterFn) {
         return list.filter((opt) => filterFn(opt, q));
@@ -493,7 +501,16 @@ export const CustomCombobox = forwardRef<HTMLButtonElement, CustomComboboxProps<
               </div>
 
               {/* Options List */}
-              <div className="flex-1 overflow-y-auto p-1.5 space-y-1 min-h-0">
+              <div
+                onScroll={(e) => {
+                  if (!hasMore || isLoadingMore || !onLoadMore) return;
+                  const el = e.currentTarget;
+                  if (el.scrollHeight - el.scrollTop - el.clientHeight < 48) {
+                    onLoadMore();
+                  }
+                }}
+                className="flex-1 overflow-y-auto p-1.5 space-y-1 min-h-0"
+              >
                 {allowCustomValue && query.trim() && !options.some((o) => o.label.toLowerCase() === query.trim().toLowerCase()) && (
                   <button
                     type="button"
@@ -516,17 +533,24 @@ export const CustomCombobox = forwardRef<HTMLButtonElement, CustomComboboxProps<
                 ) : filteredOptions.length === 0 ? (
                   <DropdownEmpty message={emptyMessage} />
                 ) : (
-                  filteredOptions.map((opt, idx) => (
-                    <DropdownOptionItem
-                      key={String(opt.value)}
-                      option={opt}
-                      size={size}
-                      isSelected={selectedOption ? String(opt.value) === String(selectedOption.value) : false}
-                      isFocused={focusedIdx === idx}
-                      renderOption={renderOption}
-                      onSelect={handleSelect}
-                    />
-                  ))
+                  <>
+                    {filteredOptions.map((opt, idx) => (
+                      <DropdownOptionItem
+                        key={String(opt.value)}
+                        option={opt}
+                        size={size}
+                        isSelected={selectedOption ? String(opt.value) === String(selectedOption.value) : false}
+                        isFocused={focusedIdx === idx}
+                        renderOption={renderOption}
+                        onSelect={handleSelect}
+                      />
+                    ))}
+                    {isLoadingMore && (
+                      <div className="py-2 text-center text-[11px] text-slate-400 font-medium">
+                        Loading more...
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
 

@@ -103,6 +103,12 @@ interface Party {
 export default function PartiesPage() {
   const { lang, tenantContext, currentCompany, hasPermission } = useAuth();
   const [parties, setParties] = useState<Party[]>([]);
+  const [partySummary, setPartySummary] = useState<{
+    totalCustomers: number;
+    totalSuppliers: number;
+    totalToCollect: number;
+    totalToPay: number;
+  } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -137,7 +143,16 @@ export default function PartiesPage() {
 
   // Filters & Search
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("ALL");
+  const partiesAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -429,15 +444,36 @@ export default function PartiesPage() {
   };
 
   const fetchParties = useCallback(async () => {
+    partiesAbortRef.current?.abort();
+    const controller = new AbortController();
+    partiesAbortRef.current = controller;
+
     setIsLoading(true);
     setError(null);
     try {
-      const res: any = await apiClient.get("/masters/parties", {
-        search: searchTerm || undefined,
-        isActive: true,
-      });
+      const res: any = await apiClient.get(
+        "/masters/parties",
+        {
+          search: debouncedSearchTerm || undefined,
+          isActive: true,
+          includeSummary: true,
+        },
+        undefined,
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
       const list = extractList(res);
       setParties(list);
+      if (res?.summary && typeof res.summary === "object") {
+        setPartySummary({
+          totalCustomers: Number(res.summary.totalCustomers || 0),
+          totalSuppliers: Number(res.summary.totalSuppliers || 0),
+          totalToCollect: Number(res.summary.totalToCollect || 0),
+          totalToPay: Number(res.summary.totalToPay || 0),
+        });
+      } else {
+        setPartySummary(null);
+      }
 
       // Keep selectedParty in sync with latest backend calculations without requiring page refresh
       setSelectedParty((curr) => {
@@ -454,16 +490,22 @@ export default function PartiesPage() {
         return curr;
       });
     } catch (err: any) {
+      if (err?.name === "AbortError" || controller.signal.aborted) return;
       setError(err.message || "Failed to load parties.");
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
-  }, [searchTerm]);
+  }, [debouncedSearchTerm]);
 
   useEffect(() => {
     if (tenantContext.companyId) {
       fetchParties();
     }
+    return () => {
+      partiesAbortRef.current?.abort();
+    };
   }, [tenantContext.companyId, fetchParties]);
 
   // Hydrate full party details (including creditLimit & creditDays) when a party is selected
@@ -528,24 +570,28 @@ export default function PartiesPage() {
   }, [parties, selectedParty?.id]);
 
   const totalCustomers = useMemo(() => {
+    if (partySummary) return partySummary.totalCustomers;
     return parties.filter((p) => p.type === "CUSTOMER" || p.type === "BOTH").length;
-  }, [parties]);
+  }, [parties, partySummary]);
 
   const totalSuppliers = useMemo(() => {
+    if (partySummary) return partySummary.totalSuppliers;
     return parties.filter((p) => p.type === "SUPPLIER" || p.type === "BOTH").length;
-  }, [parties]);
+  }, [parties, partySummary]);
 
   const totalToCollect = useMemo(() => {
+    if (partySummary) return partySummary.totalToCollect;
     return parties
       .filter((p) => p.type === "CUSTOMER" || p.type === "BOTH")
       .reduce((sum, p) => sum + Math.max(0, Number(p.balance || 0)), 0);
-  }, [parties]);
+  }, [parties, partySummary]);
 
   const totalToPay = useMemo(() => {
+    if (partySummary) return partySummary.totalToPay;
     return parties
       .filter((p) => p.type === "SUPPLIER" || p.type === "BOTH")
       .reduce((sum, p) => sum + Math.max(0, Number(p.balance || 0)), 0);
-  }, [parties]);
+  }, [parties, partySummary]);
 
   useEffect(() => {
     if (!selectedParty) return;
@@ -660,7 +706,6 @@ export default function PartiesPage() {
         await apiClient.patch(`/appointments/${editingApptId}`, {
           title: apptTitle.trim(),
           description: apptDescription.trim(),
-          descriptions: apptDescription.trim(),
           date: apptDate,
           time: apptTime.trim() || "11:00 AM",
           status: apptStatus || "SCHEDULED",
@@ -669,7 +714,6 @@ export default function PartiesPage() {
         await apiClient.post(`/masters/parties/${selectedParty.id}/appointments`, {
           title: apptTitle.trim(),
           description: apptDescription.trim(),
-          descriptions: apptDescription.trim(),
           date: apptDate,
           time: apptTime.trim() || "11:00 AM",
           status: "SCHEDULED",

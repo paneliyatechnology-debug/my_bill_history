@@ -52,12 +52,14 @@ export function FinancialSummaryCards({ asOfDate }: FinancialSummaryCardsProps =
   const [summary, setSummary] = useState<FinancialSummaryDto | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const lastFetchedAtRef = React.useRef<number>(0);
 
   const fetchSummary = useCallback(async () => {
     if (!tenantContext.companyId) return;
 
     setIsLoading(true);
     setError(null);
+    lastFetchedAtRef.current = Date.now();
 
     try {
       const queryParams = asOfDate ? { asOfDate } : undefined;
@@ -90,18 +92,24 @@ export function FinancialSummaryCards({ asOfDate }: FinancialSummaryCardsProps =
       fetchSummary();
     };
 
+    const handleFocusRefresh = () => {
+      if (Date.now() - lastFetchedAtRef.current > 30000) {
+        fetchSummary();
+      }
+    };
+
     window.addEventListener("billing_company_switched", handleRefresh);
     window.addEventListener("billing_transaction_posted", handleRefresh);
     window.addEventListener("billing_invoice_created", handleRefresh);
     window.addEventListener("billing_payment_posted", handleRefresh);
-    window.addEventListener("focus", handleRefresh);
+    window.addEventListener("focus", handleFocusRefresh);
 
     return () => {
       window.removeEventListener("billing_company_switched", handleRefresh);
       window.removeEventListener("billing_transaction_posted", handleRefresh);
       window.removeEventListener("billing_invoice_created", handleRefresh);
       window.removeEventListener("billing_payment_posted", handleRefresh);
-      window.removeEventListener("focus", handleRefresh);
+      window.removeEventListener("focus", handleFocusRefresh);
     };
   }, [fetchSummary]);
 

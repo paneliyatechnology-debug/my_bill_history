@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useAuth } from "../../../context/auth-context";
 import { apiClient, extractList } from "../../../lib/api-client";
@@ -44,7 +44,16 @@ export default function VouchersPage() {
 
   // Filters
   const [searchTerm, setSearchTerm] = useState("");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [typeFilter, setTypeFilter] = useState("ALL");
+  const vouchersAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm.trim());
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
 
   // Selected Voucher Modal
   const [selectedVoucher, setSelectedVoucher] = useState<Voucher | null>(null);
@@ -56,25 +65,41 @@ export default function VouchersPage() {
   const [reversalError, setReversalError] = useState<string | null>(null);
 
   const fetchVouchers = useCallback(async () => {
+    vouchersAbortRef.current?.abort();
+    const controller = new AbortController();
+    vouchersAbortRef.current = controller;
+
     setIsLoading(true);
     setError(null);
     try {
-      const res: any = await apiClient.get("/accounting/vouchers", {
-        search: searchTerm || undefined,
-        voucherType: typeFilter !== "ALL" ? typeFilter : undefined,
-      });
+      const res: any = await apiClient.get(
+        "/accounting/vouchers",
+        {
+          search: debouncedSearchTerm || undefined,
+          voucherType: typeFilter !== "ALL" ? typeFilter : undefined,
+        },
+        undefined,
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
       setVouchers(extractList<Voucher>(res));
     } catch (err: any) {
+      if (err?.name === "AbortError" || controller.signal.aborted) return;
       setError(err.message || "Failed to load vouchers.");
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
-  }, [searchTerm, typeFilter]);
+  }, [debouncedSearchTerm, typeFilter]);
 
   useEffect(() => {
     if (tenantContext.companyId) {
       fetchVouchers();
     }
+    return () => {
+      vouchersAbortRef.current?.abort();
+    };
   }, [tenantContext.companyId, fetchVouchers]);
 
   const handleReverseVoucher = async (e: React.FormEvent) => {

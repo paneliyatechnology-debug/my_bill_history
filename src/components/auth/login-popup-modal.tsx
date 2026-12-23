@@ -56,6 +56,7 @@ export function LoginPopupModal({
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const submittingRef = React.useRef(false);
 
   useEffect(() => {
     setMode(initialMode);
@@ -93,19 +94,23 @@ export function LoginPopupModal({
       return;
     }
 
+    if (submittingRef.current || isLoading) return;
+    submittingRef.current = true;
     setIsLoading(true);
     try {
-      const res: any = await apiClient.post("/auth/login", {
+      const res: any = await apiClient.post("/auth/login?responseMode=compact", {
         identifier: identifier.trim(),
         password,
       });
 
       if (res?.accessToken) {
+        setPassword("");
         await login({
           accessToken: res.accessToken,
           refreshToken: res.refreshToken,
           user: res.user,
           defaultContext: res.defaultContext,
+          sseTicket: res.sseTicket,
         });
         onClose();
         router.push("/dashboard");
@@ -119,6 +124,7 @@ export function LoginPopupModal({
           : err?.message || "Login failed. Please check your credentials."
       );
     } finally {
+      submittingRef.current = false;
       setIsLoading(false);
     }
   };

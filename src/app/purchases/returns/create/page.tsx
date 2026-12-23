@@ -1590,6 +1590,7 @@ export default function CreatePurchaseReturnPage() {
                   onTabChange={setActiveNotesTab}
                   notes={notes}
                   onNotesChange={setNotes}
+                  notesPlaceholder="Enter notes for supplier..."
                   terms={terms}
                   onTermsChange={setTerms}
                 />

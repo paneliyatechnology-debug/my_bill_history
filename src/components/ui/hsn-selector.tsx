@@ -52,16 +52,26 @@ export function HsnSelector({
   const [isLoading, setIsLoading] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  // Search API call with debounce
+  // Search API call with AbortController to cancel obsolete requests
   const searchCodes = useCallback(
     async (searchTerm: string) => {
+      abortControllerRef.current?.abort();
+      const controller = new AbortController();
+      abortControllerRef.current = controller;
+
       setIsLoading(true);
       try {
         const typeParam = filterType !== "ALL" ? `&type=${filterType}` : "";
         const res: any = await apiClient.get(
           `/hsn/search?q=${encodeURIComponent(searchTerm)}&limit=15${typeParam}`,
+          undefined,
+          undefined,
+          { signal: controller.signal },
         );
+        if (controller.signal.aborted) return;
         const list = Array.isArray(res) ? res : res?.items || [];
         setOptions(list);
 
@@ -70,14 +80,24 @@ export function HsnSelector({
           const match = list.find((item: HsnOption) => item.code === value);
           if (match) setSelectedHsn(match);
         }
-      } catch (err) {
+      } catch (err: any) {
+        if (err?.name === "AbortError" || controller.signal.aborted) return;
         console.warn("Failed to search HSN codes:", err);
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
     },
     [filterType, value],
   );
+
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   // Load initial options or fetch selected item info
   useEffect(() => {
@@ -104,7 +124,12 @@ export function HsnSelector({
     const val = e.target.value;
     setQuery(val);
     setIsOpen(true);
-    searchCodes(val);
+    if (debounceTimerRef.current) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    debounceTimerRef.current = setTimeout(() => {
+      searchCodes(val);
+    }, 300);
   };
 
   const handleSelect = (option: HsnOption) => {

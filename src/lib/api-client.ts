@@ -1,3 +1,5 @@
+import { normalizeAuthUser } from "./auth-normalization";
+
 export interface ApiErrorResponse {
   statusCode: number;
   message: string | string[];
@@ -118,11 +120,15 @@ function resolveApiBase(): string {
 
 /** Bumped by writes so a refetch after a mutation never reuses a list GET that started earlier. */
 let getEpoch = 0;
+/** Bumped on login/logout/company-switch so an in-flight token refresh cannot restore a stale session. */
+let sessionEpoch = 0;
 const inflightGets = new Map<string, Promise<unknown>>();
 const sessionGetCache = new Map<string, { value: unknown; expiresAt: number }>();
 const SESSION_CACHE_TTL_MS = 2 * 60 * 1000;
+const SESSION_CACHE_MAX_ENTRIES = 200;
 const SESSION_CACHEABLE_PREFIXES = [
   "/auth/me",
+  "/tenants/company",
   "/tenants/companies",
   "/tenants/branches",
   "/tenants/financial-years",
@@ -134,7 +140,9 @@ const SESSION_CACHEABLE_PREFIXES = [
   "/categories",
   "/masters/categories",
   "/hsn",
+  "/masters/hsn",
   "/accounting/groups",
+  "/ledger-groups",
   "/invoice-settings",
   "/notifications/unread-count",
 ];
@@ -148,7 +156,15 @@ function isSessionCacheablePath(path: string): boolean {
 
 function invalidateInflightGets() {
   getEpoch += 1;
+  inflightGets.clear();
   sessionGetCache.clear();
+}
+
+export function clearApiCache() {
+  sessionEpoch += 1;
+  refreshPromise = null;
+  lastRefreshCompletedAt = 0;
+  invalidateInflightGets();
 }
 
 function tenantScopeKey(custom?: TenantHeaders): string {
@@ -181,6 +197,10 @@ export function handleUnauthorized(redirectTarget?: string) {
   if (window.location.pathname.startsWith("/login")) return;
 
   isRedirectingToLogin = true;
+  sessionEpoch += 1;
+  refreshPromise = null;
+  lastRefreshCompletedAt = 0;
+  invalidateInflightGets();
   try {
     localStorage.removeItem("billing_auth_token");
     localStorage.removeItem("billing_refresh_token");
@@ -206,13 +226,21 @@ export function handleUnauthorized(redirectTarget?: string) {
 }
 
 let refreshPromise: Promise<string | null> | null = null;
+let lastRefreshCompletedAt = 0;
 
 export async function refreshSessionToken(): Promise<string | null> {
   if (typeof window === "undefined") return null;
   if (refreshPromise) return refreshPromise;
 
+  const existingToken = getStoredToken();
+  if (existingToken && Date.now() - lastRefreshCompletedAt < 2000) {
+    return existingToken;
+  }
+
   const rawRefreshToken = getStoredRefreshToken();
   if (!rawRefreshToken) return null;
+
+  const startEpoch = sessionEpoch;
 
   refreshPromise = (async () => {
     try {
@@ -225,7 +253,7 @@ export async function refreshSessionToken(): Promise<string | null> {
       if (tenant.companyId) headers["x-company-id"] = tenant.companyId;
       if (tenant.branchId) headers["x-branch-id"] = tenant.branchId;
 
-      const res = await fetch(`${baseUrl}/auth/refresh-token`, {
+      const res = await fetch(`${baseUrl}/auth/refresh-token?responseMode=compact`, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -240,8 +268,21 @@ export async function refreshSessionToken(): Promise<string | null> {
       }
 
       const data = await res.json();
+      // Never restore a logged-out session or overwrite a newly switched company/user
+      if (sessionEpoch !== startEpoch || !getStoredRefreshToken()) {
+        return null;
+      }
       if (data?.accessToken) {
         setStoredTokens(data.accessToken, data.refreshToken);
+        lastRefreshCompletedAt = Date.now();
+        if (data?.user) {
+          try {
+            const normalizedUser = normalizeAuthUser(data.user);
+            if (normalizedUser) {
+              localStorage.setItem("billing_user_profile", JSON.stringify(normalizedUser));
+            }
+          } catch {}
+        }
         return data.accessToken as string;
       }
       return null;
@@ -364,7 +405,11 @@ async function request<T>(
       typeof window !== "undefined" &&
       Boolean(getStoredRefreshToken())
     ) {
-      const refreshedAccessToken = await refreshSessionToken();
+      const latestStoredToken = getStoredToken();
+      const refreshedAccessToken =
+        latestStoredToken && latestStoredToken !== token
+          ? latestStoredToken
+          : await refreshSessionToken();
       if (refreshedAccessToken) {
         const retryHeaders: Record<string, string> = {
           ...headers,
@@ -482,6 +527,7 @@ export const apiClient = {
       return request<T>(fullPath, { method: "GET", ...options }, tenant);
     }
 
+    const requestEpoch = getEpoch;
     const key = normalizedGetKey(fullPath, tenant, options?.timeoutMs);
     const cacheable = isSessionCacheablePath(fullPath);
     if (cacheable) {
@@ -496,7 +542,11 @@ export const apiClient = {
 
     const promise = request<T>(fullPath, { method: "GET", ...options }, tenant)
       .then((res) => {
-        if (cacheable) {
+        if (cacheable && requestEpoch === getEpoch) {
+          if (sessionGetCache.size >= SESSION_CACHE_MAX_ENTRIES) {
+            const oldestKey = sessionGetCache.keys().next().value;
+            if (oldestKey !== undefined) sessionGetCache.delete(oldestKey);
+          }
           sessionGetCache.set(key, {
             value: res,
             expiresAt: Date.now() + SESSION_CACHE_TTL_MS,
@@ -673,6 +723,10 @@ export const apiClient = {
 
   refreshToken(): Promise<string | null> {
     return refreshSessionToken();
+  },
+
+  clearCache(): void {
+    clearApiCache();
   },
 };
 

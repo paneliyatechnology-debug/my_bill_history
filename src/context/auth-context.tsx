@@ -8,11 +8,13 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useMemo,
   useRef,
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { apiClient } from "../lib/api-client";
+import { apiClient, setStoredTokens } from "../lib/api-client";
+import { normalizeAuthUser } from "../lib/auth-normalization";
 
 export interface UserProfile {
   id: string;
@@ -260,8 +262,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [entitlements, setEntitlements] = useState<PlanEntitlementsInfo | null>(null);
   const [subscriptionNotice, setSubscriptionNotice] = useState<SubscriptionNotice | null>(null);
 
-  // In-flight promise ref to deduplicate concurrent refreshTenantMetadata requests
+  // In-flight promise refs to deduplicate concurrent metadata & company switch requests
   const inFlightRefreshRef = useRef<Promise<void> | null>(null);
+  const inFlightSwitchCompanyRef = useRef<Promise<void> | null>(null);
 
   const setLang = (_newLang?: "en" | "gu") => {
     if (typeof window !== "undefined") {
@@ -435,10 +438,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setToken(savedToken);
         try {
           const parsed = JSON.parse(savedUser);
-          if (parsed && typeof parsed === "object") {
-            parsed.name = parsed.name || parsed.fullName || "User";
-            setUser(parsed);
-          }
+          const normalizedSaved = normalizeAuthUser<UserProfile>(parsed);
+          setUser(normalizedSaved);
         } catch {
           setUser(null);
         }
@@ -447,20 +448,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const lastMeCheck = Number(sessionStorage.getItem(ME_VALIDATED_AT_KEY) || 0);
         if (!lastMeCheck || Date.now() - lastMeCheck > WORKSPACE_CACHE_TTL_MS) {
           apiClient
-            .get<any>("/auth/me")
+            .get<any>("/auth/me?responseMode=compact")
             .then((res) => {
               if (res && res.user) {
                 try {
                   sessionStorage.setItem(ME_VALIDATED_AT_KEY, String(Date.now()));
                 } catch {}
-                const freshUser: UserProfile = {
-                  ...res.user,
-                  name: res.user.name || res.user.fullName || "User",
-                };
-                setUser(freshUser);
-                try {
-                  localStorage.setItem("billing_user_profile", JSON.stringify(freshUser));
-                } catch {}
+                const freshUser = normalizeAuthUser<UserProfile>(res.user);
+                if (freshUser) {
+                  setUser(freshUser);
+                  try {
+                    localStorage.setItem("billing_user_profile", JSON.stringify(freshUser));
+                  } catch {}
+                }
                 if (res.companies && Array.isArray(res.companies) && res.companies.length > 0) {
                   setCompanies(res.companies);
                 }
@@ -599,16 +599,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [token, tenantContext.companyId, refreshTenantMetadata]);
 
 
-  const login = async (data: {
+  const login = useCallback(async (data: {
     accessToken: string;
     refreshToken?: string;
     user: UserProfile;
     defaultContext?: TenantContextState;
   }) => {
-    const normalizedUser = {
+    const normalizedUser = normalizeAuthUser<UserProfile>(data.user) || {
       ...data.user,
       name: data.user.name || (data.user as any).fullName || "User",
     };
+    apiClient.clearCache();
     setToken(data.accessToken);
     setUser(normalizedUser);
     const ctx = data.defaultContext || {};
@@ -643,7 +644,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore
     }
-  };
+  }, [refreshTenantMetadata]);
 
   const patchUser = (partial: Partial<UserProfile>) => {
     setUser((prev) => {
@@ -665,6 +666,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const logout = () => {
+    const activeToken =
+      (typeof window !== "undefined" ? localStorage.getItem("billing_auth_token") : null) || token;
+    if (activeToken && typeof window !== "undefined") {
+      try {
+        fetch(`${apiClient.getBaseUrl()}/auth/logout`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${activeToken}`,
+            "Content-Type": "application/json",
+          },
+          body: "{}",
+          keepalive: true,
+        }).catch(() => {});
+      } catch {
+        // Ignore network errors on logout
+      }
+    }
+
     setToken(null);
     setUser(null);
     setTenantContext({});
@@ -675,6 +694,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSubscriptionNotice(null);
     setWorkspaceError(null);
     clearAuthStorage();
+    apiClient.clearCache();
 
     if (typeof window !== "undefined") {
       window.location.replace("/");
@@ -691,41 +711,87 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setSubscriptionNotice(null);
   };
 
-  const switchCompany = async (companyId: string) => {
-    // 1. Authoritative server-side context switch
-    const res: any = await apiClient.post("/auth/switch-context", { companyId });
-    const ctxData = res?.activeContext;
-
-    const updated: TenantContextState = {
-      organizationId: ctxData?.organizationId || tenantContext.organizationId,
-      companyId: ctxData?.companyId || companyId,
-      branchId: ctxData?.branchId || undefined,
-      financialYearId: ctxData?.financialYearId || undefined,
-    };
-
-    setBranches([]);
-    setFinancialYears([]);
-    clearSessionWorkspace();
-    setTenantContext(updated);
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem("billing_tenant_context", JSON.stringify(updated));
-        window.dispatchEvent(
-          new CustomEvent("billing_company_switched", {
-            detail: {
-              companyId: updated.companyId,
-              branchId: updated.branchId,
-              companyName: ctxData?.companyName,
-            },
-          }),
-        );
-      } catch {
-        // Ignore
-      }
+  const switchCompany = useCallback(async (companyId: string) => {
+    if (inFlightSwitchCompanyRef.current) {
+      return inFlightSwitchCompanyRef.current;
     }
 
-    await refreshTenantMetadata();
-  };
+    const switchPromise = (async () => {
+      try {
+        // 1. Authoritative server-side context switch (keep previous state intact if this fails)
+        const res: any = await apiClient.post("/auth/switch-context", { companyId });
+        const ctxData = res?.activeContext;
+
+        const updated: TenantContextState = {
+          organizationId: ctxData?.organizationId || tenantContext.organizationId,
+          companyId: ctxData?.companyId || companyId,
+          branchId: ctxData?.branchId || undefined,
+          financialYearId: ctxData?.financialYearId || undefined,
+        };
+
+        if (res?.accessToken) {
+          setToken(res.accessToken);
+          setStoredTokens(res.accessToken, res.refreshToken);
+        }
+
+        const switchedUser = res?.user ? normalizeAuthUser<UserProfile>(res.user) : null;
+        if (switchedUser) {
+          setUser(switchedUser);
+          try {
+            localStorage.setItem("billing_user_profile", JSON.stringify(switchedUser));
+          } catch {}
+        }
+
+        setBranches([]);
+        setFinancialYears([]);
+        clearSessionWorkspace();
+        apiClient.clearCache();
+        setTenantContext(updated);
+
+        if (typeof window !== "undefined") {
+          try {
+            localStorage.setItem("billing_tenant_context", JSON.stringify(updated));
+            window.dispatchEvent(
+              new CustomEvent("billing_company_switched", {
+                detail: {
+                  companyId: updated.companyId,
+                  branchId: updated.branchId,
+                  companyName: ctxData?.companyName,
+                },
+              }),
+            );
+          } catch {
+            // Ignore
+          }
+        }
+
+        // Refresh metadata and (if switch-context did not return user/permissions) refresh /auth/me?responseMode=compact
+        await Promise.all([
+          refreshTenantMetadata(),
+          switchedUser
+            ? Promise.resolve()
+            : apiClient
+                .get<any>("/auth/me?responseMode=compact")
+                .then((meRes) => {
+                  const freshUser = normalizeAuthUser<UserProfile>(meRes?.user);
+                  if (freshUser) {
+                    setUser(freshUser);
+                    try {
+                      localStorage.setItem("billing_user_profile", JSON.stringify(freshUser));
+                      sessionStorage.setItem(ME_VALIDATED_AT_KEY, String(Date.now()));
+                    } catch {}
+                  }
+                })
+                .catch(() => {}),
+        ]);
+      } finally {
+        inFlightSwitchCompanyRef.current = null;
+      }
+    })();
+
+    inFlightSwitchCompanyRef.current = switchPromise;
+    return switchPromise;
+  }, [tenantContext.organizationId, refreshTenantMetadata]);
 
   const createCompany = async (dto: any) => {
     const res: any = await apiClient.post("/tenants/companies", dto);
@@ -736,30 +802,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res;
   };
 
-  const switchBranch = async (branchId: string) => {
+  const switchBranch = useCallback(async (branchId: string) => {
+    const targetBranch = branches.find((b) => b.id === branchId);
     const updated: TenantContextState = {
       ...tenantContext,
       branchId,
+      ...(targetBranch?.name ? { branchName: targetBranch.name } : {}),
     };
-    setBranches([]);
-    setFinancialYears([]);
     clearSessionWorkspace();
+    apiClient.clearCache();
     setTenantContext(updated);
     if (typeof window !== "undefined") {
       try {
         localStorage.setItem("billing_tenant_context", JSON.stringify(updated));
+        window.dispatchEvent(
+          new CustomEvent("tenant-context-updated", {
+            detail: { branchId },
+          }),
+        );
       } catch {
         // Ignore
       }
     }
-  };
+  }, [tenantContext, branches]);
 
   const switchFinancialYear = async (financialYearId: string) => {
+    const targetFY = financialYears.find((f) => f.id === financialYearId);
     const updated: TenantContextState = {
       ...tenantContext,
       financialYearId,
+      ...(targetFY?.name ? { financialYear: targetFY.name } : {}),
     };
     clearSessionWorkspace();
+    apiClient.clearCache();
     setTenantContext(updated);
     if (typeof window !== "undefined") {
       try {
@@ -1083,17 +1158,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshUserProfile = useCallback(async () => {
     try {
-      const res = await apiClient.get<any>("/auth/me");
+      const res = await apiClient.get<any>("/auth/me?responseMode=compact");
       if (res && res.user) {
-        const u: UserProfile = {
-          ...res.user,
-          name: res.user.name || res.user.fullName || "User",
-        };
-        setUser(u);
-        if (typeof window !== "undefined") {
-          try {
-            localStorage.setItem("billing_user_profile", JSON.stringify(u));
-          } catch {}
+        const u = normalizeAuthUser<UserProfile>(res.user);
+        if (u) {
+          setUser(u);
+          if (typeof window !== "undefined") {
+            try {
+              localStorage.setItem("billing_user_profile", JSON.stringify(u));
+            } catch {}
+          }
         }
         if (res.companies && Array.isArray(res.companies) && res.companies.length > 0) {
           setCompanies(res.companies);
@@ -1135,41 +1209,69 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [token, refreshUserProfile]);
 
+  const contextValue = useMemo<AuthContextType>(
+    () => ({
+      user,
+      token,
+      isAuthenticated: !!token && !!user,
+      isLoading,
+      isMetadataLoading,
+      workspaceError,
+      lang,
+      setLang,
+      tenantContext,
+      companies,
+      branches,
+      financialYears,
+      entitlements,
+      currentCompany,
+      currentBranch,
+      currentFY,
+      login,
+      logout,
+      patchUser,
+      switchCompany,
+      switchBranch,
+      switchFinancialYear,
+      refreshTenantMetadata,
+      retryWorkspace,
+      createCompany,
+      hasPermission,
+      canAccessModule,
+      isModuleEntitled,
+      can,
+      refreshUserProfile,
+    }),
+    [
+      user,
+      token,
+      isLoading,
+      isMetadataLoading,
+      workspaceError,
+      lang,
+      tenantContext,
+      companies,
+      branches,
+      financialYears,
+      entitlements,
+      currentCompany,
+      currentBranch,
+      currentFY,
+      login,
+      switchCompany,
+      switchBranch,
+      refreshTenantMetadata,
+      retryWorkspace,
+      hasPermission,
+      canAccessModule,
+      isModuleEntitled,
+      can,
+      refreshUserProfile,
+    ],
+  );
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        isAuthenticated: !!token && !!user,
-        isLoading,
-        isMetadataLoading,
-        workspaceError,
-        lang,
-        setLang,
-        tenantContext,
-        companies,
-        branches,
-        financialYears,
-        entitlements,
-        currentCompany,
-        currentBranch,
-        currentFY,
-        login,
-        logout,
-        patchUser,
-        switchCompany,
-        switchBranch,
-        switchFinancialYear,
-        refreshTenantMetadata,
-        retryWorkspace,
-        createCompany,
-        hasPermission,
-        canAccessModule,
-        isModuleEntitled,
-        can,
-        refreshUserProfile,
-      }}
-    >
+    <AuthContext.Provider value={contextValue}>
       {children}
       {subscriptionNotice &&
         typeof document !== "undefined" &&

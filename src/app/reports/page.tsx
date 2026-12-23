@@ -319,6 +319,9 @@ export default function ReportsPage({
   const [activeTab, setActiveTab] = useState<ReportTab>(initialTab || "sales-register");
   const [selectedPartyId, setSelectedPartyId] = useState<string>("");
   const [partiesList, setPartiesList] = useState<any[]>([]);
+  const partiesListRef = useRef<any[]>([]);
+  partiesListRef.current = partiesList;
+  const partiesLoadedCompanyRef = useRef<string | null>(null);
   const [outstandingPartyFilter, setOutstandingPartyFilter] = useState<string>("ALL");
   const [reportPage, setReportPage] = useState<number>(1);
   const [reportPageSize, setReportPageSize] = useState<number>(10);
@@ -690,10 +693,11 @@ export default function ReportsPage({
         // ignore
       }
     }
-    if (tenantContext.companyId && partiesList.length === 0) {
+    if (tenantContext.companyId && partiesLoadedCompanyRef.current !== tenantContext.companyId) {
+      partiesLoadedCompanyRef.current = tenantContext.companyId;
       loadParties();
     }
-  }, [tenantContext.companyId, partiesList.length, selectedPartyId]);
+  }, [tenantContext.companyId, selectedPartyId]);
 
   const fetchReport = useCallback(async () => {
     if (startDate > endDate) {
@@ -773,10 +777,11 @@ export default function ReportsPage({
               fromDate: startDate,
               toDate: endDate,
             });
+            const currentParties = partiesListRef.current;
             const selectedParty =
-              partiesList.find((party) => party.id === selectedPartyId) || data?.party;
+              currentParties.find((party) => party.id === selectedPartyId) || data?.party;
             data = includePartyMasterOpeningBalance(data, selectedParty);
-            if (data?.party && !partiesList.some((p) => p.id === data.party.id)) {
+            if (data?.party && !currentParties.some((p) => p.id === data.party.id)) {
               setPartiesList((prev) => [data.party, ...prev]);
             }
           }
@@ -857,7 +862,7 @@ export default function ReportsPage({
         setIsLoading(false);
       }
     }
-  }, [activeTab, startDate, endDate, selectedPartyId, outstandingPartyFilter, lang, tenantContext.financialYearId, partiesList]);
+  }, [activeTab, startDate, endDate, selectedPartyId, outstandingPartyFilter, tenantContext.financialYearId]);
 
   useEffect(() => {
     if (tenantContext.companyId && viewMode === "report") {

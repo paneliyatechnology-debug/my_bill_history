@@ -74,6 +74,7 @@ export interface DocumentNotesAndTermsProps {
   onTabChange: (tab: "notes" | "terms") => void;
   notes: string;
   onNotesChange: (val: string) => void;
+  notesPlaceholder?: string;
   terms: string;
   onTermsChange: (val: string) => void;
   onAttachFiles?: (files: FileList | null) => void;
