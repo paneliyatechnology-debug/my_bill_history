@@ -18,9 +18,6 @@ export const HOME_CONTAINER =
 export const SOLUTION_LINKS = [
   { label: "GST Billing Software", href: "/gst-billing-software" },
   { label: "Inventory Management", href: "/inventory-management-software" },
-  { label: "Accounting Software", href: "/accounting-software" },
-  { label: "POS Counter Billing", href: "/pos-billing-software" },
-  { label: "All 28 Features", href: "/features" },
 ] as const;
 
 export const TRUST_ITEMS = [

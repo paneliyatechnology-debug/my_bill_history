@@ -2048,31 +2048,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           <Link
-            href="/sales/pos"
-            className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-[10px] font-bold transition-colors ${pathname === "/sales/pos"
-              ? "text-[#1677E8]"
-              : "text-[#667085] hover:text-[#202124]"
-              }`}
-          >
-            <div className="w-8 h-8 -mt-3 rounded-full bg-[#1677E8] text-white flex items-center justify-center shadow-blue-500/20">
-              <svg
-                className="w-4 h-4"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2.2}
-                  d="M12 4v16m8-8H4"
-                />
-              </svg>
-            </div>
-            <span>{lang === "gu" ? "ઝડપી POS" : "POS"}</span>
-          </Link>
-
-          <Link
             href="/purchases"
             className={`flex flex-col items-center gap-0.5 py-1 px-3 rounded-lg text-[10px] font-bold transition-colors ${pathname.startsWith("/purchases")
               ? "text-[#1677E8]"

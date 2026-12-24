@@ -7,6 +7,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const corePages: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, lastModified, changeFrequency: "weekly", priority: 1.0 },
+    { url: `${SITE_URL}/about-us`, lastModified, changeFrequency: "monthly", priority: 0.85 },
+    { url: `${SITE_URL}/desktop`, lastModified, changeFrequency: "monthly", priority: 0.85 },
     { url: `${SITE_URL}/solutions`, lastModified, changeFrequency: "weekly", priority: 0.9 },
     { url: `${SITE_URL}/features`, lastModified, changeFrequency: "weekly", priority: 0.9 },
     { url: `${SITE_URL}/gst-calculator`, lastModified, changeFrequency: "weekly", priority: 0.95 },

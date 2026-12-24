@@ -7,7 +7,7 @@ import { HOME_CONTAINER, SOLUTION_LINKS } from "../data/home-content";
 
 export interface HomeHeaderProps {
   lang?: "en" | "gu";
-  activeNav?: "home" | "solution" | "pricing";
+  activeNav?: "home" | "solution" | "pricing" | "about" | "desktop";
   onToggleLang?: () => void;
   onOpenLogin?: () => void;
   onOpenDemo?: () => void;
@@ -142,21 +142,27 @@ export function HomeHeader({
                 Pricing
               </Link>
 
-              <a
-                href={sectionHref("across-india")}
-                onClick={(e) => scrollToSection(e, "across-india")}
-                className="font-medium text-[#171b35] hover:text-[#2563eb] whitespace-nowrap transition-colors"
+              <Link
+                href="/about-us"
+                className={`whitespace-nowrap transition-colors ${
+                  activeNav === "about"
+                    ? "font-semibold text-[#2563eb]"
+                    : "font-medium text-[#171b35] hover:text-[#2563eb]"
+                }`}
               >
                 About Us
-              </a>
+              </Link>
 
-              <a
-                href={sectionHref("multi-device")}
-                onClick={(e) => scrollToSection(e, "multi-device")}
-                className="font-medium text-[#171b35] hover:text-[#2563eb] whitespace-nowrap transition-colors"
+              <Link
+                href="/desktop"
+                className={`whitespace-nowrap transition-colors ${
+                  activeNav === "desktop"
+                    ? "font-semibold text-[#2563eb]"
+                    : "font-medium text-[#171b35] hover:text-[#2563eb]"
+                }`}
               >
                 Desktop
-              </a>
+              </Link>
 
               <a
                 href={sectionHref("download-app")}
@@ -308,20 +314,28 @@ export function HomeHeader({
               >
                 Pricing
               </Link>
-              <a
-                href={sectionHref("across-india")}
-                onClick={(e) => scrollToSection(e, "across-india")}
-                className="px-3 py-2 rounded-lg font-medium text-[#171b35] hover:bg-[#f8f9fd]"
+              <Link
+                href="/about-us"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`px-3 py-2 rounded-lg hover:bg-[#f8f9fd] ${
+                  activeNav === "about"
+                    ? "font-semibold text-[#2563eb]"
+                    : "font-medium text-[#171b35]"
+                }`}
               >
                 About Us
-              </a>
-              <a
-                href={sectionHref("multi-device")}
-                onClick={(e) => scrollToSection(e, "multi-device")}
-                className="px-3 py-2 rounded-lg font-medium text-[#171b35] hover:bg-[#f8f9fd]"
+              </Link>
+              <Link
+                href="/desktop"
+                onClick={() => setMobileMenuOpen(false)}
+                className={`px-3 py-2 rounded-lg hover:bg-[#f8f9fd] ${
+                  activeNav === "desktop"
+                    ? "font-semibold text-[#2563eb]"
+                    : "font-medium text-[#171b35]"
+                }`}
               >
                 Desktop
-              </a>
+              </Link>
               <a
                 href={sectionHref("download-app")}
                 onClick={(e) => scrollToSection(e, "download-app")}
