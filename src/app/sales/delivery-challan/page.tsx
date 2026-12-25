@@ -15,7 +15,7 @@ import { ScorecardRibbon, ScorecardSegment } from "@/components/design-system/sc
 import { formatInr } from "@/components/design-system/tokens";
 import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { CustomSelect } from "@/components/ui/dropdown-system";
-import { Phone, Truck, Ban, X, ShieldAlert } from "lucide-react";
+import { Phone, Truck, Ban, X, ShieldAlert, Pencil } from "lucide-react";
 import { formatDate } from "@/lib/date-utils";
 
 interface DeliveryChallanItem {
@@ -698,6 +698,17 @@ export default function DeliveryChallanListingPage() {
                               </svg>
                               <span>Convert</span>
                             </button>
+                          )}
+
+                          {!isClosed && ch.status !== "CANCELLED" && hasPermission("delivery_challans", "edit") && (
+                            <Link
+                              href={`/sales/delivery-challan/${ch.id}/edit`}
+                              className="p-1.5 text-[13px] text-[#1677E8] hover:bg-[#EFF6FF] rounded-lg font-medium transition-colors border border-[#BFDBFE] inline-flex items-center gap-1"
+                              title="Edit Delivery Challan"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </Link>
                           )}
 
                           <Link

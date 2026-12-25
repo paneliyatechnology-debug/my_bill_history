@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "../../../../context/auth-context";
 import { apiClient, extractList } from "../../../../lib/api-client";
@@ -111,7 +111,10 @@ function numberToWordsINR(amount: number): string {
 }
 
 export default function CreateDeliveryChallanPage() {
+  const params = useParams();
   const router = useRouter();
+  const editChallanId = typeof params?.id === "string" ? params.id : undefined;
+  const isEditMode = Boolean(editChallanId);
   const { lang, tenantContext, currentCompany } = useAuth();
   const { state: activeInvoiceTheme } = useActiveInvoiceTheme(currentCompany?.id);
 
@@ -127,6 +130,10 @@ export default function CreateDeliveryChallanPage() {
 
   // Form Fields
   const [challanNumber, setChallanNumber] = useState("");
+  const [challanType, setChallanType] = useState<
+    "JOB_WORK" | "SUPPLY_ON_APPROVAL" | "BRANCH_TRANSFER" | "OTHER"
+  >("JOB_WORK");
+  const [challanStatus, setChallanStatus] = useState<string>("Draft");
   const [challanDate, setChallanDate] = useState(
     new Date().toISOString().split("T")[0]
   );
@@ -217,6 +224,21 @@ export default function CreateDeliveryChallanPage() {
   const [isBarcodeOpen, setIsBarcodeOpen] = useState(false);
   const [barcodeQuery, setBarcodeQuery] = useState("");
 
+  const fetchNextChallanNumber = useCallback(async () => {
+    try {
+      const nextRes: any = await apiClient
+        .get("/sales/delivery-challan/next-number")
+        .catch(() => apiClient.get("/sales/challans/next-number"))
+        .catch(() => null);
+      const nextNo = nextRes?.nextNumber || nextRes?.data?.nextNumber;
+      if (nextNo) {
+        setChallanNumber(String(nextNo));
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
   // Fetch Master Data
   const fetchData = useCallback(async () => {
     setIsLoading(true);
@@ -238,21 +260,105 @@ export default function CreateDeliveryChallanPage() {
       setItems(iList);
       setWarehouses(wList);
 
-      if (wList.length > 0) {
+      if (wList.length > 0 && !editChallanId) {
         const def = wList.find((w) => w.isDefault) || wList[0];
         setSelectedWarehouseId(def.id);
       }
 
-      // Fetch next sequence
-      try {
-        const nextRes: any = await apiClient
-          .get("/sales/challans/next-number")
-          .catch(() => apiClient.get("/invoices/next-number?category=DELIVERY_CHALLAN"))
-          .catch(() => null);
-        if (nextRes?.nextNumber) {
-          setChallanNumber(String(nextRes.nextNumber));
+      if (editChallanId) {
+        const existingRes: any = await apiClient.get(`/sales/delivery-challan/${editChallanId}`);
+        const existing = existingRes?.data || existingRes;
+        if (existing?.id) {
+          if (existing.status === "CANCELLED") {
+            setError("Cancelled delivery challan cannot be edited.");
+          } else if (existing.status === "CONVERTED") {
+            setError("Converted delivery challan cannot be edited. Please edit the linked Sales Invoice instead.");
+          }
+          setChallanStatus(existing.status || "Draft");
+          setChallanNumber(existing.challanNumber || "");
+          if (existing.challanType) setChallanType(existing.challanType);
+          if (existing.challanDate) {
+            setChallanDate(String(existing.challanDate).split("T")[0]);
+          }
+          if (existing.partyId || existing.party?.id) {
+            setPartyId(existing.partyId || existing.party.id);
+          }
+          if (existing.warehouseId || existing.warehouse?.id) {
+            setSelectedWarehouseId(existing.warehouseId || existing.warehouse.id);
+          }
+          if (existing.placeOfSupply) setPlaceOfSupply(existing.placeOfSupply);
+          if (existing.eWayBillNumber) setEWayBillNumber(existing.eWayBillNumber);
+          if (existing.notes) setNotes(existing.notes);
+
+          const savedCharges = Array.isArray(existing.additionalCharges)
+            ? existing.additionalCharges
+            : [];
+          if (savedCharges.length > 0) {
+            setAdditionalCharges(
+              savedCharges
+                .filter((c: any) => Number(c?.amount) > 0)
+                .map((c: any, idx: number) => ({
+                  id: `edit-charge-${Date.now()}-${idx}`,
+                  name: String(c?.name || "Additional Charge"),
+                  amount: Number(c?.amount) || 0,
+                  taxRate: Number(c?.taxRate) || 0,
+                })),
+            );
+            setShowAdditionalCharges(true);
+          } else {
+            const itemsSum = (existing.items || []).reduce(
+              (acc: number, it: any) => acc + Number(it?.totalAmount || 0),
+              0,
+            );
+            const fallbackExtra =
+              Number(existing.totalAmount || 0) -
+              itemsSum -
+              Number(existing.roundOff || 0);
+            if (fallbackExtra > 0.01) {
+              setAdditionalCharges([
+                {
+                  id: `edit-freight-${Date.now()}`,
+                  name: "Freight",
+                  amount: Math.round(fallbackExtra * 100) / 100,
+                  taxRate: 0,
+                },
+              ]);
+              setShowAdditionalCharges(true);
+            }
+          }
+
+          if (Array.isArray(existing.items) && existing.items.length > 0) {
+            setRows(
+              existing.items.map((it: any, idx: number) => {
+                const qty = Number(it.quantity) || 1;
+                const unitPrice = Number(it.unitPrice) || 0;
+                const gross = qty * unitPrice;
+                const taxable = Number(it.taxableAmount ?? gross);
+                const discPercent =
+                  gross > 0 && gross > taxable
+                    ? Math.round(((gross - taxable) / gross) * 10000) / 100
+                    : 0;
+                return {
+                  id: it.id || `row-${Date.now()}-${idx}`,
+                  itemId: it.itemId || it.item?.id || "",
+                  itemName: it.item?.name || it.description || "",
+                  description: it.description || it.item?.name || "",
+                  hsnCode: it.hsnCode || it.item?.hsnCode || "1001",
+                  quantity: qty,
+                  unit: it.unit || it.item?.primaryUom?.symbol || "PCS",
+                  unitPrice,
+                  discountPercent: discPercent,
+                  taxRate: Number(it.taxRate) || 0,
+                };
+              }),
+            );
+          }
         }
-      } catch { }
+        return;
+      }
+
+      // Fetch next sequence for new challan
+      await fetchNextChallanNumber();
 
       // Pre-fill if converting from a Quotation or Proforma Invoice
       if (typeof window !== "undefined") {
@@ -320,7 +426,7 @@ export default function CreateDeliveryChallanPage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [editChallanId, fetchNextChallanNumber]);
 
   useEffect(() => {
     if (tenantContext.companyId) {
@@ -541,13 +647,24 @@ export default function CreateDeliveryChallanPage() {
     setError(null);
 
     try {
-      await apiClient.post("/sales/challans", {
+      const serializedAdditionalCharges = additionalCharges
+        .filter((c) => (Number(c.amount) || 0) > 0)
+        .map((c) => ({
+          name: c.name.trim() || "Additional Charge",
+          amount: Number(c.amount) || 0,
+          taxRate: Number(c.taxRate) || 0,
+        }));
+
+      const payload = {
         challanNumber: challanNumber.trim() || undefined,
         challanDate: isoChallanDate,
-        challanType: "JOB_WORK",
+        challanType,
         partyId: partyId || undefined,
         warehouseId: selectedWarehouseId || warehouses[0]?.id,
-        placeOfSupply: placeOfSupply || (selectedParty ? resolvePartyStateCode(selectedParty, companyState) : companyState) || "24",
+        placeOfSupply:
+          placeOfSupply ||
+          (selectedParty ? resolvePartyStateCode(selectedParty, companyState) : companyState) ||
+          "24",
         isTaxable: rows.some((r) => (Number(r.taxRate) || 0) > 0),
         vehicleNumber: vehicleNumber.trim() || undefined,
         transporterName: transporterName.trim() || undefined,
@@ -555,14 +672,9 @@ export default function CreateDeliveryChallanPage() {
         transportMode: transportMode || undefined,
         dispatchDate: dispatchDate || undefined,
         salespersonName: salespersonName.trim() || undefined,
-        additionalCharges: additionalCharges
-          .filter((c) => (Number(c.amount) || 0) > 0)
-          .map((c) => ({
-            name: c.name.trim() || "Additional Charge",
-            amount: Number(c.amount) || 0,
-            taxRate: Number(c.taxRate) || 0,
-          })),
-        freightAmount: addCharges > 0 ? addCharges : undefined,
+        additionalCharges: serializedAdditionalCharges,
+        freightAmount: serializedAdditionalCharges.length === 0 ? 0 : undefined,
+        roundOff: autoRoundOff ? Math.round(roundOffDifference * 100) / 100 : 0,
         notes: notes.trim() || undefined,
         terms: terms.trim() || undefined,
         items: rows.map((r) => ({
@@ -574,12 +686,21 @@ export default function CreateDeliveryChallanPage() {
           discountPercent: Number(r.discountPercent) || 0,
           taxRate: r.taxRate,
         })),
-      });
+      };
+
+      if (isEditMode && editChallanId) {
+        await apiClient.patch(`/sales/delivery-challan/${editChallanId}`, payload);
+        router.push(`/sales/delivery-challan/${editChallanId}`);
+        return;
+      }
+
+      await apiClient.post("/sales/challans", payload);
 
       if (isSaveAndNew) {
-        setChallanNumber((prev) => String(Number(prev || 0) + 1));
+        await fetchNextChallanNumber();
         setRows([]);
         setPartyId("");
+        setAdditionalCharges([]);
         setPaymentAmountReceived("");
       } else {
         router.push("/sales/delivery-challan");
@@ -639,7 +760,7 @@ export default function CreateDeliveryChallanPage() {
               <span>Exit</span>
             </Link>
             <h1 className="text-sm sm:text-[15px] font-semibold text-[#182230] tracking-tight truncate">
-              Create Delivery Challan
+              {isEditMode ? "Edit Delivery Challan" : "Create Delivery Challan"}
             </h1>
           </div>
 
@@ -683,14 +804,16 @@ export default function CreateDeliveryChallanPage() {
               <Settings className="w-4 h-4" />
             </button>
 
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={() => handleSubmit(true)}
-              className="h-9 px-3 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 rounded-lg text-[13px] font-medium transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
-            >
-              Save & New
-            </button>
+            {!isEditMode && (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => handleSubmit(true)}
+                className="h-9 px-3 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 rounded-lg text-[13px] font-medium transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
+              >
+                Save & New
+              </button>
+            )}
 
             <button
               type="button"
@@ -779,7 +902,7 @@ export default function CreateDeliveryChallanPage() {
               <DynamicThemedInvoice
                 invoice={{
                   category: "DELIVERY_CHALLAN",
-                  invoiceNumber: challanNumber || "DC-001",
+                  invoiceNumber: challanNumber || "Auto-generated",
                   invoiceDate: challanDate,
                   paymentMode: "DELIVERY CHALLAN",
                   placeOfSupply: placeOfSupply
@@ -793,7 +916,15 @@ export default function CreateDeliveryChallanPage() {
                   cgstAmount: totalCgst,
                   sgstAmount: totalSgst,
                   igstAmount: totalIgst,
-                  roundOff: roundOffDifference,
+                  additionalCharges: additionalCharges
+                    .filter((c) => Number(c.amount) > 0)
+                    .map((c, idx) => ({
+                      id: c.id || `charge-${idx}`,
+                      name: c.name.trim() || "Additional Charge",
+                      amount: Number(c.amount),
+                      taxRate: Number(c.taxRate) || 0,
+                    })),
+                  roundOff: autoRoundOff ? roundOffDifference : 0,
                   grandTotal: grandTotal,
                   paidAmount: amountReceived,
                   balanceAmount: balanceAmount,
@@ -814,9 +945,10 @@ export default function CreateDeliveryChallanPage() {
                     const taxable = Math.max(0, gross - discVal);
                     const taxRate = Number(r.taxRate) || 0;
                     const taxAmt = (taxable * taxRate) / 100;
+                    const resolvedName = it?.name || r.itemName || r.description || "Product / Item";
                     return {
                       id: r.itemId || `row-${idx}`,
-                      description: it?.name || "Product / Item",
+                      description: resolvedName,
                       hsnCode: r.hsnCode,
                       quantity: qty,
                       unit: r.unit || "PCS",
@@ -828,7 +960,7 @@ export default function CreateDeliveryChallanPage() {
                       sgstAmount: isInterState ? 0 : taxAmt / 2,
                       igstAmount: isInterState ? taxAmt : 0,
                       totalAmount: taxable + taxAmt,
-                      item: { name: it?.name },
+                      item: { name: resolvedName },
                     };
                   }),
                   eWayBillRecord: {
@@ -876,14 +1008,22 @@ export default function CreateDeliveryChallanPage() {
             {/* DOCUMENT HEADER CARD */}
             <DocumentHeaderCard
               title={lang === "gu" ? "ડિલિવરી ચલણ" : "Delivery Challan"}
-              subtitle={lang === "gu" ? "ડિલિવરી ચલણ બનાવો અને મેનેજ કરો" : "Create and manage your delivery challan"}
-              status="Draft"
+              subtitle={
+                isEditMode
+                  ? lang === "gu"
+                    ? "ડિલિવરી ચલણની વિગતો અપડેટ કરો"
+                    : "Update your delivery challan details"
+                  : lang === "gu"
+                    ? "ડિલિવરી ચલણ બનાવો અને મેનેજ કરો"
+                    : "Create and manage your delivery challan"
+              }
+              status={isEditMode ? challanStatus : "Draft"}
               onPreview={() => setViewMode("preview")}
               onPrint={() => window.print()}
               onSave={() => handleSubmit(false)}
-              onSaveAsDraft={() => handleSubmit(true)}
+              onSaveAsDraft={isEditMode ? undefined : () => handleSubmit(true)}
               isSaving={isSubmitting}
-              saveButtonLabel="Save Challan"
+              saveButtonLabel={isEditMode ? "Update Challan" : "Save Challan"}
               moreMenuItems={[
                 { label: "Quick Settings", onClick: () => { setQuickSettingsTab("invoice"); setIsQuickSettingsOpen(true); } },
                 { label: "Keyboard Shortcuts", onClick: () => setIsShortcutsOpen(true) },
@@ -1214,11 +1354,15 @@ export default function CreateDeliveryChallanPage() {
             <DocumentBottomBar
               totalItems={rows.length}
               totalAmount={grandTotal}
-              onSaveAsDraft={() => handleSubmit(true)}
+              onSaveAsDraft={isEditMode ? undefined : () => handleSubmit(true)}
               onSave={() => handleSubmit(false)}
               isSaving={isSubmitting}
-              saveButtonLabel="Save Challan"
-              backHref="/sales/delivery-challan"
+              saveButtonLabel={isEditMode ? "Update Challan" : "Save Challan"}
+              backHref={
+                isEditMode && editChallanId
+                  ? `/sales/delivery-challan/${editChallanId}`
+                  : "/sales/delivery-challan"
+              }
             />
           </div>
         )}

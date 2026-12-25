@@ -13,13 +13,13 @@ import {
 } from "@/components/invoice/dynamic-themed-invoice";
 import { getStateDisplayName } from "@/shared-types";
 import { Modal } from "@/components/ui/modal";
-import { Printer, Receipt, MessageSquare, Download } from "lucide-react";
+import { Printer, Receipt, MessageSquare, Download, Pencil } from "lucide-react";
 import { formatDate } from "@/lib/date-utils";
 
 export default function DeliveryChallanViewPage() {
   const params = useParams();
   const router = useRouter();
-  const { lang, currentCompany } = useAuth();
+  const { lang, currentCompany, hasPermission } = useAuth();
   const challanId = params?.id as string;
 
   const { state: invoiceThemeState } = useActiveInvoiceTheme(currentCompany?.id);
@@ -328,6 +328,8 @@ export default function DeliveryChallanViewPage() {
     cgstAmount: Number(challan.cgstAmount || 0),
     sgstAmount: Number(challan.sgstAmount || 0),
     igstAmount: Number(challan.igstAmount || 0),
+    additionalCharges: challan.additionalCharges,
+    roundOff: Number(challan.roundOff || 0),
     grandTotal: totalAmount,
     paidAmount: isClosed ? totalAmount : 0,
     balanceAmount: isClosed ? 0 : totalAmount,
@@ -456,6 +458,18 @@ export default function DeliveryChallanViewPage() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap shrink-0">
+          {/* Edit Challan Button */}
+          {!isClosed && !isCancelled && hasPermission("delivery_challans", "edit") && (
+            <Link
+              href={`/sales/delivery-challan/${challan.id}/edit`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#1677E8]/30 bg-[#EFF6FF] hover:bg-[#DBEAFE] h-9 px-3.5 text-xs font-semibold text-[#1677E8] shadow-2xs transition-colors"
+              title="Edit Delivery Challan"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              <span>{lang === "gu" ? "સુધારો" : "Edit"}</span>
+            </Link>
+          )}
+
           {/* Convert to Invoice Button */}
           {!isClosed && !isCancelled && (
             <button
