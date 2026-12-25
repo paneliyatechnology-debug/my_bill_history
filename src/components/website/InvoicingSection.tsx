@@ -85,7 +85,7 @@ export function InvoicingSection({ lang = "en" }: InvoicingSectionProps) {
             <div className="rounded-2xl border border-[#E5EAF1] bg-[#F7F9FC] p-3 sm:p-4 shadow-lg">
               <div className="relative rounded-xl border border-[#E5EAF1] bg-white overflow-hidden aspect-[1024/592]">
                 <Image
-                  src="/themes/invoices-current.png"
+                  src="/themes/invoices-current.webp"
                   alt="MyOwn BillBook Invoicing Screen"
                   fill
                   sizes="(min-width: 1024px) 680px, 100vw"

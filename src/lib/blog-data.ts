@@ -293,7 +293,7 @@ export const BLOG_POSTS: BlogPost[] = [
     lastReviewed: "2026-12-07",
     readingMinutes: 6,
     screenshot: {
-      src: "/themes/invoices-current.png",
+      src: "/themes/invoices-current.webp",
       alt: "MyOwnBillBook GST Tax Invoice & E-Invoice Workflow Screen",
     },
     sources: [
@@ -359,7 +359,7 @@ export const BLOG_POSTS: BlogPost[] = [
     lastReviewed: "2026-12-07",
     readingMinutes: 6,
     screenshot: {
-      src: "/themes/reports-current.png",
+      src: "/themes/reports-current.webp",
       alt: "MyOwnBillBook GST & Financial Reports Screen",
     },
     sources: [
@@ -404,7 +404,7 @@ export const BLOG_POSTS: BlogPost[] = [
     lastReviewed: "2026-12-07",
     readingMinutes: 5,
     screenshot: {
-      src: "/themes/inventory-current.png",
+      src: "/themes/inventory-current.webp",
       alt: "MyOwnBillBook Inventory & Stock Levels Screen",
     },
     keywords: [
@@ -443,7 +443,7 @@ export const BLOG_POSTS: BlogPost[] = [
     lastReviewed: "2026-12-07",
     readingMinutes: 5,
     screenshot: {
-      src: "/themes/dashboard-current.png",
+      src: "/themes/dashboard-current.webp",
       alt: "MyOwnBillBook Retail & POS Billing Overview",
     },
     keywords: [

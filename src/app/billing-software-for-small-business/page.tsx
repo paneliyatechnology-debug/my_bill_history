@@ -173,28 +173,28 @@ const WORKFLOW_DEMOS = [
     title: "1. Unified Business & Dues Dashboard",
     caption:
       "See Receivables, Payables, Cash & Bank balances, 7-day sales trends, and upcoming/overdue bills in one screen.",
-    src: "/themes/dashboard-current.png",
+    src: "/themes/dashboard-current.webp",
     alt: "MyOwnBillBook Small Business Dashboard showing receivables, payables, and upcoming dues",
   },
   {
     title: "2. GST Tax Invoices & Payment Status",
     caption:
       "Filter, print, download PDF, or share GST invoices on WhatsApp while tracking Paid, Partial, and Unpaid statuses.",
-    src: "/themes/invoices-current.png",
+    src: "/themes/invoices-current.webp",
     alt: "MyOwnBillBook GST Invoicing list and tax invoice management screen",
   },
   {
     title: "3. Multi-Godown Stock & Item Masters",
     caption:
       "Manage item SKUs, HSN codes, units, sale/purchase pricing, and live stock quantities across warehouses.",
-    src: "/themes/inventory-current.png",
+    src: "/themes/inventory-current.webp",
     alt: "MyOwnBillBook Inventory Management screen with stock levels",
   },
   {
     title: "4. Double-Entry Ledgers & Financial Reports",
     caption:
       "Review Daybook (Rojmel), General Ledger, Profit & Loss, Balance Sheet, and GSTR registers ready for your CA.",
-    src: "/themes/accounting-current.png",
+    src: "/themes/accounting-current.webp",
     alt: "MyOwnBillBook Double-Entry Accounting and Financial Reports screen",
   },
 ];
@@ -260,7 +260,7 @@ export default function BillingSoftwareSmallBusinessPage() {
             <div className="rounded-2xl border border-[#E5EAF1] bg-white p-3 shadow-lg">
               <div className="relative rounded-xl border border-[#E5EAF1] overflow-hidden aspect-[1024/592]">
                 <Image
-                  src="/themes/dashboard-current.png"
+                  src="/themes/dashboard-current.webp"
                   alt="MyOwnBillBook Billing Software for Small Business Dashboard"
                   fill
                   priority

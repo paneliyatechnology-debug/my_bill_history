@@ -24,31 +24,31 @@ const WHY_CHOOSE_ITEMS = [
   {
     title: "1.5 Cr+",
     subtitle: "Happy Customers",
-    icon: "/images/desktop/why-customers.png",
+    icon: "/images/desktop/why-customers.webp",
     alt: "1.5 Cr+ happy customers",
   },
   {
     title: "Free",
     subtitle: "Android/iOS App",
-    icon: "/images/desktop/why-free-app.png",
+    icon: "/images/desktop/why-free-app.webp",
     alt: "Free Android and iOS app",
   },
   {
     title: "Rated 4.8/5",
     subtitle: "On Google Play Store",
-    icon: "/images/desktop/why-rating.png",
+    icon: "/images/desktop/why-rating.webp",
     alt: "Rated 4.8 out of 5 on Google Play Store",
   },
   {
     title: "Multi Device",
     subtitle: "Access on Mobile/Desktop",
-    icon: "/images/desktop/why-multi-device.png",
+    icon: "/images/desktop/why-multi-device.webp",
     alt: "Multi-device sync between mobile and desktop",
   },
   {
     title: "Multi User",
     subtitle: "User Management Feature",
-    icon: "/images/desktop/why-multi-user.png",
+    icon: "/images/desktop/why-multi-user.webp",
     alt: "Multi-user role management",
   },
 ] as const;
@@ -71,22 +71,22 @@ const COMPARISON_ROWS = [
 const KEY_FEATURES = [
   {
     title: "Tax Invoicing",
-    image: "/images/desktop/feature-tax-invoicing.png",
+    image: "/images/desktop/feature-tax-invoicing.webp",
     alt: "GST tax invoicing on MyOwnBillBook desktop app",
   },
   {
     title: "Quick Sale Entry",
-    image: "/images/desktop/feature-quick-sale.png",
+    image: "/images/desktop/feature-quick-sale.webp",
     alt: "Quick sale entry screen on MyOwnBillBook desktop app",
   },
   {
     title: "Customize your Bill",
-    image: "/images/desktop/feature-customize-bill.png",
+    image: "/images/desktop/feature-customize-bill.webp",
     alt: "Custom billing templates and themes on desktop",
   },
   {
     title: "Easy Payment Modes",
-    image: "/images/desktop/feature-payment-modes.png",
+    image: "/images/desktop/feature-payment-modes.webp",
     alt: "Multi payment options in MyOwnBillBook desktop app",
   },
 ] as const;
@@ -139,42 +139,42 @@ const BILLING_PROCESS_ITEMS = [
     title: "Offline Billing Capability",
     description:
       "By enabling offline billing, MyOwnBillBook enables companies to generate invoices without internet access and synchronise them later with ease.",
-    icon: "/images/desktop/process-offline.png",
+    icon: "/images/desktop/process-offline.webp",
     alt: "Offline billing icon",
   },
   {
     title: "Estimate & Quotation Generation",
     description:
       "Before you finalize billing, MyOwnBillBook enables companies to generate and share estimates and quotations quickly.",
-    icon: "/images/desktop/process-estimate.png",
+    icon: "/images/desktop/process-estimate.webp",
     alt: "Estimate and quotation icon",
   },
   {
     title: "E-invoicing & E-Way Bill",
     description:
       "Creates GST-compliant e-invoices and e-way bills as per GST Council rules to guarantee error-free tax filing and transportation.",
-    icon: "/images/desktop/process-einvoice.png",
+    icon: "/images/desktop/process-einvoice.webp",
     alt: "E-invoicing and E-Way bill icon",
   },
   {
     title: "Multi-User Access",
     description:
       "Allows you to give more users role-based access so they can effectively manage reports, inventory, and billing.",
-    icon: "/images/desktop/process-multiuser.png",
+    icon: "/images/desktop/process-multiuser.webp",
     alt: "Multi-user access icon",
   },
   {
     title: "OCR Scanner",
     description:
       "With OCR tool, save time and effort by quickly scanning and extracting text from documents, such as bills and receipts.",
-    icon: "/images/desktop/process-ocr.png",
+    icon: "/images/desktop/process-ocr.webp",
     alt: "OCR scanner icon",
   },
   {
     title: "Loyalty Points & Discounts",
     description:
       "Offer loyalty points and discounts for regular customers to encourage them to do more business.",
-    icon: "/images/desktop/process-loyalty.png",
+    icon: "/images/desktop/process-loyalty.webp",
     alt: "Loyalty points and discounts icon",
   },
 ] as const;
@@ -475,7 +475,7 @@ export function DesktopPage() {
         >
           <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
             <img
-              src="/images/about/hero-wave-bg.png"
+              src="/images/about/hero-wave-bg.webp"
               alt=""
               aria-hidden="true"
               className="w-full h-full object-cover object-center"
@@ -550,7 +550,7 @@ export function DesktopPage() {
                     }}
                   >
                     <img
-                      src="/images/desktop/hero-laptop.png"
+                      src="/images/desktop/hero-laptop.webp"
                       alt="MyOwnBillBook PC billing software displaying GST invoice and income analytics"
                       draggable={false}
                       className="w-full h-auto object-contain select-none"
@@ -1032,7 +1032,7 @@ export function DesktopPage() {
                         className={`absolute overflow-hidden pointer-events-none ${card.logoWordmark}`}
                       >
                         <img
-                          src="/images/home/brand/logo-growth.png"
+                          src="/images/home/brand/logo-growth.webp"
                           alt=""
                           className="absolute h-[197.04%] left-[-34.33%] max-w-none top-[-49.46%] w-[136.43%]"
                         />
@@ -1041,7 +1041,7 @@ export function DesktopPage() {
                         className={`absolute overflow-hidden pointer-events-none ${card.logoIcon}`}
                       >
                         <img
-                          src="/images/home/brand/logo-growth.png"
+                          src="/images/home/brand/logo-growth.webp"
                           alt=""
                           className="absolute h-[146.6%] left-[-5.15%] max-w-none top-[-20%] w-[394.49%]"
                         />
@@ -1065,7 +1065,7 @@ export function DesktopPage() {
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-2 pb-[2px]">
                       <div className="flex items-center gap-2.5">
                         <img
-                          src="/images/home/testimonials/testimonial-avatar.png"
+                          src="/images/home/testimonials/testimonial-avatar.webp"
                           alt="Aniket Lunagariya"
                           width={38}
                           height={38}

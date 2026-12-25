@@ -40,7 +40,7 @@ export function HomeFooter({
                 aria-label="MyOwnBillBook Home"
               >
                 <img
-                  src="/images/home/brand/logo-purple-teal.png"
+                  src="/images/home/brand/logo-purple-teal.webp"
                   alt="MyOwnBillBook"
                   className="w-full h-auto max-h-full object-contain object-left pointer-events-none"
                 />

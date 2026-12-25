@@ -20,7 +20,7 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
           {/* Desktop & Tablet Background Specialist Image */}
           <div className="hidden md:block absolute inset-0 overflow-hidden">
             <img
-              src="/images/home/sections/setup-specialist-bg.png"
+              src="/images/home/sections/setup-specialist-bg.webp"
               alt="MyOwnBillBook onboarding and support specialist"
               loading="lazy"
               decoding="async"
@@ -82,7 +82,7 @@ export function SetupFaqSection({ onScrollToDownload }: SetupFaqSectionProps) {
           <div className="md:hidden relative z-10 px-4 sm:px-6 pb-5">
             <div className="relative w-full h-[170px] sm:h-[200px] rounded-[14px] overflow-hidden border-2 border-white/80 shadow-md">
               <img
-                src="/images/home/sections/setup-specialist-bg.png"
+                src="/images/home/sections/setup-specialist-bg.webp"
                 alt="MyOwnBillBook onboarding and support specialist"
                 loading="lazy"
                 decoding="async"

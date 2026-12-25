@@ -180,7 +180,7 @@ const REVIEWS = [
     business: "Shreeji Enterprise",
     city: "Rajkot",
     category: "Retail & Counter",
-    avatar: "/landing/voice-1.jpg",
+    avatar: "/landing/voice-1.webp",
     quoteEn: "Myownbillbook reduced our invoice time from minutes to seconds. Cash counter moves 3x faster.",
     quoteGu: "રોજમેળથી અમારા બિલ બનાવવાનો સમય મિનિટોમાંથી સેકન્ડોમાં બદલાઈ ગયો. કાઉન્ટર પર ગ્રાહકોની લાઈન અટકતી નથી.",
   },
@@ -190,7 +190,7 @@ const REVIEWS = [
     business: "Patel Traders",
     city: "Ahmedabad",
     category: "Wholesale & B2B",
-    avatar: "/landing/voice-2.jpg",
+    avatar: "/landing/voice-2.webp",
     quoteEn: "Gujarati support makes it easy for our entire team. Books close on time every month.",
     quoteGu: "ગુજરાતી સપોર્ટથી ટીમ ખૂબ જ ઝડપથી હિસાબ લખી શકે છે. રોજમેળ અને ખાતાવહી બંને એકસાથે સમયસર પતી જાય છે.",
   },
@@ -200,7 +200,7 @@ const REVIEWS = [
     business: "Desai & Sons",
     city: "Surat",
     category: "Distribution & Godown",
-    avatar: "/landing/voice-3.jpg",
+    avatar: "/landing/voice-3.webp",
     quoteEn: "Now I know exactly where every rupee and every item is across all 3 godowns.",
     quoteGu: "હવે મને બરાબર ખબર છે કે 3 ગોડાઉનમાં દરેક રૂપિયો અને દરેક વસ્તુ ક્યાં છે. સ્ટોકમાં ભૂલની કોઈ શક્યતા નથી.",
   },
@@ -210,7 +210,7 @@ const REVIEWS = [
     business: "Shree Ganesh Ceramics",
     city: "Morbi",
     category: "Tiles & Sanitary",
-    avatar: "/landing/voice-1.jpg",
+    avatar: "/landing/voice-1.webp",
     quoteEn: "Handling multi-vehicle e-Way bills and tile tonnage stock takes under 2 minutes now.",
     quoteGu: "મોરબીથી દેશભરમાં ટાઇલ્સ અને સેનિટરી સપ્લાયમાં e-Way બિલ અને ટેક્સ રિપોર્ટ હવે ૨ મિનિટમાં નીકળી જાય છે.",
   },
@@ -220,7 +220,7 @@ const REVIEWS = [
     business: "Somnath Agro Inputs",
     city: "Junagadh",
     category: "Agro Seeds & Fertilizers",
-    avatar: "/landing/voice-2.jpg",
+    avatar: "/landing/voice-2.webp",
     quoteEn: "Batch numbers, expiry tracking and farmer GST billing work completely seamlessly.",
     quoteGu: "ખાતર અને બિયારણના બેચ નંબર, એક્સપાયરી તારીખ અને ખેડૂતોનું પાકું બિલ એકદમ સરળતાથી બની જાય છે.",
   },
@@ -230,7 +230,7 @@ const REVIEWS = [
     business: "Mehta Electricals",
     city: "Vadodara",
     category: "Electrical Wholesale",
-    avatar: "/landing/voice-3.jpg",
+    avatar: "/landing/voice-3.webp",
     quoteEn: "The purchase bill scanner saves us typing hundreds of supplier lines every single week.",
     quoteGu: "સપ્લાયરોના મોટા ખરીદ બિલો સ્કેન કરતા જ બધો માલ અને GST ડાયરેક્ટ સ્ટોકમાં નોંધાઈ જાય છે.",
   },
@@ -240,7 +240,7 @@ const REVIEWS = [
     business: "Radhe Textile Mills",
     city: "Surat",
     category: "Textiles & Embroidery",
-    avatar: "/landing/voice-1.jpg",
+    avatar: "/landing/voice-1.webp",
     quoteEn: "Job-work challans and fabric meter tracking are integrated right into the daily ledger.",
     quoteGu: "કાપડના જોબવર્ક ચલણ, મીટર-વાર હિસાબ અને પેમેન્ટ ઉઘરાણીનું ટ્રેકિંગ ખૂબ જ મજબૂત છે.",
   },
@@ -250,7 +250,7 @@ const REVIEWS = [
     business: "Bhavani Auto Spares",
     city: "Bhavnagar",
     category: "Auto Parts & Hardware",
-    avatar: "/landing/voice-2.jpg",
+    avatar: "/landing/voice-2.webp",
     quoteEn: "Barcoding and instant thermal receipts cut down counter queues during rush hours.",
     quoteGu: "ઓટો પાર્ટ્સના હજારો આઇટમ્સનું બારકોડ સ્કેનિંગ અને થર્મલ પ્રિન્ટિંગથી કાઉન્ટર એકદમ સ્પીડમાં ચાલે છે.",
   },
@@ -260,7 +260,7 @@ const REVIEWS = [
     business: "Shree Krishna Mart",
     city: "Jamnagar",
     category: "Supermarket & FMCG",
-    avatar: "/landing/voice-3.jpg",
+    avatar: "/landing/voice-3.webp",
     quoteEn: "Fast POS billing with weighing scale support made daily cashier balancing effortless.",
     quoteGu: "વજન કાંટો અને બારકોડથી સુપરમાર્કેટ બિલિંગ એટલું સરળ થઈ ગયું કે રોકડ મેળવવી એકદમ આસાન બની ગઈ.",
   },
@@ -270,7 +270,7 @@ const REVIEWS = [
     business: "Shubh Plywood & Timber",
     city: "Ahmedabad",
     category: "Hardware & Plywood",
-    avatar: "/landing/voice-1.jpg",
+    avatar: "/landing/voice-1.webp",
     quoteEn: "Sq.ft calculations, transport details and partial payments are tracked automatically.",
     quoteGu: "પ્લાયવુડના ચોરસ ફૂટ, ટ્રાન્સપોર્ટ ભાડું અને પાર્ટીના જમા-ઉધારનો ચોખ્ખો હિસાબ મોબાઈલ પર જ મળી રહે છે.",
   },
@@ -280,7 +280,7 @@ const REVIEWS = [
     business: "Vardhman Surgical",
     city: "Mehsana",
     category: "Pharma Distribution",
-    avatar: "/landing/voice-2.jpg",
+    avatar: "/landing/voice-2.webp",
     quoteEn: "100% GST-compliant medicine invoices with HSN, batch and doctor reference fields.",
     quoteGu: "દવાઓનું બિલિંગ, HSN કોડ અને એક્સપાયરી ડેટ વાઇઝ સ્ટોક રિપોર્ટિંગથી અમારું ઓડિટ ખૂબ સરળ થઈ ગયું.",
   },
@@ -290,7 +290,7 @@ const REVIEWS = [
     business: "Gujarat Packaging",
     city: "Ankleshwar",
     category: "Manufacturing & Box",
-    avatar: "/landing/voice-3.jpg",
+    avatar: "/landing/voice-3.webp",
     quoteEn: "Raw material to finished goods conversion in godowns is dead simple to monitor.",
     quoteGu: "કાચો માલ, બોક્સ ઉત્પાદન અને જીએસટી ઇ-ઇન્વોઇસિંગનું કામ હવે એક જ જગ્યાએથી કોઈપણ અડચણ વગર થાય છે.",
   },
@@ -300,7 +300,7 @@ const REVIEWS = [
     business: "Ambica Jewellers",
     city: "Patan",
     category: "Jewellery & Bullion",
-    avatar: "/landing/voice-1.jpg",
+    avatar: "/landing/voice-1.webp",
     quoteEn: "Gold purity, making charge breakdowns and hallmark numbers print accurately every time.",
     quoteGu: "સોના-ચાંદીના વજન, ઘડામણ ચાર્જ અને હોલમાર્ક સાથેનું પાકું બિલ જોઈને ગ્રાહકોનો વિશ્વાસ વધી ગયો છે.",
   },
@@ -310,7 +310,7 @@ const REVIEWS = [
     business: "Sardar Steel & Cement",
     city: "Navsari",
     category: "Building Materials",
-    avatar: "/landing/voice-2.jpg",
+    avatar: "/landing/voice-2.webp",
     quoteEn: "Ton and quintal billing with lorry freight charges handles all our contractor dispatches.",
     quoteGu: "સ્ટીલ અને સિમેન્ટના ટન-ક્વિન્ટલ વાઇઝ ડિસ્પેચ અને ડ્રાઇવર બિલ હવે 10 સેકન્ડમાં તૈયાર થઈ જાય છે.",
   },
@@ -1227,7 +1227,7 @@ function FinalClickSuccessParty({ gu }: { gu: boolean }) {
     >
       <div className="absolute inset-0 opacity-20 pointer-events-none">
         <Image
-          src="/landing/botanical.jpg"
+          src="/landing/botanical.webp"
           alt="Desk background"
           fill
           className="object-cover"
@@ -1759,7 +1759,7 @@ export function MyownbillbookLanding() {
                 className="flex items-center gap-3 pt-4 border-t border-[#0C1827]/10"
               >
                 <div className="flex -space-x-2">
-                  {["voice-1.jpg", "voice-2.jpg", "voice-3.jpg"].map((pic, i) => (
+                  {["voice-1.webp", "voice-2.webp", "voice-3.webp"].map((pic, i) => (
                     <div
                       key={i}
                       className="relative w-8 h-8 rounded-full border-2 border-[#F8F5EE] overflow-hidden"
@@ -1992,7 +1992,7 @@ export function MyownbillbookLanding() {
             <div className="lg:col-span-6 relative">
               <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-[#0C1827]/15 h-[440px]">
                 <Image
-                  src="/landing/shopkeeper.jpg"
+                  src="/landing/shopkeeper.webp"
                   alt="Modern Indian retailer using POS software"
                   fill
                   className="object-cover"
@@ -2181,7 +2181,7 @@ export function MyownbillbookLanding() {
             <div className="lg:col-span-6 relative">
               <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-[#0C1827]/15 h-[440px]">
                 <Image
-                  src="/landing/pos-counter.jpg"
+                  src="/landing/pos-counter.webp"
                   alt="Shop counter POS billing"
                   fill
                   className="object-cover"
@@ -2289,28 +2289,28 @@ export function MyownbillbookLanding() {
                 titleGu: "રિટેલ અને POS",
                 descEn: "Shops, showrooms, retail chains & supermarkets",
                 descGu: "દુકાનો, શોરૂમ અને સુપરમાર્કેટ",
-                image: "shopkeeper.jpg",
+                image: "shopkeeper.webp",
               },
               {
                 titleEn: "Wholesale & B2B",
                 titleGu: "હોલસેલ અને B2B",
                 descEn: "Bulk trade, alternate rates and dealer ledger",
                 descGu: "જથ્થાબંધ વેપાર, રેટ લિસ્ટ અને ડીલર્સ",
-                image: "wholesale.jpg",
+                image: "wholesale.webp",
               },
               {
                 titleEn: "Distribution",
                 titleGu: "ડિસ્ટ્રિબ્યુશન",
                 descEn: "Channel expansion, field sales and logistics",
                 descGu: "રૂટ સપ્લાય, ગોડાઉન અને લોજિસ્ટિક્સ",
-                image: "godown.jpg",
+                image: "godown.webp",
               },
               {
                 titleEn: "Small Manufacturing",
                 titleGu: "નાનું ઉત્પાદન",
                 descEn: "Production, job work and assembly units",
                 descGu: "ઉત્પાદન, જોબ વર્ક અને એસેમ્બલી",
-                image: "workshop.jpg",
+                image: "workshop.webp",
               },
             ].map((ind, i) => (
               <div

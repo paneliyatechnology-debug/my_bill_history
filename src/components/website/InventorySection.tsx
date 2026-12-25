@@ -21,7 +21,7 @@ export function InventorySection({ lang = "en" }: InventorySectionProps) {
             <div className="rounded-2xl border border-[#E5EAF1] bg-white p-3 sm:p-4 shadow-lg">
               <div className="relative rounded-xl border border-[#E5EAF1] bg-[#F7F9FC] overflow-hidden aspect-[1024/592]">
                 <Image
-                  src="/themes/inventory-current.png"
+                  src="/themes/inventory-current.webp"
                   alt="MyOwn BillBook Inventory Management Screen"
                   fill
                   sizes="(min-width: 1024px) 680px, 100vw"

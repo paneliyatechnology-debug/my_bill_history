@@ -82,7 +82,7 @@ const homeStructuredData = {
       operatingSystem: "Web, Windows, Android, iOS, Cloud",
       url: "https://www.myownbillbook.com/",
       screenshot:
-        "https://www.myownbillbook.com/images/home/hero/hero-dashboard-3d.png",
+        "https://www.myownbillbook.com/images/home/hero/hero-dashboard-3d.webp",
       description:
         "Indian GST billing, AI purchase bill scanning, multi-godown inventory management, barcode POS counter, and double-entry accounting software.",
       offers: {

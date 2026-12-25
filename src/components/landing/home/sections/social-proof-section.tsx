@@ -87,7 +87,7 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
                       className={`absolute overflow-hidden pointer-events-none ${card.logoWordmark}`}
                     >
                       <img
-                        src="/images/home/brand/logo-growth.png"
+                        src="/images/home/brand/logo-growth.webp"
                         alt=""
                         className="absolute h-[197.04%] left-[-34.33%] max-w-none top-[-49.46%] w-[136.43%]"
                       />
@@ -96,7 +96,7 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
                       className={`absolute overflow-hidden pointer-events-none ${card.logoIcon}`}
                     >
                       <img
-                        src="/images/home/brand/logo-growth.png"
+                        src="/images/home/brand/logo-growth.webp"
                         alt=""
                         className="absolute h-[146.6%] left-[-5.15%] max-w-none top-[-20%] w-[394.49%]"
                       />
@@ -122,7 +122,7 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
                   <div className="mt-3.5 xl:mt-[24px] flex flex-wrap items-center justify-between gap-2 pb-[2px]">
                     <div className="flex items-center gap-[8px]">
                       <img
-                        src="/images/home/testimonials/testimonial-avatar.png"
+                        src="/images/home/testimonials/testimonial-avatar.webp"
                         alt="Aniket Lunagariya"
                         width={40}
                         height={40}
@@ -245,7 +245,7 @@ export function SocialProofSection({ onOpenSignup }: SocialProofSectionProps) {
               className="md:col-span-5 xl:col-span-1 relative w-full max-w-[260px] sm:max-w-[360px] xl:max-w-[445px] mx-auto aspect-[445/400] overflow-hidden"
             >
               <img
-                src="/images/home/download/smartphones-mockup.png"
+                src="/images/home/download/smartphones-mockup.webp"
                 alt="MyOwnBillBook Android and iOS mobile billing app screens"
                 loading="lazy"
                 decoding="async"

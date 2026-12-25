@@ -177,7 +177,7 @@ export function HomepageHero({ lang = "en", onOpenDemo }: HomepageHeroProps) {
               {/* Real Dashboard Image */}
               <div className="relative aspect-[16/10] w-full bg-[#F5F8FC] overflow-hidden">
                 <Image
-                  src="/themes/dashboard-current.png"
+                  src="/themes/dashboard-current.webp"
                   alt="MyOwn BillBook Dashboard"
                   fill
                   priority

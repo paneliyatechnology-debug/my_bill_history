@@ -211,7 +211,7 @@ export function HomepageProductShowcase({ lang = "en" }: HomepageProductShowcase
                 {activeTab === "dashboard" && (
                   <div className="relative rounded-2xl border border-[#E5EAF1] bg-white shadow-md overflow-hidden aspect-[16/10]">
                     <Image
-                      src="/themes/dashboard-current.png"
+                      src="/themes/dashboard-current.webp"
                       alt="MyOwn BillBook Dashboard"
                       fill
                       priority

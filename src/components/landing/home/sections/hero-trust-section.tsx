@@ -36,7 +36,7 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
         {/* Exact Figma Growth Wave Backdrop */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
           <img
-            src="/images/inventory-management/hero-wave-bg.png"
+            src="/images/inventory-management/hero-wave-bg.webp"
             alt=""
             aria-hidden="true"
             className="absolute h-[159.5%] left-[-16.46%] max-w-none top-[-51.5%] w-[132.92%]"
@@ -92,7 +92,7 @@ export function HeroTrustSection({ onScrollToDownload }: HeroTrustSectionProps) 
             className="relative w-full max-w-[420px] sm:max-w-[520px] md:max-w-none mx-auto aspect-[760/420] min-[1440px]:w-[760px] min-[1440px]:h-[420px] md:ml-auto pointer-events-none"
           >
             <img
-              src="/images/home/hero/hero-laptop-mockup-1fa560.png"
+              src="/images/home/hero/hero-laptop-mockup-1fa560.webp"
               alt="MyOwnBillBook GST billing, sales, purchases and inventory overview dashboard"
               width={1604}
               height={887}

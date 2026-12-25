@@ -87,7 +87,7 @@ export function WhyUsSection({ lang = "en" }: WhyUsSectionProps) {
           <div className="lg:col-span-5 relative">
             <div className="rounded-2xl overflow-hidden border border-[#E5EAF1] shadow-md bg-white aspect-[4/3] relative">
               <Image
-                src="/landing/shopkeeper.jpg"
+                src="/landing/shopkeeper.webp"
                 alt="Indian business owner using MyOwnBillBook"
                 fill
                 className="object-cover"

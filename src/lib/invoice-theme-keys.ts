@@ -21,8 +21,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Diwali 1 (Shri Ram Darbar)",
     displayNameGu: "દિવાળી ૧ (શ્રી રામ દરબાર)",
     isFestive: true,
-    bgImageSrc: "/themes/diwali_1.jpg",
-    thumbSrc: "/themes/diwali_thumb.png",
+    bgImageSrc: "/themes/diwali_1.webp",
+    thumbSrc: "/themes/diwali_thumb.webp",
   },
   {
     uniqueKey: "diwali_2",
@@ -31,8 +31,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Diwali 2 (Deepotsav & Fireworks)",
     displayNameGu: "દિવાળી ૨ (દીપોત્સવ & ફટાકડા)",
     isFestive: true,
-    bgImageSrc: "/themes/diwali_2.jpg",
-    thumbSrc: "/themes/diwali_2_thumb.png",
+    bgImageSrc: "/themes/diwali_2.webp",
+    thumbSrc: "/themes/diwali_2_thumb.webp",
   },
   {
     uniqueKey: "dhanteras_1",
@@ -41,8 +41,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Dhanteras 1 (Maa Lakshmi)",
     displayNameGu: "ધનતેરસ ૧ (માં લક્ષ્મીજી)",
     isFestive: true,
-    bgImageSrc: "/themes/dhanteras_1.jpg",
-    thumbSrc: "/themes/dhanteras_thumb.png",
+    bgImageSrc: "/themes/dhanteras_1.webp",
+    thumbSrc: "/themes/dhanteras_thumb.webp",
   },
   {
     uniqueKey: "dhanteras_2",
@@ -51,8 +51,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Dhanteras 2 (Gold Coins & Kalash)",
     displayNameGu: "ધનતેરસ ૨ (સોનાના સિક્કા & કળશ)",
     isFestive: true,
-    bgImageSrc: "/themes/dhanteras_2.jpg",
-    thumbSrc: "/themes/dhanteras_2_thumb.png",
+    bgImageSrc: "/themes/dhanteras_2.webp",
+    thumbSrc: "/themes/dhanteras_2_thumb.webp",
   },
   {
     uniqueKey: "navratri_1",
@@ -61,8 +61,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Navaratri 1 (Garba & Dandiya)",
     displayNameGu: "નવરાત્રિ ૧ (ગરબા & દાંડિયા)",
     isFestive: true,
-    bgImageSrc: "/themes/navaratri_1.jpg",
-    thumbSrc: "/themes/navaratri_thumb.png",
+    bgImageSrc: "/themes/navaratri_1.webp",
+    thumbSrc: "/themes/navaratri_thumb.webp",
   },
   {
     uniqueKey: "navratri_2",
@@ -71,8 +71,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Navaratri 2 (Maa Ambe)",
     displayNameGu: "નવરાત્રિ ૨ (માં અંબે)",
     isFestive: true,
-    bgImageSrc: "/themes/navaratri_2.jpg",
-    thumbSrc: "/themes/navaratri_2_thumb.png",
+    bgImageSrc: "/themes/navaratri_2.webp",
+    thumbSrc: "/themes/navaratri_2_thumb.webp",
   },
   {
     uniqueKey: "durga_puja_1",
@@ -81,8 +81,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Durga Puja (Shubho Sharodiya)",
     displayNameGu: "દુર્ગા પૂજા (શુભો શારોદિયા)",
     isFestive: true,
-    bgImageSrc: "/themes/durga_puja_1.jpg",
-    thumbSrc: "/themes/durga_puja_thumb.png",
+    bgImageSrc: "/themes/durga_puja_1.webp",
+    thumbSrc: "/themes/durga_puja_thumb.webp",
   },
   {
     uniqueKey: "durga_puja_2",
@@ -91,8 +91,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Durga Puja 2",
     displayNameGu: "દુર્ગા પૂજા ૨",
     isFestive: true,
-    bgImageSrc: "/themes/durga_puja_1.jpg",
-    thumbSrc: "/themes/durga_puja_thumb.png",
+    bgImageSrc: "/themes/durga_puja_1.webp",
+    thumbSrc: "/themes/durga_puja_thumb.webp",
   },
   {
     uniqueKey: "durga_puja",
@@ -101,8 +101,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Durga Puja (Shubho Sharodiya)",
     displayNameGu: "દુર્ગા પૂજા (શુભો શારોદિયા)",
     isFestive: true,
-    bgImageSrc: "/themes/durga_puja_1.jpg",
-    thumbSrc: "/themes/durga_puja_thumb.png",
+    bgImageSrc: "/themes/durga_puja_1.webp",
+    thumbSrc: "/themes/durga_puja_thumb.webp",
   },
   {
     uniqueKey: "dussehra_1",
@@ -111,8 +111,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Dussehra 1 (Vijayadashami)",
     displayNameGu: "દશેરા ૧ (વિજયાદશમી)",
     isFestive: true,
-    bgImageSrc: "/themes/dussehra_1.jpg",
-    thumbSrc: "/themes/dussehra_thumb.png",
+    bgImageSrc: "/themes/dussehra_1.webp",
+    thumbSrc: "/themes/dussehra_thumb.webp",
   },
   {
     uniqueKey: "dussehra_2",
@@ -121,8 +121,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Dussehra 2",
     displayNameGu: "દશેરા ૨",
     isFestive: true,
-    bgImageSrc: "/themes/dussehra_1.jpg",
-    thumbSrc: "/themes/dussehra_thumb.png",
+    bgImageSrc: "/themes/dussehra_1.webp",
+    thumbSrc: "/themes/dussehra_thumb.webp",
   },
   {
     uniqueKey: "dussehra",
@@ -131,8 +131,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Dussehra (Vijayadashami)",
     displayNameGu: "દશેરા (વિજયાદશમી)",
     isFestive: true,
-    bgImageSrc: "/themes/dussehra_1.jpg",
-    thumbSrc: "/themes/dussehra_thumb.png",
+    bgImageSrc: "/themes/dussehra_1.webp",
+    thumbSrc: "/themes/dussehra_thumb.webp",
   },
   {
     uniqueKey: "uttarayan_1",
@@ -141,8 +141,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Uttarayan 1 (Makar Sankranti)",
     displayNameGu: "ઉત્તરાયણ ૧ (મકરસંક્રાંતિ)",
     isFestive: true,
-    bgImageSrc: "/themes/navaratri_1.jpg",
-    thumbSrc: "/themes/navaratri_thumb.png",
+    bgImageSrc: "/themes/navaratri_1.webp",
+    thumbSrc: "/themes/navaratri_thumb.webp",
   },
   {
     uniqueKey: "uttarayan_2",
@@ -151,8 +151,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Uttarayan 2",
     displayNameGu: "ઉત્તરાયણ ૨",
     isFestive: true,
-    bgImageSrc: "/themes/navaratri_1.jpg",
-    thumbSrc: "/themes/navaratri_thumb.png",
+    bgImageSrc: "/themes/navaratri_1.webp",
+    thumbSrc: "/themes/navaratri_thumb.webp",
   },
   {
     uniqueKey: "uttarayan",
@@ -161,8 +161,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Uttarayan (Makar Sankranti)",
     displayNameGu: "ઉત્તરાયણ (મકરસંક્રાંતિ)",
     isFestive: true,
-    bgImageSrc: "/themes/navaratri_1.jpg",
-    thumbSrc: "/themes/navaratri_thumb.png",
+    bgImageSrc: "/themes/navaratri_1.webp",
+    thumbSrc: "/themes/navaratri_thumb.webp",
   },
   {
     uniqueKey: "independence_1",
@@ -171,8 +171,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Independence Day 1",
     displayNameGu: "સ્વતંત્રતા દિવસ ૧",
     isFestive: true,
-    bgImageSrc: "/themes/navaratri_1.jpg",
-    thumbSrc: "/themes/navaratri_thumb.png",
+    bgImageSrc: "/themes/navaratri_1.webp",
+    thumbSrc: "/themes/navaratri_thumb.webp",
   },
   {
     uniqueKey: "independence_2",
@@ -181,8 +181,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Independence Day 2",
     displayNameGu: "સ્વતંત્રતા દિવસ ૨",
     isFestive: true,
-    bgImageSrc: "/themes/navaratri_1.jpg",
-    thumbSrc: "/themes/navaratri_thumb.png",
+    bgImageSrc: "/themes/navaratri_1.webp",
+    thumbSrc: "/themes/navaratri_thumb.webp",
   },
   {
     uniqueKey: "independence",
@@ -191,8 +191,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Independence Day",
     displayNameGu: "સ્વતંત્રતા દિવસ",
     isFestive: true,
-    bgImageSrc: "/themes/navaratri_1.jpg",
-    thumbSrc: "/themes/navaratri_thumb.png",
+    bgImageSrc: "/themes/navaratri_1.webp",
+    thumbSrc: "/themes/navaratri_thumb.webp",
   },
   {
     uniqueKey: "ganesh_chaturthi_1",
@@ -201,8 +201,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Ganesh Chaturthi 1",
     displayNameGu: "ગણેશ ચતુર્થી ૧",
     isFestive: true,
-    bgImageSrc: "/themes/navaratri_1.jpg",
-    thumbSrc: "/themes/navaratri_thumb.png",
+    bgImageSrc: "/themes/navaratri_1.webp",
+    thumbSrc: "/themes/navaratri_thumb.webp",
   },
   {
     uniqueKey: "ganesh_chaturthi_2",
@@ -211,8 +211,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Ganesh Chaturthi 2",
     displayNameGu: "ગણેશ ચતુર્થી ૨",
     isFestive: true,
-    bgImageSrc: "/themes/navaratri_1.jpg",
-    thumbSrc: "/themes/navaratri_thumb.png",
+    bgImageSrc: "/themes/navaratri_1.webp",
+    thumbSrc: "/themes/navaratri_thumb.webp",
   },
   {
     uniqueKey: "ganesh_chaturthi",
@@ -221,8 +221,8 @@ export const ALL_THEME_KEYS: ThemeDefinition[] = [
     displayName: "Ganesh Chaturthi",
     displayNameGu: "ગણેશ ચતુર્થી",
     isFestive: true,
-    bgImageSrc: "/themes/navaratri_1.jpg",
-    thumbSrc: "/themes/navaratri_thumb.png",
+    bgImageSrc: "/themes/navaratri_1.webp",
+    thumbSrc: "/themes/navaratri_thumb.webp",
   },
   {
     uniqueKey: "your_logo",
@@ -434,9 +434,9 @@ export function registerDynamicThemes(managedThemes: any[]) {
     const isFestive = t.category === "festive" || t.category === "branding";
     const rawVariants: string[] = Array.isArray(t.variants) && t.variants.length > 0 
       ? t.variants 
-      : (t.thumbnail ? [t.thumbnail] : (isFestive ? ["/themes/navaratri_1.jpg"] : []));
+      : (t.thumbnail ? [t.thumbnail] : (isFestive ? ["/themes/navaratri_1.webp"] : []));
     const variants = rawVariants.map((v) => resolveThemeAssetUrl(v)).filter(Boolean);
-    const thumbUrl = resolveThemeAssetUrl(t.thumbnail) || variants[0] || (isFestive ? "/themes/navaratri_1.jpg" : undefined);
+    const thumbUrl = resolveThemeAssetUrl(t.thumbnail) || variants[0] || (isFestive ? "/themes/navaratri_1.webp" : undefined);
 
     const baseDef: ThemeDefinition = {
       uniqueKey: baseId,
@@ -591,8 +591,8 @@ export function resolveThemeDefinition(
       displayName: raw,
       displayNameGu: raw,
       isFestive: true,
-      bgImageSrc: `/themes/${raw}.jpg`,
-      thumbSrc: `/themes/${raw}_thumb.png`,
+      bgImageSrc: `/themes/${raw}.webp`,
+      thumbSrc: `/themes/${raw}_thumb.webp`,
     };
   }
 

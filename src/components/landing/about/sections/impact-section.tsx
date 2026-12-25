@@ -28,7 +28,7 @@ const IMPACT_SLIDES: ImpactSlide[] = [
       "Reducing the complexity of traditional billing & accounting processes",
       "Enabling business owners to manage their businesses anytime, anywhere",
     ],
-    image: "/images/about/customer-impact.jpg",
+    image: "/images/about/customer-impact.webp",
     imageAlt:
       "Pharmacy business owner managing billing on laptop and phone with MyOwnBillBook",
   },
@@ -45,7 +45,7 @@ const IMPACT_SLIDES: ImpactSlide[] = [
       "Simplifies inventory management and stock tracking",
       "Easy access to Sync and Share feature to fastrack operations.",
     ],
-    image: "/images/about/business-impact.jpg",
+    image: "/images/about/business-impact.webp",
     imageAlt:
       "Retail shop owner streamlining GST billing and inventory on laptop with MyOwnBillBook",
   },

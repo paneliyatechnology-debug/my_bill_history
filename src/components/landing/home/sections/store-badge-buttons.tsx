@@ -32,7 +32,7 @@ export function StoreBadgeButtons({
         className={`relative ${playDims} rounded-[8px] overflow-hidden cursor-pointer hover:opacity-90 transition-opacity shrink-0`}
       >
         <img
-          src="/images/home/download/store-badges.png"
+          src="/images/home/download/store-badges.webp"
           alt="Get it on Google Play"
           className="absolute h-[302.72%] left-[-14.55%] max-w-none top-[-168.48%] w-[129.3%]"
         />
@@ -45,7 +45,7 @@ export function StoreBadgeButtons({
         className={`relative ${appStoreDims} rounded-[8px] overflow-hidden cursor-pointer hover:opacity-90 transition-opacity shrink-0`}
       >
         <img
-          src="/images/home/download/store-badges.png"
+          src="/images/home/download/store-badges.webp"
           alt="Download on the App Store"
           className="absolute h-[273.04%] left-[-11.54%] max-w-none top-[-29.9%] w-[123.08%]"
         />

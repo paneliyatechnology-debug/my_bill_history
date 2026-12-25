@@ -611,7 +611,7 @@ export function PricingPage() {
                 className="md:col-span-5 xl:col-span-1 relative w-full max-w-[260px] sm:max-w-[360px] xl:max-w-[445px] mx-auto aspect-[445/400] overflow-hidden"
               >
                 <img
-                  src="/images/home/download/smartphones-mockup.png"
+                  src="/images/home/download/smartphones-mockup.webp"
                   alt="MyOwnBillBook Android and iOS mobile billing app screens"
                   loading="lazy"
                   decoding="async"

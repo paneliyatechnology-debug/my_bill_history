@@ -151,7 +151,7 @@ export const INVENTORY_USE_CASES: InventoryUseCaseCard[] = [
   {
     id: "kirana",
     title: "Kirana Store",
-    image: "/images/inventory-management/store-kirana.jpg",
+    image: "/images/inventory-management/store-kirana.webp",
     bullets: [
       "Track daily stock automatically with real-time updates",
       "Avoid stockouts on fast-moving FMCG items",
@@ -163,7 +163,7 @@ export const INVENTORY_USE_CASES: InventoryUseCaseCard[] = [
   {
     id: "pharmacy",
     title: "Medical / Pharmacy Store",
-    image: "/images/inventory-management/store-pharmacy.jpg",
+    image: "/images/inventory-management/store-pharmacy.webp",
     bullets: [
       "Track daily stock automatically with real-time updates",
       "Avoid stockouts on fast-moving medicines & batches",
@@ -175,7 +175,7 @@ export const INVENTORY_USE_CASES: InventoryUseCaseCard[] = [
   {
     id: "garment",
     title: "Garment / Clothing Store",
-    image: "/images/inventory-management/store-garment.jpg",
+    image: "/images/inventory-management/store-garment.webp",
     bullets: [
       "Track daily stock automatically with real-time updates",
       "Manage sizes, colours, and fast-moving styles",
@@ -187,7 +187,7 @@ export const INVENTORY_USE_CASES: InventoryUseCaseCard[] = [
   {
     id: "hardware",
     title: "Hardware Store",
-    image: "/images/inventory-management/store-hardware.jpg",
+    image: "/images/inventory-management/store-hardware.webp",
     bullets: [
       "Track daily stock automatically with real-time updates",
       "Avoid stockouts on thousands of tools & SKUs",
@@ -199,7 +199,7 @@ export const INVENTORY_USE_CASES: InventoryUseCaseCard[] = [
   {
     id: "mobile-accessories",
     title: "Mobile Accessories Store",
-    image: "/images/inventory-management/store-mobile.jpg",
+    image: "/images/inventory-management/store-mobile.webp",
     bullets: [
       "Track daily stock automatically with real-time updates",
       "Avoid stockouts on high-demand accessories",
@@ -211,7 +211,7 @@ export const INVENTORY_USE_CASES: InventoryUseCaseCard[] = [
   {
     id: "restaurants",
     title: "Restaurants",
-    image: "/images/inventory-management/store-restaurant.jpg",
+    image: "/images/inventory-management/store-restaurant.webp",
     bullets: [
       "Track daily stock automatically with real-time updates",
       "Avoid stockouts on fast-moving kitchen items",

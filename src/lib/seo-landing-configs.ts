@@ -71,7 +71,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "MyOwnBillBook automatically determines intra-state (CGST + SGST) vs. inter-state (IGST) tax from your company state and customer GSTIN/place of supply, generates HSN-wise tax summaries, and prepares GSTR-1, GSTR-3B, and GSTR-2B reconciliation registers in real time.",
     screenshot: {
-      src: "/themes/invoices-current.png",
+      src: "/themes/invoices-current.webp",
       alt: "MyOwnBillBook GST Billing Software Invoice Screen",
       aspectClass: "aspect-[1024/592]",
     },
@@ -134,7 +134,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "Select a customer, add items from your catalog (with auto-filled HSN, rate, and GST%), and MyOwnBillBook calculates line totals, round-off, and tax splits instantly—ready to print on A4 laser or 58mm/80mm thermal printers or share as a PDF.",
     screenshot: {
-      src: "/themes/invoices-current.png",
+      src: "/themes/invoices-current.webp",
       alt: "MyOwnBillBook GST Invoice Generator",
       aspectClass: "aspect-[1024/592]",
     },
@@ -197,7 +197,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "Every sales invoice, purchase bill, return, and stock transfer updates item quantities per warehouse in real time, giving you accurate closing stock valuation, batch/expiry visibility, and low-stock alerts.",
     screenshot: {
-      src: "/themes/inventory-current.png",
+      src: "/themes/inventory-current.webp",
       alt: "MyOwnBillBook Multi-Godown Inventory Screen",
       aspectClass: "aspect-[1024/592]",
     },
@@ -260,7 +260,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "MyOwnBillBook's POS counter is built for high-speed retail billing: scan barcodes, adjust quantities with keyboard shortcuts, accept split Cash + UPI tenders, and print thermal receipts while automatically deducting godown stock.",
     screenshot: {
-      src: "/themes/dashboard-current.png",
+      src: "/themes/dashboard-current.webp",
       alt: "MyOwnBillBook POS & Billing Dashboard",
       aspectClass: "aspect-[1024/610]",
     },
@@ -323,7 +323,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "Every sales invoice, purchase bill, payment-in, payment-out, and expense voucher automatically posts balanced double-entry journal lines—keeping your Party Ledgers, Cash & Bank Books, Trial Balance, Profit & Loss, and Balance Sheet accurate in real time.",
     screenshot: {
-      src: "/themes/accounting-current.png",
+      src: "/themes/accounting-current.webp",
       alt: "MyOwnBillBook Accounting & Financial Statements",
       aspectClass: "aspect-[1024/611]",
     },
@@ -654,7 +654,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "MyOwnBillBook lets Indian retailers, freelancers, and growing businesses start billing immediately with GST-ready invoice templates, UPI QR payment links, party khata tracking, and multi-device cloud access—plus free public tools like our GST Calculator and Invoice Generator.",
     screenshot: {
-      src: "/themes/dashboard-current.png",
+      src: "/themes/dashboard-current.webp",
       alt: "MyOwnBillBook Free Billing Software Dashboard",
       aspectClass: "aspect-[1024/592]",
     },
@@ -717,7 +717,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "Unlike desktop-only billing tools tied to a single PC, MyOwnBillBook online billing software syncs invoices, payments, and warehouse stock across your shop counter, office laptop, and mobile browser in real time.",
     screenshot: {
-      src: "/themes/invoices-current.png",
+      src: "/themes/invoices-current.webp",
       alt: "MyOwnBillBook Online Cloud Billing Software",
       aspectClass: "aspect-[1024/592]",
     },
@@ -780,7 +780,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "Enter your seller GSTIN, customer details, item HSN codes, quantities, and GST slab rates. The GST Invoice Generator automatically computes CGST + SGST (intra-state) or IGST (inter-state) and formats a clean, printable tax invoice.",
     screenshot: {
-      src: "/themes/invoices-current.png",
+      src: "/themes/invoices-current.webp",
       alt: "MyOwnBillBook GST Invoice Generator Preview",
       aspectClass: "aspect-[1024/592]",
     },
@@ -844,7 +844,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "MyOwnBillBook combines a fast thermal POS counter with 5% GST restaurant billing, raw material and packaged stock tracking, multiple payment modes (cash, UPI, card), and end-of-day Rojmel cash closing.",
     screenshot: {
-      src: "/landing/pos-counter.jpg",
+      src: "/landing/pos-counter.webp",
       alt: "MyOwnBillBook Restaurant & Cafe POS Billing Counter",
       aspectClass: "aspect-[4/3]",
     },
@@ -907,7 +907,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "Instead of forcing shopkeepers and founders to pass manual debit/credit journal entries, MyOwnBillBook turns everyday sales bills, purchases, and expenses into clean cashbooks, party statements, and profit summaries—while still giving your CA full double-entry exports.",
     screenshot: {
-      src: "/themes/accounting-current.png",
+      src: "/themes/accounting-current.webp",
       alt: "MyOwnBillBook Small Business Accounting Software Ledgers",
       aspectClass: "aspect-[1024/592]",
     },
@@ -970,7 +970,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "MyOwnBillBook lets you create professional invoices in seconds, share PDF links directly on WhatsApp or email, embed scannable UPI QR payment codes, and automatically mark bills as Paid or Partial as collections arrive.",
     screenshot: {
-      src: "/themes/invoices-current.png",
+      src: "/themes/invoices-current.webp",
       alt: "MyOwnBillBook Online Invoicing Software",
       aspectClass: "aspect-[1024/592]",
     },
@@ -1033,7 +1033,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "Tracking expenses alongside sales and purchases gives you true net profit visibility, prevents cash leakage from petty cash, and separates GST-eligible expenses for clean accounting.",
     screenshot: {
-      src: "/themes/reports-current.png",
+      src: "/themes/reports-current.webp",
       alt: "MyOwnBillBook Expense Management & Reports",
       aspectClass: "aspect-[1024/592]",
     },
@@ -1096,7 +1096,7 @@ export const SEO_LANDING_PAGES: Record<string, SeoLandingConfig> = {
     directAnswer:
       "MyOwnBillBook tracks every rupee receivable and payable at the invoice level, highlights overdue bills on your dashboard, supports partial and advance payment allocations, and lets you send polite WhatsApp reminders in one click.",
     screenshot: {
-      src: "/themes/dashboard-current.png",
+      src: "/themes/dashboard-current.webp",
       alt: "MyOwnBillBook Payment Tracking & Upcoming Dues Dashboard",
       aspectClass: "aspect-[1024/592]",
     },

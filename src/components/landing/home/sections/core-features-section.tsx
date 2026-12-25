@@ -26,7 +26,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
               className="md:col-span-7 xl:col-span-1 relative w-full aspect-[704/320] rounded-[16px] sm:rounded-[28px] xl:rounded-[40px] border border-[#e5e7ef] overflow-hidden bg-white"
             >
               <img
-                src="/images/home/features/invoice-templates-dashboard.png"
+                src="/images/home/features/invoice-templates-dashboard.webp"
                 alt="MyOwnBillBook custom GST invoice templates gallery preview"
                 loading="lazy"
                 decoding="async"
@@ -131,7 +131,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
                 className="relative w-full aspect-[324.7/500.3] rounded-[12px] sm:rounded-[16px] overflow-hidden shadow-xs border border-[#e5e7ef]/60 bg-white"
               >
                 <img
-                  src="/images/home/features/ai-purchase-scan.png"
+                  src="/images/home/features/ai-purchase-scan.webp"
                   alt="AI purchase bill scan preview extracting supplier and GST item details"
                   loading="lazy"
                   decoding="async"
@@ -142,7 +142,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
               <div data-gsap="stagger-item" className="flex flex-col gap-2 sm:gap-[17px]">
                 <div className="relative w-full aspect-[271.69/479.32] rounded-[12px] sm:rounded-[16px] overflow-hidden shadow-xs border border-[#e5e7ef]/60 bg-white">
                   <img
-                    src="/images/home/features/ai-purchase-scan.png"
+                    src="/images/home/features/ai-purchase-scan.webp"
                     alt="AI extracted purchase invoice items, HSN codes and tax summary"
                     loading="lazy"
                     decoding="async"
@@ -171,7 +171,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
               className="order-2 md:order-1 md:col-span-5 xl:col-span-1 relative w-full max-w-[320px] sm:max-w-[400px] md:max-w-[440px] xl:max-w-[496px] mx-auto md:mx-0 aspect-[496/626] rounded-[14px] sm:rounded-[16px] border border-[#e5e7ef] overflow-hidden bg-white"
             >
               <img
-                src="/images/home/features/pos-billing-dashboard.png"
+                src="/images/home/features/pos-billing-dashboard.webp"
                 alt="MyOwnBillBook fast barcode checkout POS billing counter interface"
                 loading="lazy"
                 decoding="async"
@@ -308,7 +308,7 @@ export function CoreFeaturesSection({ onOpenSignup }: CoreFeaturesSectionProps) 
               className="md:col-span-6 lg:col-span-7 xl:col-span-1 relative w-full aspect-[704/571] rounded-[16px] sm:rounded-[20px] xl:rounded-[24px] border border-[#e5e7ef] overflow-hidden bg-white"
             >
               <img
-                src="/images/home/features/collections-dashboard.png"
+                src="/images/home/features/collections-dashboard.webp"
                 alt="MyOwnBillBook automated WhatsApp, SMS and Email payment collection dashboard"
                 loading="lazy"
                 decoding="async"

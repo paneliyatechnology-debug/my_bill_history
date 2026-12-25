@@ -168,7 +168,7 @@ export const CUSTOMISE_ROWS: CustomiseFeatureRow[] = [
     paragraphs: [
       "Set invoice prefixes and numbering, show or hide fields such as PO Number, E-Way Bill Number and Vehicle Number, or add custom invoice fields.",
     ],
-    imageSrc: "/images/solution/customise-invoice-settings.png",
+    imageSrc: "/images/solution/customise-invoice-settings.webp",
     imageAlt: "Quick Settings modal showing Invoice Settings and custom field toggles",
     width: 603,
     height: 350,
@@ -180,7 +180,7 @@ export const CUSTOMISE_ROWS: CustomiseFeatureRow[] = [
     paragraphs: [
       "Create custom party fields to capture additional customer information and include it in your billing workflow.",
     ],
-    imageSrc: "/images/solution/customise-customer-fields.png",
+    imageSrc: "/images/solution/customise-customer-fields.webp",
     imageAlt: "Configure Customer Fields modal in MyOwnBillBook Quick Settings",
     width: 664,
     height: 350,
@@ -192,7 +192,7 @@ export const CUSTOMISE_ROWS: CustomiseFeatureRow[] = [
     paragraphs: [
       "Choose which columns appear in your invoice, add custom item fields, display item images and access Price History while billing.",
     ],
-    imageSrc: "/images/solution/customise-item-table.png",
+    imageSrc: "/images/solution/customise-item-table.webp",
     imageAlt: "Custom fields configuration panel for personalising invoice item tables",
     width: 667,
     height: 350,
@@ -204,7 +204,7 @@ export const CUSTOMISE_ROWS: CustomiseFeatureRow[] = [
     paragraphs: [
       "Personalise invoices with your business logo, colours, fonts, signature, bank details, payment QR code and terms and conditions.",
     ],
-    imageSrc: "/images/solution/customise-branding.png",
+    imageSrc: "/images/solution/customise-branding.webp",
     imageAlt: "Invoice Branding dashboard with logo, colours, fonts, and signature options",
     width: 664,
     height: 303,
@@ -216,7 +216,7 @@ export const CUSTOMISE_ROWS: CustomiseFeatureRow[] = [
     paragraphs: [
       "Select from ready-made invoice themes, including GST, regular, compact, business and festive designs, based on how you want your bills to look.",
     ],
-    imageSrc: "/images/solution/customise-themes-gallery.png",
+    imageSrc: "/images/solution/customise-themes-gallery.webp",
     imageAlt: "Gallery of GST, regular, compact, business, and festive invoice themes",
     width: 704,
     height: 236,
@@ -229,7 +229,7 @@ export const CUSTOMISE_ROWS: CustomiseFeatureRow[] = [
       "Use MyOwnBillBook’s AI-powered Custom Theme editor to describe your preferred design, start with preset suggestions or upload a reference image to customise your invoice layout.",
       "Explore all available design options through Invoice Customization in MyOwnBillBook.",
     ],
-    imageSrc: "/images/solution/customise-ai-themes.png",
+    imageSrc: "/images/solution/customise-ai-themes.webp",
     imageAlt: "MyOwnBillBook live invoice preview and AI theme customization workspace",
     width: 664,
     height: 410,
@@ -306,7 +306,7 @@ export const GST_COMPLIANCE_ITEMS: GstComplianceItem[] = [
     title: "Generate e-Invoices from Sales Invoices",
     description:
       "For eligible transactions, generate an e-Invoice directly from your sales invoice using the existing customer, item and tax details. Learn more about e-Invoicing in MyOwnBillBook.",
-    imageSrc: "/images/solution/gst-einvoice-approval.png",
+    imageSrc: "/images/solution/gst-einvoice-approval.webp",
     imageAlt: "Approved GST e-Invoice generation illustration",
     width: 271,
     height: 148,
@@ -317,7 +317,7 @@ export const GST_COMPLIANCE_ITEMS: GstComplianceItem[] = [
     title: "Create e-Way Bills Using Invoice Details",
     description:
       "Use the details from an existing invoice to create an e-Way Bill when required. Add the necessary transport information and generate the document through the e-Way Bill feature.",
-    imageSrc: "/images/solution/gst-eway-bill.png",
+    imageSrc: "/images/solution/gst-eway-bill.webp",
     imageAlt: "e-Way Bill logistics and transport delivery illustration",
     width: 350,
     height: 169,
@@ -328,7 +328,7 @@ export const GST_COMPLIANCE_ITEMS: GstComplianceItem[] = [
     title: "Access GST Reports from Recorded Sales",
     description:
       "Every GST sales invoice contributes to your relevant GST reports, so you can review taxable sales, tax amounts and transaction details without preparing separate records. Explore GST reports in MyOwnBillBook.",
-    imageSrc: "/images/solution/gst-reports-download.png",
+    imageSrc: "/images/solution/gst-reports-download.webp",
     imageAlt: "GST reports analytics dashboard download illustration",
     width: 258,
     height: 156,
@@ -339,7 +339,7 @@ export const GST_COMPLIANCE_ITEMS: GstComplianceItem[] = [
     title: "Stay Compliant With Ease",
     description:
       "Keep customer GSTINs, HSN tax summaries, and GSTR-ready sales registers organised automatically so your business stays audit-ready and compliant effortlessly.",
-    imageSrc: "/images/solution/gst-compliance-checklist.png",
+    imageSrc: "/images/solution/gst-compliance-checklist.webp",
     imageAlt: "Verified GST compliance checklist illustration",
     width: 240,
     height: 160,

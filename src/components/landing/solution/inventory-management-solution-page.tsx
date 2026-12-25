@@ -361,7 +361,7 @@ export function InventoryManagementSolutionPage() {
         <section className="relative overflow-hidden bg-[#f8faff]">
           <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
             <img
-              src="/images/inventory-management/hero-wave-bg.png"
+              src="/images/inventory-management/hero-wave-bg.webp"
               alt=""
               aria-hidden="true"
               className="absolute h-[159.5%] left-[-16.46%] max-w-none top-[-51.5%] w-[132.92%]"
@@ -410,7 +410,7 @@ export function InventoryManagementSolutionPage() {
 
             <div className="relative w-full max-w-[500px] sm:max-w-[620px] md:max-w-none mx-auto md:ml-auto aspect-[739/492] min-[1440px]:w-[739px] min-[1440px]:h-[492px] pointer-events-none">
               <img
-                src="/images/inventory-management/hero-inventory-laptop.png"
+                src="/images/inventory-management/hero-inventory-laptop.webp"
                 alt="MyOwnBillBook Billing Software with Inventory Management Dashboard"
                 width={1536}
                 height={1024}
@@ -468,7 +468,7 @@ export function InventoryManagementSolutionPage() {
               <div className="lg:col-span-6 flex items-center justify-center lg:justify-end">
                 <div className="relative w-full max-w-[620px] aspect-[1536/1024] overflow-hidden">
                   <img
-                    src="/images/inventory-management/inventory-boxes-laptop.png"
+                    src="/images/inventory-management/inventory-boxes-laptop.webp"
                     alt="MyOwnBillBook Billing and Inventory Management with Stock Boxes"
                     width={1536}
                     height={1024}
@@ -880,7 +880,7 @@ export function InventoryManagementSolutionPage() {
                 className="lg:col-span-6 flex items-center justify-center lg:justify-end"
               >
                 <img
-                  src="/images/inventory-management/security-shield-orbit.png"
+                  src="/images/inventory-management/security-shield-orbit.webp"
                   alt="Enterprise-Grade Security Shield Protection in MyOwnBillBook"
                   width={1417}
                   height={1110}
@@ -899,7 +899,7 @@ export function InventoryManagementSolutionPage() {
             <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-12 items-center">
               <div className="md:col-span-5 flex items-center justify-center">
                 <img
-                  src="/images/inventory-management/mobile-app-phone.png"
+                  src="/images/inventory-management/mobile-app-phone.webp"
                   alt="MyOwnBillBook Smart Inventory Mobile App"
                   width={1123}
                   height={1401}

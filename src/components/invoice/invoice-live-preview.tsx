@@ -1338,31 +1338,31 @@ function YourLogoInvoice(props: {
 
 export const FESTIVE_BACKGROUND_IMAGES: Record<string, { v1: string; v2?: string; thumb?: string; tone?: string }> = {
   navratri: {
-    v1: "/themes/navaratri_1.jpg",
-    v2: "/themes/navaratri_2.jpg",
-    thumb: "/themes/navaratri_thumb.png",
+    v1: "/themes/navaratri_1.webp",
+    v2: "/themes/navaratri_2.webp",
+    thumb: "/themes/navaratri_thumb.webp",
     tone: "linear-gradient(160deg,#FED7AA,#FFF7ED)",
   },
   durga_puja: {
-    v1: "/themes/durga_puja_1.jpg",
-    thumb: "/themes/durga_puja_thumb.png",
+    v1: "/themes/durga_puja_1.webp",
+    thumb: "/themes/durga_puja_thumb.webp",
     tone: "linear-gradient(160deg,#FECDD3,#FFF1F2)",
   },
   dussehra: {
-    v1: "/themes/dussehra_1.jpg",
-    thumb: "/themes/dussehra_thumb.png",
+    v1: "/themes/dussehra_1.webp",
+    thumb: "/themes/dussehra_thumb.webp",
     tone: "linear-gradient(160deg,#FDBA74,#FFF7ED)",
   },
   dhanteras: {
-    v1: "/themes/dhanteras_1.jpg",
-    v2: "/themes/dhanteras_2.jpg",
-    thumb: "/themes/dhanteras_thumb.png",
+    v1: "/themes/dhanteras_1.webp",
+    v2: "/themes/dhanteras_2.webp",
+    thumb: "/themes/dhanteras_thumb.webp",
     tone: "linear-gradient(160deg,#FDE68A,#FEFCE8)",
   },
   diwali: {
-    v1: "/themes/diwali_1.jpg",
-    v2: "/themes/diwali_2.jpg",
-    thumb: "/themes/diwali_thumb.png",
+    v1: "/themes/diwali_1.webp",
+    v2: "/themes/diwali_2.webp",
+    thumb: "/themes/diwali_thumb.webp",
     tone: "linear-gradient(160deg,#E9D5FF,#FAF5FF)",
   },
 };

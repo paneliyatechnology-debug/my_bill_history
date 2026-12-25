@@ -198,7 +198,7 @@ export function GstBillingSolutionPage() {
         <section className="relative overflow-hidden bg-[#f8faff]">
           <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
             <img
-              src="/images/inventory-management/hero-wave-bg.png"
+              src="/images/inventory-management/hero-wave-bg.webp"
               alt=""
               aria-hidden="true"
               className="absolute h-[159.5%] left-[-16.46%] max-w-none top-[-51.5%] w-[132.92%]"
@@ -250,7 +250,7 @@ export function GstBillingSolutionPage() {
               className="relative w-full max-w-[500px] sm:max-w-[620px] md:max-w-none mx-auto md:ml-auto aspect-[739/492] min-[1440px]:w-[739px] min-[1440px]:h-[492px] pointer-events-none"
             >
               <img
-                src="/images/solution/gst-billing-laptop-hero.png"
+                src="/images/solution/gst-billing-laptop-hero.webp"
                 alt="MyOwnBillBook GST Billing & Sales Invoice Dashboard"
                 width={1461}
                 height={1013}

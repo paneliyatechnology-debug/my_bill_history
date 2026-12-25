@@ -160,7 +160,7 @@ export function BusinessReachSection({
               className="md:col-span-6 xl:col-span-1 relative w-full aspect-[676.75/451.17] max-w-[340px] sm:max-w-[520px] md:max-w-[677px] mx-auto md:ml-auto"
             >
               <img
-                src="/images/home/features/multidevice-mockup.png"
+                src="/images/home/features/multidevice-mockup.webp"
                 alt="MyOwnBillBook desktop, web and mobile billing software multi-device sync"
                 loading="lazy"
                 decoding="async"
@@ -179,7 +179,7 @@ export function BusinessReachSection({
               {/* Smiling professional cutout popping slightly above & left */}
               <div className="relative mx-auto md:mx-0 w-[195px] sm:w-[270px] md:w-[270px] md:h-[222px] lg:w-[380px] lg:h-[314px] xl:w-[480px] xl:h-[396px] min-[1440px]:w-[545px] min-[1440px]:h-[449px] -mt-4 md:-mt-[22px] lg:-mt-[29px] md:-ml-3 lg:-ml-4 xl:-ml-8 min-[1440px]:-ml-[49px] md:self-end shrink-0">
                 <img
-                  src="/images/home/sections/smiling-professional.png"
+                  src="/images/home/sections/smiling-professional.webp"
                   alt="Indian small business owner using MyOwnBillBook GST billing software"
                   loading="lazy"
                   decoding="async"
@@ -243,7 +243,7 @@ export function BusinessReachSection({
         <div className="max-w-[1440px] mx-auto relative xl:h-[824px]">
           {/* Background Skyline + India Map (1280px+ full stage) */}
           <img
-            src="/images/home/india/india-skyline-bg.png"
+            src="/images/home/india/india-skyline-bg.webp"
             alt=""
             aria-hidden="true"
             loading="lazy"
@@ -255,14 +255,14 @@ export function BusinessReachSection({
           <div className="hidden xl:block absolute inset-0 pointer-events-none">
             <div className="absolute left-[67.71%] right-[20.26%] top-[38.73%] aspect-[1573/372] overflow-hidden">
               <img
-                src="/images/home/brand/logo-growth.png"
+                src="/images/home/brand/logo-growth.webp"
                 alt="MyOwnBillBook"
                 className="absolute h-[197.04%] left-[-34.33%] max-w-none top-[-49.46%] w-[136.43%]"
               />
             </div>
             <div className="absolute left-[71.64%] right-[24.2%] top-[33.01%] aspect-[544/500] overflow-hidden">
               <img
-                src="/images/home/brand/logo-growth.png"
+                src="/images/home/brand/logo-growth.webp"
                 alt=""
                 className="absolute h-[146.6%] left-[-5.15%] max-w-none top-[-20%] w-[394.49%]"
               />
@@ -368,7 +368,7 @@ export function BusinessReachSection({
               {/* Mobile & Tablet Proportional India Map Stage with Center Logo + 5 Floating Pins */}
               <div className="lg:col-span-7 xl:hidden relative w-full max-w-[680px] mx-auto h-[300px] sm:h-[380px] md:h-[440px] lg:h-[460px] rounded-[16px] sm:rounded-[20px] overflow-hidden bg-[#f8f9fd]">
                 <img
-                  src="/images/home/india/india-skyline-bg.png"
+                  src="/images/home/india/india-skyline-bg.webp"
                   alt="Across Every Corner of India"
                   className="absolute inset-0 w-full h-full object-cover object-right pointer-events-none"
                 />
@@ -376,14 +376,14 @@ export function BusinessReachSection({
                 {/* Center MyOwnBillBook Logo inside India Map */}
                 <div className="absolute left-[34%] top-[41%] w-[24%] aspect-[1573/372] overflow-hidden pointer-events-none">
                   <img
-                    src="/images/home/brand/logo-growth.png"
+                    src="/images/home/brand/logo-growth.webp"
                     alt="MyOwnBillBook"
                     className="absolute h-[197.04%] left-[-34.33%] max-w-none top-[-49.46%] w-[136.43%]"
                   />
                 </div>
                 <div className="absolute left-[42%] top-[34%] w-[8.5%] aspect-[544/500] overflow-hidden pointer-events-none">
                   <img
-                    src="/images/home/brand/logo-growth.png"
+                    src="/images/home/brand/logo-growth.webp"
                     alt=""
                     className="absolute h-[146.6%] left-[-5.15%] max-w-none top-[-20%] w-[394.49%]"
                   />

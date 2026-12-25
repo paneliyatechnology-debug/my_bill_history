@@ -35,7 +35,7 @@ const STORY_MILESTONES: StoryMilestone[] = [
     title: "Running a business is hard enough.",
     description:
       "For millions of Indian MSME's, keeping track of sales, purchases, inventory, payments, GST and accounts made it even harder.",
-    image: "/images/about/story-2022.png",
+    image: "/images/about/story-2022.webp",
     imageAlt:
       "Business owner managing invoices, reports, inventory, payments, customers, and GST",
     imageLeft: true,
@@ -46,7 +46,7 @@ const STORY_MILESTONES: StoryMilestone[] = [
     description:
       "Businesses were growing, but their way of managing hadn't changed much. Bills were still being written by hands. Accounts lived in notebooks. And important business decisions were often made without clear numbers.",
     callout: "We believed technology could change that.",
-    image: "/images/about/story-2023.png",
+    image: "/images/about/story-2023.webp",
     imageAlt: "Entrepreneur envisioning a simpler digital billing solution",
     imageLeft: false,
   },
@@ -57,7 +57,7 @@ const STORY_MILESTONES: StoryMilestone[] = [
       "We built a tool that felt familiar, less complex and should also work without the constant internet access, which enabled the business owners to manage the things that mattered most for running a business – billing, inventory, payments and accounts and more.",
     callout:
       "Business software shouldn't make business more complicated. It should make it simpler.",
-    image: "/images/about/story-2024.png",
+    image: "/images/about/story-2024.webp",
     imageAlt: "Small business owner using MyOwnBillBook on a laptop",
     imageLeft: true,
   },
@@ -66,7 +66,7 @@ const STORY_MILESTONES: StoryMilestone[] = [
     title: "From a simple billing solution to a broader business ecosystem.",
     description:
       "What started as a simple billing and accounting solution has grown into a broader business technology ecosystem empowering India's 30% GDP contributors.",
-    image: "/images/about/story-2025.png",
+    image: "/images/about/story-2025.webp",
     imageAlt: "Growing MSME business ecosystem powered by MyOwnBillBook",
     imageLeft: false,
   },
@@ -383,7 +383,7 @@ export function AboutUsPage() {
         <section className="relative overflow-hidden bg-[#f8faff]">
           <div className="absolute inset-0 overflow-hidden pointer-events-none select-none">
             <img
-              src="/images/about/hero-wave-bg.png"
+              src="/images/about/hero-wave-bg.webp"
               alt=""
               aria-hidden="true"
               className="w-full h-full object-cover object-center"
@@ -429,7 +429,7 @@ export function AboutUsPage() {
                 className="lg:col-span-6 flex justify-center lg:justify-end"
               >
                 <img
-                  src="/images/about/hero-showcase.png"
+                  src="/images/about/hero-showcase.webp"
                   alt="Grow your business smarter with MyOwnBillBook analytics, inventory, support, and security"
                   className="w-full max-w-[640px] h-auto object-contain drop-shadow-[0_12px_32px_rgba(37,99,235,0.10)]"
                 />
