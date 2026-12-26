@@ -170,7 +170,7 @@ export default function CreateDeliveryChallanPage() {
     setAdditionalCharges((prev) => [
       ...prev,
       {
-        id: String(Date.now()),
+        id: `charge-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
         name: "",
         amount: 0,
         taxRate: 0,
