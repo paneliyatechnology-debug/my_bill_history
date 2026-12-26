@@ -97,20 +97,36 @@ export default function EditPaymentOutPage() {
     async function loadInitial() {
       setIsLoadingInitial(true);
       try {
-        const [existingVoucher, partiesRes, ledgersRes] = await Promise.all([
+        const fetchAllLedgers = async () => {
+          const all: LedgerOption[] = [];
+          let page = 1;
+          let totalPages = 1;
+          do {
+            const res: any = await apiClient
+              .get<any>("/accounting/accounts", { limit: 1000, page, isActive: true })
+              .catch(() => ({ data: [] }));
+            all.push(...extractList<LedgerOption>(res));
+            totalPages = Number(res?.totalPages || 1);
+            page++;
+          } while (page <= totalPages && page <= 20);
+          return all;
+        };
+
+        const [existingVoucher, partiesRes, rawLedgers] = await Promise.all([
           apiClient.get<any>(`/purchases/payment-out/${voucherId}`),
-          apiClient.get<any>("/masters/parties", { type: "SUPPLIER", limit: 100 }),
-          apiClient.get<any>("/accounting/accounts", { limit: 100 }).catch(() => ({ data: [] })),
+          apiClient.get<any>("/masters/parties", { type: "SUPPLIER", limit: 1000 }),
+          fetchAllLedgers(),
         ]);
 
         const partyList = extractList<PartyOption>(partiesRes);
         setParties(partyList);
 
-        const rawLedgers = extractList<LedgerOption>(ledgersRes);
         const cashBank = rawLedgers.filter(
-          (l) =>
+          (l: any) =>
             l.isCashLedger ||
             l.isBankLedger ||
+            l.group?.name?.toLowerCase().includes("bank") ||
+            l.group?.name?.toLowerCase().includes("cash") ||
             l.name.toLowerCase().includes("cash") ||
             l.name.toLowerCase().includes("bank"),
         );

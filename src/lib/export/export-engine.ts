@@ -233,22 +233,26 @@ export function extractCellValue(
     }
   }
 
-  if (val === null || val === undefined) {
-    return rawForExcel ? "" : "-";
-  }
-
   if (col.type === "currency") {
+    if (val === null || val === undefined || val === "" || val === "-" || val === "—") {
+      return rawForExcel ? 0 : "0.00";
+    }
     const cleanVal = typeof val === "string" ? val.replace(/[₹,\s]/g, "") : val;
     const num = Number(cleanVal);
     if (!isNaN(num)) {
       if (rawForExcel) {
-        return num;
+        return Number(num.toFixed(2));
       }
       return num.toLocaleString("en-IN", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       });
     }
+    return rawForExcel ? 0 : "0.00";
+  }
+
+  if (val === null || val === undefined) {
+    return rawForExcel ? "" : "-";
   }
 
   if (col.type === "number") {
@@ -268,7 +272,16 @@ export function extractCellValue(
     if (val instanceof Date) {
       return val.toISOString().slice(0, 10);
     }
-    const str = String(val);
+    const str = String(val).trim();
+    if (!str) return rawForExcel ? "" : "-";
+    const ymdMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (ymdMatch) {
+      return `${ymdMatch[1]}-${ymdMatch[2].padStart(2, "0")}-${ymdMatch[3].padStart(2, "0")}`;
+    }
+    const dmyMatch = str.match(/^(\d{1,2})[\/\.-](\d{1,2})[\/\.-](\d{4})/);
+    if (dmyMatch) {
+      return `${dmyMatch[3]}-${dmyMatch[2].padStart(2, "0")}-${dmyMatch[1].padStart(2, "0")}`;
+    }
     if (str.includes("T")) {
       return str.split("T")[0];
     }
@@ -440,6 +453,21 @@ export function generateExcelWorkbook(
 
   // Convert AOA to Sheet
   const ws = XLSX.utils.aoa_to_sheet(rows);
+
+  // Format currency cells with explicit 0.00 numeric display so zeros never render blank or "-"
+  const headerRowIndex = rows.indexOf(headerRow);
+  if (headerRowIndex >= 0) {
+    cleanCols.forEach((col, colIdx) => {
+      if (col.type !== "currency") return;
+      for (let rIdx = headerRowIndex + 1; rIdx < rows.length; rIdx++) {
+        const cellAddr = XLSX.utils.encode_cell({ r: rIdx, c: colIdx });
+        const cell = ws[cellAddr];
+        if (cell && cell.t === "n") {
+          cell.z = "0.00";
+        }
+      }
+    });
+  }
 
   // Compute Auto Column Widths
   const colWidths = cleanCols.map((col) => {

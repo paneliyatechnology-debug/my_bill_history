@@ -30,6 +30,7 @@ import { CustomCombobox, CustomSelect } from "@/components/ui/dropdown-system";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { formatDate, getTodayDisplayDate } from "@/lib/date-utils";
 import { EwbSlipModal } from "../../../../components/gst/ewb-slip-modal";
+import { DocumentHistoryButton } from "@/components/audit/document-history-button";
 import {
   executeThermalPrint,
   printViaBluetoothPos,
@@ -710,6 +711,14 @@ export default function InvoiceDetailPage() {
                 {allocations.length || (invoice.paidAmount > 0 ? 1 : 0)}
               </span>
             </button>
+
+            {/* Change History (Per-Invoice Audit Log) */}
+            <DocumentHistoryButton
+              entityName="SalesInvoice"
+              entityId={invoice.id}
+              documentLabel={invoice.invoiceNumber}
+              lang={lang === "gu" ? "gu" : "en"}
+            />
 
             {/* Type of Copy Selector */}
             <div className="w-48">

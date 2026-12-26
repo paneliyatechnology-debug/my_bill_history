@@ -224,12 +224,25 @@ function CreatePaymentOutForm() {
     let cancelled = false;
     async function loadData() {
       try {
-        const [partiesRes, ledgersRes, nextNumRes] = await Promise.all([
-          apiClient.get<any>("/masters/parties", { type: "SUPPLIER", limit: 100 }),
-          apiClient
-            .get<any>("/accounting/ledgers", { nature: "ASSET", limit: 100, view: "dropdown", isActive: true })
-            .catch(() => apiClient.get<any>("/accounting/accounts", { limit: 100, view: "dropdown", isActive: true }))
-            .catch(() => ({ data: [] })),
+        const fetchAllLedgers = async () => {
+          const all: LedgerOption[] = [];
+          let page = 1;
+          let totalPages = 1;
+          do {
+            const res: any = await apiClient
+              .get<any>("/accounting/ledgers", { limit: 1000, page, view: "dropdown", isActive: true })
+              .catch(() => apiClient.get<any>("/accounting/accounts", { limit: 1000, page, view: "dropdown", isActive: true }))
+              .catch(() => ({ data: [] }));
+            all.push(...extractList<LedgerOption>(res));
+            totalPages = Number(res?.totalPages || 1);
+            page++;
+          } while (page <= totalPages && page <= 20);
+          return all;
+        };
+
+        const [partiesRes, allRawLedgers, nextNumRes] = await Promise.all([
+          apiClient.get<any>("/masters/parties", { type: "SUPPLIER", limit: 1000 }),
+          fetchAllLedgers(),
           apiClient.get<any>("/purchases/payment-out", { limit: 1 }).catch(() => null),
         ]);
         if (cancelled) return;
@@ -262,7 +275,7 @@ function CreatePaymentOutForm() {
           setPartyId(paramPartyId);
         }
 
-        const rawLedgers = extractList<LedgerOption>(ledgersRes).filter(
+        const rawLedgers = allRawLedgers.filter(
           (l: any) => l.isActive !== false,
         );
         const cashBank = rawLedgers.filter(

@@ -1715,6 +1715,56 @@ input[class*="border-0"]:focus,
   border-right: none;
 }
 
+/* Resized report tables: strictly clip cells to column width so text never overlaps adjacent columns */
+table[data-report-table-resized="true"] {
+  table-layout: fixed !important;
+}
+
+table[data-report-table-resized="true"] > thead > tr > th,
+table[data-report-table-resized="true"] > tbody > tr > td,
+table[data-report-table-resized="true"] > tfoot > tr > td {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  box-sizing: border-box !important;
+  min-width: 0;
+}
+
+table[data-report-table-resized="true"] > thead > tr > th {
+  padding-right: 14px !important;
+  white-space: nowrap;
+}
+
+table[data-report-table-resized="true"] > thead > tr > th > button,
+table[data-report-table-resized="true"] > thead > tr > th > div {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+table[data-report-table-resized="true"] > thead > tr > th > button > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+table[data-report-table-resized="true"] > tbody > tr > td:not(.whitespace-nowrap),
+table[data-report-table-resized="true"] > tfoot > tr > td:not(.whitespace-nowrap) {
+  overflow-wrap: anywhere;
+}
+
+table[data-report-table-resized="true"] > tbody > tr > td > *,
+table[data-report-table-resized="true"] > tfoot > tr > td > * {
+  max-width: 100%;
+  min-width: 0;
+}
+
+#main-content .accounting-report-grid table[data-table-underflow="true"] > thead > tr > th:last-child,
+#main-content .accounting-report-grid table[data-table-underflow="true"] > tbody > tr > td:last-child,
+#main-content .accounting-report-grid table[data-table-underflow="true"] > tfoot > tr > td:last-child {
+  border-right: 1px solid #DCE3EC;
+}
+
 
 
 /* Prevent marketing landing page flash on refresh for authenticated users */

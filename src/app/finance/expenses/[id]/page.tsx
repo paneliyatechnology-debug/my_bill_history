@@ -8,6 +8,7 @@ import { apiClient } from "@/lib/api-client";
 import { Modal } from "@/components/ui/modal";
 import { FileText } from "lucide-react";
 import { getStateDisplayName } from "@/shared-types";
+import { DocumentHistoryButton } from "@/components/audit/document-history-button";
 
 interface JournalLine {
   id: string;
@@ -292,6 +293,15 @@ export default function ExpenseDetailsPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          {/* Change History (Per-Expense Audit Log) */}
+          <DocumentHistoryButton
+            entityName="Voucher"
+            entityId={voucher.id}
+            documentLabel={voucher.voucherNumber}
+            lang={lang === "gu" ? "gu" : "en"}
+            className="inline-flex items-center gap-1.5 h-9 px-3 text-[13px] font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg shadow-sm transition-all cursor-pointer whitespace-nowrap shrink-0"
+          />
+
           {/* PDF Download Button */}
           <button
             type="button"

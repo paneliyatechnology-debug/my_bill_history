@@ -12,6 +12,7 @@ import {
 import { formatInr } from "@/components/design-system/tokens";
 import { CustomSelect } from "@/components/ui/dropdown-system";
 import { X, AlertTriangle } from "lucide-react";
+import { DocumentHistoryButton } from "@/components/audit/document-history-button";
 
 function formatAddress(addr: any): string {
   if (!addr) return "";
@@ -193,6 +194,14 @@ export default function EInvoiceDetailsPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <DocumentHistoryButton
+            entityName="SalesInvoice"
+            entityId={invoice.id || id}
+            documentLabel={invoice.invoiceNumber}
+            lang={lang === "gu" ? "gu" : "en"}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white h-9 px-3 text-[13px] font-medium text-slate-700 shadow-xs hover:bg-slate-50 transition cursor-pointer whitespace-nowrap shrink-0"
+          />
+
           <Link
             href={`/sales/e-invoices/${id}/preview`}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white h-9 px-3 text-[13px] font-medium text-slate-700 shadow-xs hover:bg-slate-50 transition"

@@ -9,6 +9,12 @@ import { CustomSelect } from "@/components/ui/dropdown-system";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { Landmark, CheckCircle2, Clock, X } from "lucide-react";
 
+function formatBalanceWithDrCr(val: number): string {
+  const n = Number(val || 0);
+  const side = n < 0 ? "Cr." : "Dr.";
+  return `${formatInr(Math.abs(n))} ${side}`;
+}
+
 export default function BankReconciliationPage() {
   const { tenantContext } = useAuth();
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
@@ -22,7 +28,9 @@ export default function BankReconciliationPage() {
   const loadBanks = useCallback(async () => {
     try {
       const res: any = await apiClient.get("/bank-accounts");
-      const list = extractList<any>(res).filter((a) => a.isBankLedger);
+      const list = extractList<any>(res).filter(
+        (a) => a.isBankLedger || a.group?.name?.toLowerCase().includes("bank"),
+      );
       setBankAccounts(list);
       if (list.length > 0) {
         setSelectedBankId((prev) => prev || list[0].id);
@@ -113,15 +121,15 @@ export default function BankReconciliationPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white p-4 rounded-2xl border border-[#E2E8F0] shadow-xs">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Balance as per Books</p>
-          <p className="text-xl font-bold text-[#0F172A] mt-1 tabular-nums">{formatInr(summary.bookBalance)}</p>
+          <p className="text-xl font-bold text-[#0F172A] mt-1 tabular-nums">{formatBalanceWithDrCr(summary.bookBalance)}</p>
         </div>
         <div className="bg-white p-4 rounded-2xl border border-[#E2E8F0] shadow-xs">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Unreconciled Difference</p>
-          <p className="text-xl font-bold text-amber-600 mt-1 tabular-nums">{formatInr(summary.unreconciledAmount)}</p>
+          <p className="text-xl font-bold text-amber-600 mt-1 tabular-nums">{formatBalanceWithDrCr(summary.unreconciledAmount)}</p>
         </div>
         <div className="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 shadow-xs">
           <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Balance as per Bank (Reconciled)</p>
-          <p className="text-xl font-bold text-emerald-800 mt-1 tabular-nums">{formatInr(summary.reconciledBalance)}</p>
+          <p className="text-xl font-bold text-emerald-800 mt-1 tabular-nums">{formatBalanceWithDrCr(summary.reconciledBalance)}</p>
         </div>
       </div>
 
@@ -166,11 +174,12 @@ export default function BankReconciliationPage() {
                     </td>
                     <td className="px-4 py-3">
                       <CustomDatePicker
-                        value={e.clearanceDate || ""}
+                        value={e.clearanceDate ? String(e.clearanceDate).split("T")[0] : ""}
                         onChange={(value) => handleToggleClear(e, Boolean(value), value)}
                         placeholder="Clearance date"
                         size="sm"
                         clearable
+                        enforceFinancialYear={false}
                         className="w-[142px]"
                         triggerClassName="rounded-lg"
                       />

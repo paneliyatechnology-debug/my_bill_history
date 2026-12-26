@@ -21,6 +21,7 @@ import { getStateDisplayName } from "@/shared-types";
 import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { CustomSelect } from "@/components/ui/dropdown-system";
 import { formatDate } from "@/lib/date-utils";
+import { DocumentHistoryButton } from "@/components/audit/document-history-button";
 import {
   FileText,
   Receipt,
@@ -616,6 +617,14 @@ export default function PurchaseOrdersListPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {/* Change History (Per-PO Audit Log) */}
+              <DocumentHistoryButton
+                entityName="PurchaseOrder"
+                entityId={ord.id}
+                documentLabel={ord.orderNumber}
+                lang={lang === "gu" ? "gu" : "en"}
+                className="inline-flex items-center gap-1.5 h-9 px-3 text-[13px] font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
+              />
 
               {/* Download PDF Button */}
               <button

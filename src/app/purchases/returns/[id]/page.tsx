@@ -14,6 +14,7 @@ import {
 import { getStateDisplayName } from "@/shared-types";
 import { X, Printer, Receipt, MessageSquare } from "lucide-react";
 import { formatDate } from "@/lib/date-utils";
+import { DocumentHistoryButton } from "@/components/audit/document-history-button";
 
 export default function PurchaseReturnViewPage() {
   const params = useParams();
@@ -440,6 +441,14 @@ export default function PurchaseReturnViewPage() {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap shrink-0">
+          {/* Change History (Per-Return Audit Log) */}
+          <DocumentHistoryButton
+            entityName="PurchaseReturn"
+            entityId={data.id || returnId}
+            documentLabel={returnNumber}
+            lang={lang === "gu" ? "gu" : "en"}
+          />
+
           {/* Download PDF */}
           <button
             type="button"

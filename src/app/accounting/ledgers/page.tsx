@@ -8,6 +8,9 @@ import { Modal } from "../../../components/ui/modal";
 import { StatusBadge } from "../../../components/ui/badge";
 import { DataTable, ColumnDef } from "../../../components/ui/data-table";
 import { CustomSelect, CustomCombobox } from "../../../components/ui/dropdown-system";
+import { LedgerVoucherEntriesModal } from "@/components/accounting/ledger-voucher-entries-modal";
+import { executeExport } from "@/lib/export/export-engine";
+import { getTodayDate } from "@/lib/date-utils";
 
 interface LedgerAccount {
   id: string;
@@ -50,15 +53,19 @@ function normalizeLedgerAccount(account: LedgerAccountApiResponse): LedgerAccoun
   };
 }
 
-function getCurrentBalanceSide(account: LedgerAccount): "Dr" | "Cr" {
+function getCurrentBalanceSide(account: LedgerAccount): "Dr." | "Cr." {
   const nature = account.group?.nature?.toUpperCase();
   const normalSide = nature === "LIABILITY" || nature === "EQUITY" || nature === "INCOME"
-    ? "Cr"
-    : "Dr";
+    ? "Cr."
+    : "Dr.";
   const balance = Number(account.currentBalance ?? account.openingBalance ?? 0);
 
   if (balance >= 0) return normalSide;
-  return normalSide === "Dr" ? "Cr" : "Dr";
+  return normalSide === "Dr." ? "Cr." : "Dr.";
+}
+
+function formatOpeningTypeLabel(type?: string): "Dr." | "Cr." {
+  return type === "CR" || type === "CREDIT" ? "Cr." : "Dr.";
 }
 
 export default function LedgersPage() {
@@ -72,6 +79,7 @@ export default function LedgersPage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [groupFilter, setGroupFilter] = useState("ALL");
   const [specialFilter, setSpecialFilter] = useState<string>("ALL");
+  const [selectedLedgerForEntries, setSelectedLedgerForEntries] = useState<LedgerAccount | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -98,11 +106,24 @@ export default function LedgersPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const [ledgersRes, groupsRes]: any = await Promise.all([
-        apiClient.get("/accounting/ledgers"),
+      const fetchAllLedgers = async () => {
+        const all: LedgerAccountApiResponse[] = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const res: any = await apiClient.get("/accounting/ledgers", { limit: 1000, page });
+          const batch = extractList<LedgerAccountApiResponse>(res);
+          all.push(...batch);
+          totalPages = Number(res?.totalPages || 1);
+          page++;
+        } while (page <= totalPages && page <= 20);
+        return all;
+      };
+      const [allLedgers, groupsRes]: any = await Promise.all([
+        fetchAllLedgers(),
         apiClient.get("/accounting/groups"),
       ]);
-      setLedgers(extractList<LedgerAccountApiResponse>(ledgersRes).map(normalizeLedgerAccount));
+      setLedgers(allLedgers.map(normalizeLedgerAccount));
       setGroups(extractList<GroupOption>(groupsRes));
     } catch (err: any) {
       setError(err.message || "Failed to load ledger accounts.");
@@ -210,9 +231,9 @@ export default function LedgersPage() {
       headerClassName: "whitespace-nowrap",
       cell: (l) => (
         <span className="typo-table-amount text-slate-800">
-          ₹{Number(l.openingBalance || 0).toFixed(2)}{" "}
+          ₹{Math.abs(Number(l.openingBalance || 0)).toFixed(2)}{" "}
           <span className="text-[10px] text-slate-500 font-normal">
-            ({l.openingType === "DR" ? "Dr" : "Cr"})
+            {formatOpeningTypeLabel(l.openingType)}
           </span>
         </span>
       ),
@@ -231,7 +252,7 @@ export default function LedgersPage() {
           <span className="typo-table-amount text-slate-800">
             ₹{Math.abs(balance).toFixed(2)}{" "}
             <span className="text-[10px] text-slate-500 font-normal">
-              ({balanceType})
+              {balanceType}
             </span>
           </span>
         );
@@ -242,6 +263,23 @@ export default function LedgersPage() {
       accessorKey: "isActive",
       cell: (l) => (
         <StatusBadge status={l.isActive ? "ACTIVE" : "INACTIVE"} />
+      ),
+    },
+    {
+      header: lang === "gu" ? "ક્રિયા" : "Action",
+      align: "right",
+      className: "text-right",
+      cell: (l) => (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setSelectedLedgerForEntries(l);
+          }}
+          className="px-2.5 py-1 text-xs font-semibold text-[#1677E8] hover:bg-blue-50 rounded-lg transition-colors cursor-pointer"
+        >
+          {lang === "gu" ? "વાઉચર વિગત" : "View Entries"}
+        </button>
       ),
     },
   ];
@@ -348,7 +386,7 @@ export default function LedgersPage() {
         defaultPageSize={10}
         isLoading={isLoading}
         onRowClick={(l) => {
-          if (l.partyId) router.push(`/reports?tab=party-ledger&partyId=${l.partyId}`);
+          setSelectedLedgerForEntries(l);
         }}
         emptyMessage={
           lang === "gu"
@@ -356,6 +394,45 @@ export default function LedgersPage() {
             : "No ledger accounts found. Click 'Create Ledger' to open an account."
         }
         exportFilename="ledgers_chart_of_accounts"
+        onCustomExport={async (format, rows) => {
+          const exportRows = rows.map((l) => {
+            const opAmt = Math.abs(Number(l.openingBalance || 0));
+            const opType = formatOpeningTypeLabel(l.openingType);
+            const curAmt = Math.abs(Number(l.currentBalance ?? l.openingBalance ?? 0));
+            const curType = getCurrentBalanceSide(l);
+            return {
+              code: l.code || "Auto",
+              name: l.name,
+              groupName: l.group?.name || "Standard Group",
+              nature: l.group?.nature || "",
+              openingBalance: `${opAmt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${opType}`,
+              openingType: opType,
+              currentBalance: `${curAmt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curType}`,
+              currentType: curType,
+              status: l.isActive ? "Active" : "Inactive",
+            };
+          });
+          await executeExport(
+            format,
+            [
+              { header: "Account Code", key: "code", type: "string", width: 16 },
+              { header: "Account Name", key: "name", type: "string", width: 28 },
+              { header: "Ledger Group", key: "groupName", type: "string", width: 24 },
+              { header: "Nature", key: "nature", type: "string", width: 14 },
+              { header: "Opening Balance", key: "openingBalance", type: "string", width: 20, align: "right" },
+              { header: "Opening Dr./Cr.", key: "openingType", type: "string", width: 14, align: "center" },
+              { header: "Current Balance", key: "currentBalance", type: "string", width: 20, align: "right" },
+              { header: "Current Dr./Cr.", key: "currentType", type: "string", width: 14, align: "center" },
+              { header: "Status", key: "status", type: "string", width: 12 },
+            ],
+            exportRows,
+            {
+              title: "Ledger Accounts Report",
+              fileName: "ledgers_chart_of_accounts",
+              generatedAt: getTodayDate(),
+            },
+          );
+        }}
         themeColor="saffron"
         toolbarChildren={
           groups.length > 0 ? (
@@ -388,9 +465,9 @@ export default function LedgersPage() {
             <div className="flex items-center justify-between text-xs text-slate-600">
               <span>{l.group?.name || "Standard Group"}</span>
               <span className="tabular-nums font-bold text-slate-900">
-                ₹{Number(l.openingBalance || 0).toFixed(2)}{" "}
+                ₹{Math.abs(Number(l.openingBalance || 0)).toFixed(2)}{" "}
                 <span className="text-[10px] text-slate-500">
-                  ({l.openingType === "DR" ? "Dr" : "Cr"})
+                  {formatOpeningTypeLabel(l.openingType)}
                 </span>
               </span>
             </div>
@@ -399,12 +476,18 @@ export default function LedgersPage() {
               <span className="tabular-nums font-bold text-slate-900">
                 ₹{Math.abs(Number(l.currentBalance ?? l.openingBalance ?? 0)).toFixed(2)}{" "}
                 <span className="text-[10px] text-slate-500">
-                  ({getCurrentBalanceSide(l)})
+                  {getCurrentBalanceSide(l)}
                 </span>
               </span>
             </div>
           </div>
         )}
+      />
+
+      <LedgerVoucherEntriesModal
+        isOpen={Boolean(selectedLedgerForEntries)}
+        onClose={() => setSelectedLedgerForEntries(null)}
+        account={selectedLedgerForEntries}
       />
 
       <Modal

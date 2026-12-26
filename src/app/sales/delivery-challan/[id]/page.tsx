@@ -15,6 +15,7 @@ import { getStateDisplayName } from "@/shared-types";
 import { Modal } from "@/components/ui/modal";
 import { Printer, Receipt, MessageSquare, Download, Pencil } from "lucide-react";
 import { formatDate } from "@/lib/date-utils";
+import { DocumentHistoryButton } from "@/components/audit/document-history-button";
 
 export default function DeliveryChallanViewPage() {
   const params = useParams();
@@ -485,6 +486,14 @@ export default function DeliveryChallanViewPage() {
               <span>{isConverting ? "Converting..." : "Convert to Tax Invoice"}</span>
             </button>
           )}
+
+          {/* Change History (Per-Challan Audit Log) */}
+          <DocumentHistoryButton
+            entityName="DeliveryChallan"
+            entityId={challan.id}
+            documentLabel={challan.challanNumber}
+            lang={lang === "gu" ? "gu" : "en"}
+          />
 
           {/* Download PDF */}
           <button

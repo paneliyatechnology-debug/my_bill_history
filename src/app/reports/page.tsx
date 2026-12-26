@@ -18,6 +18,7 @@ import {
   exportReportData,
   fetchAllSalesRegister,
   formatPartyLedgerNarration,
+  getPartyLedgerDisplayNumber,
 } from "./lib/report-export-adapter";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { formatDate, formatDateForInput, getTodayDate } from "@/lib/date-utils";
@@ -1368,6 +1369,10 @@ export default function ReportsPage({
                         { value: "Sales Return", label: "Sales Return" },
                         { value: "Purchase Return", label: "Purchase Return" },
                         { value: "Purchase Orders", label: "Purchase Orders" },
+                        { value: "Journal", label: "Journal Voucher" },
+                        { value: "Contra", label: "Contra Transfer" },
+                        { value: "Credit Note", label: "Credit Note" },
+                        { value: "Debit Note", label: "Debit Note" },
                         { value: "Add Money", label: "Add Money" },
                       ]}
                       triggerClassName="h-[40px] rounded-[8px] border-[#DCE3EC] bg-white text-[#243247] font-medium"
@@ -4203,8 +4208,10 @@ export default function ReportsPage({
                 if (!q) return true;
                 const narr = formatPartyLedgerNarration(t).toLowerCase();
                 const vType = (t.voucherType || t.type || "").toLowerCase();
-                const vNo = (t.refNo || t.voucherNumber || "").toLowerCase();
-                return narr.includes(q) || vType.includes(q) || vNo.includes(q);
+                const displayNo = getPartyLedgerDisplayNumber(t).toLowerCase();
+                const vNo = (t.voucherNumber || "").toLowerCase();
+                const rNo = (t.referenceNo || "").toLowerCase();
+                return narr.includes(q) || vType.includes(q) || displayNo.includes(q) || vNo.includes(q) || rNo.includes(q);
               });
 
               if (txns.length === 0 && openingAmt <= 0) {
@@ -4227,7 +4234,7 @@ export default function ReportsPage({
                           <tr>
                             <th className="whitespace-nowrap">Date</th>
                             <th className="whitespace-nowrap">Voucher Type</th>
-                            <th className="whitespace-nowrap">Voucher No</th>
+                            <th className="whitespace-nowrap">Voucher / Inv No</th>
                             <th className="whitespace-nowrap">Narration</th>
                             <th className="text-right whitespace-nowrap">Debit (Dr)</th>
                             <th className="text-right whitespace-nowrap">Credit (Cr)</th>
@@ -4244,7 +4251,14 @@ export default function ReportsPage({
                                 OPENING
                               </td>
                               <td className="tabular-nums text-[#8A96A8] whitespace-nowrap">—</td>
-                              <td className="text-[#43536A] whitespace-nowrap">
+                              <td
+                                className="text-[#43536A] max-w-[340px] truncate"
+                                title={
+                                  lang === "gu"
+                                    ? "શરૂઆતની બાકી (ગયા વર્ષની બાકી)"
+                                    : "Opening Balance (Carried forward from previous year)"
+                                }
+                              >
                                 {lang === "gu"
                                   ? "શરૂઆતની બાકી (ગયા વર્ષની બાકી)"
                                   : "Opening Balance (Carried forward from previous year)"}
@@ -4264,12 +4278,27 @@ export default function ReportsPage({
                               </td>
                             </tr>
                           )}
-                          {paginatedList.map((t: any, idx: number) => (
+                          {paginatedList.map((t: any, idx: number) => {
+                            const displayNo = getPartyLedgerDisplayNumber(t) || "—";
+                            const hasDistinctVoucherNo =
+                              Boolean(t.voucherNumber) &&
+                              String(t.voucherNumber).trim() !== displayNo;
+                            return (
                             <tr key={t.id || `txn-${idx}`}>
                               <td className="tabular-nums text-[#66758A] whitespace-nowrap">{formatReportShortDate(t.date || t.voucherDate)}</td>
                               <td className="font-medium text-[#243247] whitespace-nowrap">{t.voucherType || t.type}</td>
-                              <td className="tabular-nums font-medium text-[#397DBB] whitespace-nowrap">{t.refNo || t.voucherNumber}</td>
-                              <td className="text-[#66758A] whitespace-nowrap">{formatPartyLedgerNarration(t) || "—"}</td>
+                              <td
+                                className="tabular-nums font-medium text-[#397DBB] whitespace-nowrap"
+                                title={hasDistinctVoucherNo ? `Voucher No: ${t.voucherNumber}` : undefined}
+                              >
+                                {displayNo}
+                              </td>
+                              <td
+                                className="text-[#66758A] max-w-[340px] truncate"
+                                title={formatPartyLedgerNarration(t) || ""}
+                              >
+                                {formatPartyLedgerNarration(t) || "—"}
+                              </td>
                               <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">{t.debit ? formatReportInr(t.debit) : "—"}</td>
                               <td className="text-right tabular-nums text-[#243247] whitespace-nowrap">{t.credit ? formatReportInr(t.credit) : "—"}</td>
                               <td className="text-right tabular-nums font-medium text-[#243247] whitespace-nowrap">
@@ -4281,7 +4310,8 @@ export default function ReportsPage({
                                 ) : null}
                               </td>
                             </tr>
-                          ))}
+                            );
+                          })}
                         </tbody>
                       </table>
                     </DraggableReportTable>
@@ -4477,23 +4507,34 @@ export default function ReportsPage({
                 || [];
               const normalizedItems = rawItems.map((row: any) => {
                 const party = row.party || {};
+                const rawBal = Number(row.ledgerBalance ?? row.outstandingBalance ?? row.balance ?? row.netOutstanding ?? row.outstanding ?? 0);
+                const partyType = row.partyType || row.type || party.partyType || party.type || "PARTY";
+                const balanceType = row.balanceType || (partyType === "SUPPLIER" ? (rawBal < 0 ? "DR" : "CR") : (rawBal < 0 ? "CR" : "DR"));
+                const outstandingCategory =
+                  row.outstandingCategory ||
+                  (balanceType === "CR" ? "CREDITOR" : "DEBTOR");
                 return {
                   ...row,
                   partyId: row.partyId || party.id,
                   name: row.name || row.partyName || party.name || "—",
-                  partyType: row.partyType || row.type || party.partyType || party.type || "PARTY",
+                  partyType,
+                  outstandingCategory,
+                  effectivePartyType: row.effectivePartyType || (outstandingCategory === "CREDITOR" ? "SUPPLIER" : "CUSTOMER"),
                   phone: row.phone || row.mobile || party.phone || party.mobile || "",
                   gstin: row.gstin || row.gstNumber || party.gstin || "",
                   unpaidInvoicesCount: Number(row.unpaidInvoicesCount ?? row.unpaidBills ?? row.unpaidBillCount ?? 0),
                   salesOutstanding: Number(row.salesOutstanding ?? row.receivable ?? row.receivables ?? 0),
                   purchaseOutstanding: Number(row.purchaseOutstanding ?? row.payable ?? row.payables ?? 0),
-                  ledgerBalance: Number(row.ledgerBalance ?? row.outstandingBalance ?? row.balance ?? row.netOutstanding ?? row.outstanding ?? 0),
-                  balanceType: row.balanceType || (row.type === "CREDIT" ? "CR" : "DR"),
+                  ledgerBalance: Math.abs(rawBal),
+                  balanceType,
                 };
               });
               const q = (filterPartyQuery || "").trim().toLowerCase();
               const items = normalizedItems.filter((b: any) => {
-                if (outstandingPartyFilter !== "ALL" && b.partyType !== outstandingPartyFilter) return false;
+                // For parties created as BOTH Debtor and Creditor (or whose closing balance flipped),
+                // classify under Debtors or Creditors based on closing balance (Dr. / Cr.).
+                if (outstandingPartyFilter === "CUSTOMER" && b.outstandingCategory !== "DEBTOR") return false;
+                if (outstandingPartyFilter === "SUPPLIER" && b.outstandingCategory !== "CREDITOR") return false;
                 if (!q) return true;
                 const name = (b.name || "").toLowerCase();
                 const phone = (b.phone || "").toLowerCase();
@@ -4550,10 +4591,15 @@ export default function ReportsPage({
                               <tr key={b.partyId || b.id || `outst-${idx}`}>
                                 <td className="font-medium text-[#243247]">{b.name}</td>
                                 <td className="text-center">
-                                  <ReportStatusBadge
-                                    status={b.partyType || "PARTY"}
-                                    tone={b.partyType === "SUPPLIER" || b.partyType === "VENDOR" ? "partially_paid" : "issued"}
-                                  />
+                                  <div className="inline-flex flex-col items-center gap-0.5">
+                                    <ReportStatusBadge
+                                      status={b.outstandingCategory === "CREDITOR" ? "CREDITOR" : "DEBTOR"}
+                                      tone={b.outstandingCategory === "CREDITOR" ? "partially_paid" : "issued"}
+                                    />
+                                    {b.partyType === "BOTH" && (
+                                      <span className="text-[10px] text-[#8A96A8]">Both</span>
+                                    )}
+                                  </div>
                                 </td>
                                 <td className="tabular-nums text-[#66758A]">{b.phone || "—"}</td>
                                 <td className="tabular-nums text-[#66758A]">{b.gstin || "—"}</td>
@@ -4561,7 +4607,10 @@ export default function ReportsPage({
                                 <td className="text-right tabular-nums text-[#243247]">{formatReportInr(b.salesOutstanding)}</td>
                                 <td className="text-right tabular-nums text-[#243247]">{formatReportInr(b.purchaseOutstanding)}</td>
                                 <td className="text-right tabular-nums font-medium text-[#243247]">
-                                  {formatReportInr(b.ledgerBalance)} <span className="text-[10px] font-normal text-[#66758A]">{b.balanceType}</span>
+                                  {formatReportInr(Math.abs(b.ledgerBalance))}{" "}
+                                  <span className={`text-[10px] font-semibold ${b.balanceType === "CR" ? "text-[#C75B5B]" : "text-[#27966A]"}`}>
+                                    {b.balanceType === "CR" ? "Cr." : "Dr."}
+                                  </span>
                                 </td>
                               </tr>
                             ))
@@ -5080,13 +5129,13 @@ export default function ReportsPage({
                         <div className="flex justify-between">
                           <span>Cash In Hand</span>
                           <span className="tabular-nums">
-                            {formatReportInr(cashInHandTotal)}
+                            {formatReportInr(Math.abs(cashInHandTotal))} {cashInHandTotal < 0 ? "Cr." : "Dr."}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span>Cash In Bank</span>
                           <span className="tabular-nums">
-                            {formatReportInr(bankTotal)}
+                            {formatReportInr(Math.abs(bankTotal))} {bankTotal < 0 ? "Cr." : "Dr."}
                           </span>
                         </div>
                         <div className="flex justify-between">
@@ -5427,6 +5476,29 @@ export default function ReportsPage({
             <ReportSummaryCards
               metrics={[
                 {
+                  id: "rp-opening",
+                  label: "Opening Balance",
+                  value: `${formatReportInr(
+                    Math.abs(
+                      Number(
+                        reportData.openingBalance?.amount ??
+                          reportData.summary?.openingCashBankBalance ??
+                          0
+                      )
+                    )
+                  )} ${
+                    String(
+                      reportData.openingBalance?.type ??
+                        reportData.summary?.openingCashBankType ??
+                        "DR"
+                    ).toUpperCase() === "CR"
+                      ? "Cr."
+                      : "Dr."
+                  }`,
+                  tone: "blue",
+                  icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
+                },
+                {
                   id: "rp-receipts",
                   label: "Total Receipts (Inflows)",
                   value: formatReportInr(reportData.summary?.totalReceipts),
@@ -5441,16 +5513,25 @@ export default function ReportsPage({
                   icon: <CreditCard className="w-4 h-4" strokeWidth={1.8} />,
                 },
                 {
-                  id: "rp-contra",
-                  label: "Total Contra",
-                  value: formatReportInr(reportData.summary?.totalContra),
-                  tone: "blue",
-                  icon: <RefreshCw className="w-4 h-4" strokeWidth={1.8} />,
-                },
-                {
-                  id: "rp-net",
-                  label: "Net Cash Movement",
-                  value: formatReportInr(reportData.summary?.netCashMovement),
+                  id: "rp-closing",
+                  label: "Closing Balance",
+                  value: `${formatReportInr(
+                    Math.abs(
+                      Number(
+                        reportData.closingBalance?.amount ??
+                          reportData.summary?.closingCashBankBalance ??
+                          0
+                      )
+                    )
+                  )} ${
+                    String(
+                      reportData.closingBalance?.type ??
+                        reportData.summary?.closingCashBankType ??
+                        "DR"
+                    ).toUpperCase() === "CR"
+                      ? "Cr."
+                      : "Dr."
+                  }`,
                   tone: "purple",
                   icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
                 },
@@ -5693,6 +5774,10 @@ export default function ReportsPage({
                   if (filterTransactionType === "Sales Return" && !vType.includes("sales return") && !narr.includes("sales return")) return false;
                   if (filterTransactionType === "Purchase Return" && !vType.includes("purchase return") && !narr.includes("purchase return")) return false;
                   if (filterTransactionType === "Purchase Orders" && !vType.includes("order") && !narr.includes("order")) return false;
+                  if (filterTransactionType === "Journal" && !vType.includes("journal")) return false;
+                  if (filterTransactionType === "Contra" && !vType.includes("contra")) return false;
+                  if (filterTransactionType === "Credit Note" && !vType.includes("credit")) return false;
+                  if (filterTransactionType === "Debit Note" && !vType.includes("debit")) return false;
                   if (filterTransactionType === "Add Money" && !narr.includes("add money") && !vType.includes("contra")) return false;
                 }
                 // Filter by Party / Narration Query
@@ -5770,7 +5855,11 @@ export default function ReportsPage({
                       {
                         id: "db-closing",
                         label: "Closing Cash",
-                        value: formatReportInr(reportData.closingCashBalance || 0),
+                        value: `${formatReportInr(Math.abs(Number(reportData.closingCashBalance || 0)))} ${
+                          Number(reportData.closingCashBalance || 0) < 0 || reportData.closingCashType === "CR"
+                            ? "Cr."
+                            : "Dr."
+                        }`,
                         tone: "purple",
                         icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
                       },
@@ -5809,15 +5898,26 @@ export default function ReportsPage({
                                 const vType = (e.voucherType || e.type || "").toUpperCase();
                                 const vId = e.voucherId || e.id;
                                 let targetLink: string | undefined = undefined;
-                                if ((vType.includes("SALES") || vType.includes("INVOICE")) && vId) targetLink = `/sales/invoices/${vId}`;
-                                else if (vType.includes("PURCHASE") && vId) targetLink = `/purchases/invoices/${vId}`;
-                                else if ((vType.includes("RECEIPT") || vType.includes("PAYMENT_IN")) && vId) targetLink = `/sales/payment-in/${vId}`;
-                                else if ((vType.includes("PAYMENT_OUT") || vType.includes("PAYMENT")) && vId) targetLink = `/purchases/payment-out/${vId}`;
-                                else if (e.voucherNumber) targetLink = `/app/home/vouchers/all_transactions?search=${encodeURIComponent(e.voucherNumber)}`;
+                                if ((vType.includes("SALES") || vType.includes("INVOICE")) && (e.invoiceId || e.sourceEntityId)) {
+                                  targetLink = `/sales/invoices/${e.invoiceId || e.sourceEntityId}`;
+                                } else if (vType.includes("PURCHASE") && (e.purchaseInvoiceId || e.sourceEntityId)) {
+                                  targetLink = `/purchases/invoices/${e.purchaseInvoiceId || e.sourceEntityId}`;
+                                } else if ((vType.includes("RECEIPT") || vType.includes("PAYMENT_IN")) && vId) {
+                                  targetLink = `/sales/payment-in/${vId}`;
+                                } else if ((vType.includes("PAYMENT_OUT") || vType.includes("PAYMENT")) && vId) {
+                                  targetLink = `/purchases/payment-out/${vId}`;
+                                } else if (e.voucherNumber) {
+                                  targetLink = `/accounting/vouchers?search=${encodeURIComponent(e.voucherNumber)}`;
+                                }
+
+                                const rowBal = Number(e.balanceAmount ?? reportData.closingCashBalance ?? 0);
+                                const rowBalType = e.balanceType
+                                  ? e.balanceType === "CR" ? "Cr." : "Dr."
+                                  : rowBal < 0 ? "Cr." : "Dr.";
 
                                 return (
                                   <tr
-                                    key={idx}
+                                    key={e.id || idx}
                                     onClick={() => targetLink && router.push(targetLink)}
                                     className={targetLink ? "cursor-pointer" : ""}
                                   >
@@ -5826,7 +5926,7 @@ export default function ReportsPage({
                                     <td>
                                       <ReportStatusBadge
                                         status={e.voucherType || e.type || "Transaction"}
-                                        tone={e.type === "JAMA" || moneyIn > 0 ? "paid" : "overdue"}
+                                        tone={e.type === "JAMA" || moneyIn > 0 ? "paid" : e.type === "JOURNAL" ? "issued" : "overdue"}
                                       />
                                     </td>
                                     <td className="tabular-nums font-medium text-[#397DBB]">{e.voucherNumber || "—"}</td>
@@ -5839,8 +5939,11 @@ export default function ReportsPage({
                                     <td className="text-right tabular-nums text-[#C75B5B] font-medium">
                                       {moneyOut > 0 ? formatReportInr(moneyOut) : "—"}
                                     </td>
-                                    <td className="text-right tabular-nums text-[#66758A]">
-                                      {formatReportInr(e.balanceAmount || reportData.closingCashBalance || 0)}
+                                    <td className="text-right tabular-nums text-[#66758A] whitespace-nowrap">
+                                      {formatReportInr(Math.abs(rowBal))}{" "}
+                                      <span className={`text-[10px] font-semibold ${rowBalType === "Cr." ? "text-[#C75B5B]" : "text-[#27966A]"}`}>
+                                        {rowBalType}
+                                      </span>
                                     </td>
                                   </tr>
                                 );
@@ -5871,7 +5974,9 @@ export default function ReportsPage({
                 {
                   id: "cf-open",
                   label: "Opening Cash & Bank",
-                  value: formatReportInr(reportData.openingCashAndBank),
+                  value: `${formatReportInr(Math.abs(Number(reportData.openingCashAndBank || 0)))} ${
+                    Number(reportData.openingCashAndBank || 0) < 0 ? "Cr." : "Dr."
+                  }`,
                   tone: "blue",
                   icon: <IndianRupee className="w-4 h-4" strokeWidth={1.8} />,
                 },
@@ -5895,7 +6000,9 @@ export default function ReportsPage({
                 {
                   id: "cf-close",
                   label: "Closing Cash & Bank",
-                  value: formatReportInr(reportData.closingCashAndBank),
+                  value: `${formatReportInr(Math.abs(Number(reportData.closingCashAndBank || 0)))} ${
+                    Number(reportData.closingCashAndBank || 0) < 0 ? "Cr." : "Dr."
+                  }`,
                   tone: "purple",
                   icon: <Scale className="w-4 h-4" strokeWidth={1.8} />,
                 },

@@ -17,6 +17,7 @@ import { getStateDisplayName } from "@/shared-types";
 import { Zap, Link2, Mail, Printer, Receipt, MessageSquare } from "lucide-react";
 import { CustomSelect } from "@/components/ui/dropdown-system";
 import { formatDate } from "@/lib/date-utils";
+import { DocumentHistoryButton } from "@/components/audit/document-history-button";
 
 // Helper: Indian Rupee Formatter
 function formatInr(val: number | string | undefined): string {
@@ -553,6 +554,14 @@ export default function SalesReturnViewPage() {
               <span>View Linked Credit Note</span>
             </Link>
           )}
+
+          {/* Change History (Per-Return Audit Log) */}
+          <DocumentHistoryButton
+            entityName="SalesReturn"
+            entityId={data.id}
+            documentLabel={data.returnNumber}
+            lang={lang === "gu" ? "gu" : "en"}
+          />
 
           {/* Download PDF */}
           <button

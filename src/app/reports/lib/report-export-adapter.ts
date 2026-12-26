@@ -5,6 +5,7 @@ import {
 } from "../../../lib/export/export-types";
 import { executeExport } from "../../../lib/export/export-engine";
 import { formatNarrationWithBank } from "@/lib/payment-modes";
+import { formatDateForInput, getTodayDate } from "@/lib/date-utils";
 import { apiClient } from "@/lib/api-client";
 
 /**
@@ -103,6 +104,36 @@ export interface ReportExportParams {
 }
 
 /**
+ * Resolves the authoritative display document number for Party Statement Ledger:
+ * Purchase Invoice No. for PURCHASE, Sales Invoice No. for SALES, Credit/Debit Note No.
+ * for CREDIT_NOTE/DEBIT_NOTE, and Voucher No. for Receipt/Payment/Journal/Contra.
+ */
+export function getPartyLedgerDisplayNumber(t: {
+  refNo?: string | null;
+  referenceNo?: string | null;
+  vendorInvoiceNumber?: string | null;
+  invoiceNumber?: string | null;
+  voucherNumber?: string | null;
+  voucherType?: string | null;
+  type?: string | null;
+}): string {
+  if (t.refNo && String(t.refNo).trim()) {
+    return String(t.refNo).trim();
+  }
+  const vType = (t.voucherType || t.type || "").toUpperCase();
+  if (vType === "PURCHASE") {
+    return (t.vendorInvoiceNumber || t.referenceNo || t.voucherNumber || "").trim();
+  }
+  if (vType === "SALES") {
+    return (t.invoiceNumber || t.referenceNo || t.voucherNumber || "").trim();
+  }
+  if (vType === "CREDIT_NOTE" || vType === "DEBIT_NOTE") {
+    return (t.referenceNo || t.voucherNumber || "").trim();
+  }
+  return (t.voucherNumber || "").trim();
+}
+
+/**
  * Formats Party Ledger narration so PURCHASE vouchers always surface the
  * Purchase Invoice No. (referenceNo / vendorInvoiceNumber) in Narration.
  */
@@ -113,7 +144,10 @@ export function formatPartyLedgerNarration(t: {
   referenceNo?: string | null;
   refNo?: string | null;
   vendorInvoiceNumber?: string | null;
+  paymentMode?: string | null;
   bankName?: string | null;
+  cashAccountName?: string | null;
+  isCashPayment?: boolean | null;
   debit?: number | string | null;
   credit?: number | string | null;
 }): string {
@@ -133,6 +167,23 @@ export function formatPartyLedgerNarration(t: {
     result = result
       ? `${result} (Purchase Invoice No: ${purchaseInvNo})`
       : `Purchase Invoice No: ${purchaseInvNo}`;
+  }
+
+  const creditAmt = num(t.credit);
+  const modeUpper = String(t.paymentMode || "").toUpperCase();
+  const isCashReceived =
+    creditAmt > 0 &&
+    vType !== "PURCHASE" &&
+    vType !== "DEBIT_NOTE" &&
+    (Boolean(t.isCashPayment) ||
+      Boolean(t.cashAccountName) ||
+      (!t.bankName && modeUpper === "CASH"));
+
+  if (isCashReceived) {
+    if (!result.toLowerCase().includes("credited to cash")) {
+      result = result ? `${result} (Credited to Cash)` : "Credited to Cash";
+    }
+    return result;
   }
 
   return formatNarrationWithBank(result, t, "AUTO_PARTY");
@@ -931,12 +982,41 @@ export async function exportReportData(params: ReportExportParams): Promise<void
 
   // 12. RECEIPT / PAYMENT REGISTER (CASH & BANK)
   if (tab === "receipt-payment") {
-    const entries: any[] = reportData.items || reportData.entries || (Array.isArray(reportData) ? reportData : []);
+    const rawEntries: any[] = reportData.items || reportData.entries || (Array.isArray(reportData) ? reportData : []);
+    const sum = reportData.summary || {};
+    const opAmt = Math.abs(
+      num(reportData.openingBalance?.amount ?? sum.openingCashBankBalance ?? 0),
+    );
+    const opType =
+      String(reportData.openingBalance?.type ?? sum.openingCashBankType ?? "DR").toUpperCase() === "CR"
+        ? "Cr."
+        : "Dr.";
+    const clAmt = Math.abs(
+      num(reportData.closingBalance?.amount ?? sum.closingCashBankBalance ?? 0),
+    );
+    const clType =
+      String(reportData.closingBalance?.type ?? sum.closingCashBankType ?? "DR").toUpperCase() === "CR"
+        ? "Cr."
+        : "Dr.";
+
+    const entries: any[] = [
+      {
+        voucherNumber: "—",
+        voucherDate: formatDateForInput(startDate),
+        voucherType: "OPENING",
+        partyOrAccountName: "Opening Balance",
+        bankCashAccount: "Cash & Bank",
+        narration: `Opening Cash & Bank Balance (${inr(opAmt)} ${opType})`,
+        totalAmount: opAmt.toFixed(2),
+      },
+      ...rawEntries,
+    ];
+
     const columns: ExportColumn[] = [
       { header: "Voucher No", key: "voucherNumber", type: "string" },
       {
         header: "Date",
-        format: (_, r) => r.voucherDate || r.date || "",
+        format: (_, r) => formatDateForInput(r.voucherDate || r.date || ""),
         type: "date",
       },
       { header: "Type", key: "voucherType", type: "string" },
@@ -957,25 +1037,29 @@ export async function exportReportData(params: ReportExportParams): Promise<void
       },
       {
         header: "Amount",
-        format: (_, r) => r.totalAmount || r.amount || "0.00",
+        format: (_, r) => num(r.totalAmount ?? r.amount).toFixed(2),
         type: "currency",
         align: "right",
       },
     ];
 
-    const sum = reportData.summary || {};
     const metadata: ExportMetadata = {
       ...baseMetadata,
       title: "Receipt and Payment Register (Cash & Bank Book)",
-      fileName: `Receipt_Payment_${startDate}_to_${endDate}`,
+      fileName: `Receipt_Payment_${formatDateForInput(startDate)}_to_${formatDateForInput(endDate)}`,
+      dateRange: {
+        startDate: formatDateForInput(startDate),
+        endDate: formatDateForInput(endDate),
+      },
+      generatedAt: getTodayDate(),
       summaryCards: [
+        { label: "Opening Balance", value: `₹${inr(opAmt)} ${opType}` },
         { label: "Total Receipts", value: `₹${inr(sum.totalReceipts)}`, color: "success" },
         { label: "Total Payments", value: `₹${inr(sum.totalPayments)}`, color: "danger" },
-        { label: "Total Contra", value: `₹${inr(sum.totalContra)}` },
-        { label: "Net Cash Flow", value: `₹${inr(sum.netCashMovement)}` },
+        { label: "Closing Balance", value: `₹${inr(clAmt)} ${clType}` },
       ],
       totals: {
-        Amount: sum.totalReceipts,
+        Amount: `${inr(clAmt)} ${clType}`,
       },
     };
 
@@ -984,11 +1068,19 @@ export async function exportReportData(params: ReportExportParams): Promise<void
 
   // 13. OUTSTANDING BALANCES
   if (tab === "outstanding") {
-    const balances: any[] = reportData.items || reportData.balances || (Array.isArray(reportData) ? reportData : []);
+    const balances: any[] = reportData.items || reportData.balances || reportData.parties || (Array.isArray(reportData) ? reportData : []);
     const columns: ExportColumn[] = [
       {
         header: "Party Name",
         format: (_, r) => r.name || r.partyName || "",
+        type: "string",
+      },
+      {
+        header: "Classification",
+        format: (_, r) =>
+          r.outstandingCategory === "CREDITOR" || r.balanceType === "CR"
+            ? "Creditor"
+            : "Debtor",
         type: "string",
       },
       { header: "Party Type", key: "partyType", type: "string" },
@@ -999,7 +1091,11 @@ export async function exportReportData(params: ReportExportParams): Promise<void
       { header: "Purchase Balance", key: "purchaseOutstanding", type: "currency", align: "right" },
       {
         header: "Ledger Balance",
-        format: (_, r) => `${r.ledgerBalance || r.invoiceOutstanding || "0.00"} ${r.balanceType || ""}`,
+        format: (_, r) => {
+          const bal = Math.abs(num(r.ledgerBalance ?? r.invoiceOutstanding ?? 0));
+          const typeLabel = String(r.balanceType || "DR").toUpperCase() === "CR" ? "Cr." : "Dr.";
+          return `${inr(bal)} ${typeLabel}`;
+        },
         type: "string",
         align: "right",
       },
@@ -1056,7 +1152,7 @@ export async function exportReportData(params: ReportExportParams): Promise<void
       },
       {
         header: "Voucher / Ref No",
-        format: (_, r) => r.refNo || r.voucherNumber || "",
+        format: (_, r) => getPartyLedgerDisplayNumber(r),
         type: "string",
       },
       {
@@ -1851,9 +1947,20 @@ export async function exportReportData(params: ReportExportParams): Promise<void
   // 26. DAYBOOK (ROJMEL)
   if (tab === "daybook") {
     const vouchers: any[] = reportData.entries || reportData.vouchers || (Array.isArray(reportData) ? reportData : []);
+    const opBal = num(reportData.openingCashBalance);
+    const opType = opBal < 0 || reportData.openingCashType === "CR" ? "Cr." : "Dr.";
+    const clBal = num(reportData.closingCashBalance);
+    const clType = clBal < 0 || reportData.closingCashType === "CR" ? "Cr." : "Dr.";
+
     const columns: ExportColumn[] = [
+      {
+        header: "Date",
+        format: (_, r) => formatDateForInput(r.date || reportData.date || ""),
+        type: "date",
+      },
       { header: "Voucher No", key: "voucherNumber", type: "string" },
       { header: "Voucher Type", key: "voucherType", type: "string" },
+      { header: "Party Name", key: "partyName", type: "string" },
       {
         header: "Narration",
         format: (_, r) => formatPartyLedgerNarration(r) || "—",
@@ -1864,15 +1971,20 @@ export async function exportReportData(params: ReportExportParams): Promise<void
       { header: "Type", key: "type", type: "string", align: "center" },
     ];
 
+    const rangeLabel =
+      startDate && endDate && startDate !== endDate
+        ? `${formatDateForInput(startDate)} to ${formatDateForInput(endDate)}`
+        : formatDateForInput(endDate);
+
     const metadata: ExportMetadata = {
       ...baseMetadata,
-      title: `Daybook (Rojmel / Daily Register) for ${endDate}`,
-      fileName: `Daybook_${endDate}`,
+      title: `Daybook (Rojmel) for ${rangeLabel}`,
+      fileName: `Daybook_${formatDateForInput(startDate)}_to_${formatDateForInput(endDate)}`,
       summaryCards: [
-        { label: "Opening Cash", value: `₹${inr(reportData.openingCashBalance)}` },
+        { label: "Opening Cash", value: `₹${inr(Math.abs(opBal))} ${opType}` },
         { label: "Total Udhar (Outflow)", value: `₹${inr(reportData.totalUdhar)}`, color: "danger" },
         { label: "Total Jama (Inflow)", value: `₹${inr(reportData.totalJama)}`, color: "success" },
-        { label: "Closing Cash", value: `₹${inr(reportData.closingCashBalance)}`, color: "success" },
+        { label: "Closing Cash", value: `₹${inr(Math.abs(clBal))} ${clType}`, color: "success" },
       ],
       totals: {
         "Debit (Udhar)": reportData.totalUdhar,

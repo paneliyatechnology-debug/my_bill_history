@@ -19,6 +19,7 @@ import { AlertTriangle, Check, X, Tag, MessageCircle, CreditCard, Pencil, Trash2
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { formatDate } from "@/lib/date-utils";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
+import { DocumentHistoryButton } from "@/components/audit/document-history-button";
 
 interface PurchaseInvoiceDetail {
   id: string;
@@ -490,6 +491,14 @@ function PurchaseInvoiceDetailContent() {
               <MessageCircle className="w-4 h-4 text-emerald-600" />
               <span>{lang === "gu" ? "શેર કરો" : "Share"}</span>
             </button>
+
+            {/* Change History (Per-Invoice Audit Log) */}
+            <DocumentHistoryButton
+              entityName="PurchaseInvoice"
+              entityId={invoice.id}
+              documentLabel={invoice.vendorInvoiceNumber}
+              lang={lang === "gu" ? "gu" : "en"}
+            />
 
             {/* Audit Info Button */}
             <button

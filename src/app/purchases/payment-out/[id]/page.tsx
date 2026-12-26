@@ -7,6 +7,7 @@ import { useAuth } from "../../../../context/auth-context";
 import { apiClient } from "../../../../lib/api-client";
 import { X, Copy, MessageCircle } from "lucide-react";
 import { formatDate } from "@/lib/date-utils";
+import { DocumentHistoryButton } from "@/components/audit/document-history-button";
 
 interface AllocationRow {
   id: string;
@@ -598,8 +599,16 @@ export default function PaymentOutViewPage() {
           </div>
         </div>
 
-        {/* Top Right Buttons: Edit, Delete, Print */}
+        {/* Top Right Buttons: History, Edit, Delete, Print */}
         <div className="flex items-center gap-2">
+          <DocumentHistoryButton
+            entityName="Voucher"
+            entityId={payment.id}
+            documentLabel={vNum}
+            lang={lang === "gu" ? "gu" : "en"}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white h-9 px-3 text-[13px] font-medium text-slate-700 hover:bg-slate-50 transition-colors shadow-2xs cursor-pointer whitespace-nowrap shrink-0"
+          />
+
           {!payment.isCancelled && (
             <Link
               href={`/purchases/payment-out/${payment.id}/edit`}

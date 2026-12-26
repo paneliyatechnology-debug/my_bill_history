@@ -11,7 +11,9 @@ import { StatusBadge } from "@/components/ui/badge";
 import { DataTable, ColumnDef } from "@/components/ui/data-table";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
 import { DraggableReportTable } from "@/components/reports/draggable-report-table";
+import { LedgerVoucherEntriesModal } from "@/components/accounting/ledger-voucher-entries-modal";
 import { executeExport } from "@/lib/export/export-engine";
+import { getTodayDate } from "@/lib/date-utils";
 import { buildSpreadsheetAttachment } from "@/lib/email-document-attachments";
 import { CaSharingModal } from "@/app/reports/components/ca-sharing-modal";
 import { EmailExcelModal } from "@/app/reports/components/email-excel-modal";
@@ -39,11 +41,34 @@ interface LedgerAccount {
     classification?: string;
   };
   openingBalance: number;
-  openingBalanceType: "DEBIT" | "CREDIT";
+  openingType?: "DR" | "CR";
+  openingBalanceType?: "DEBIT" | "CREDIT" | "DR" | "CR";
   currentBalance?: number;
   isActive: boolean;
   isBankLedger?: boolean;
   isCashLedger?: boolean;
+}
+
+function getLedgerOpeningSide(l: LedgerAccount): "Dr." | "Cr." {
+  const raw = String(l.openingType || l.openingBalanceType || "DR").toUpperCase();
+  return raw === "CR" || raw === "CREDIT" ? "Cr." : "Dr.";
+}
+
+function getLedgerCurrentSide(l: LedgerAccount): "Dr." | "Cr." {
+  const nature = String(l.group?.nature || "").toUpperCase();
+  const normalSide: "Dr." | "Cr." =
+    nature === "LIABILITY" || nature === "EQUITY" || nature === "INCOME"
+      ? "Cr."
+      : "Dr.";
+  const bal = Number(l.currentBalance ?? l.openingBalance ?? 0);
+  if (bal >= 0) return normalSide;
+  return normalSide === "Dr." ? "Cr." : "Dr.";
+}
+
+function formatCashBankWithDrCr(val: number): string {
+  const num = Number(val || 0);
+  const side = num < 0 ? "Cr." : "Dr.";
+  return `${formatReportInr(Math.abs(num))} ${side}`;
 }
 
 interface GroupOption {
@@ -108,6 +133,7 @@ export default function FinanceLedgersPage() {
 
   // Edit Modal
   const [editingLedger, setEditingLedger] = useState<LedgerAccount | null>(null);
+  const [selectedLedgerForEntries, setSelectedLedgerForEntries] = useState<LedgerAccount | null>(null);
   const [editFormData, setEditFormData] = useState({
     name: "",
     nameGujarati: "",
@@ -123,11 +149,24 @@ export default function FinanceLedgersPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const [ledgersRes, groupsRes]: any = await Promise.all([
-        apiClient.get("/ledgers"),
+      const fetchAllLedgers = async () => {
+        const all: LedgerAccount[] = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const res: any = await apiClient.get("/ledgers", { limit: 1000, page });
+          const batch = extractList<LedgerAccount>(res);
+          all.push(...batch);
+          totalPages = Number(res?.totalPages || 1);
+          page++;
+        } while (page <= totalPages && page <= 20);
+        return all;
+      };
+      const [allLedgers, groupsRes]: any = await Promise.all([
+        fetchAllLedgers(),
         apiClient.get("/ledger-groups").catch(() => []),
       ]);
-      setLedgers(extractList<LedgerAccount>(ledgersRes));
+      setLedgers(allLedgers);
       setGroups(extractList<GroupOption>(groupsRes));
     } catch (err: any) {
       setError(err.message || "Failed to load ledger accounts.");
@@ -246,6 +285,7 @@ export default function FinanceLedgersPage() {
         nameGujarati: formData.nameGujarati.trim() || undefined,
         groupId: gid,
         openingBalance: Number(formData.openingBalance) || 0,
+        openingType: formData.openingBalanceType === "CREDIT" ? "CR" : "DR",
         openingBalanceType: formData.openingBalanceType,
       });
 
@@ -352,9 +392,9 @@ export default function FinanceLedgersPage() {
       className: "text-right",
       cell: (l) => (
         <span className="tabular-nums text-slate-700 text-xs">
-          ₹{Number(l.openingBalance || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}{" "}
+          ₹{Math.abs(Number(l.openingBalance || 0)).toLocaleString("en-IN", { minimumFractionDigits: 2 })}{" "}
           <span className="text-[10px] text-slate-400 font-sans">
-            ({l.openingBalanceType === "DEBIT" ? "Dr" : "Cr"})
+            {getLedgerOpeningSide(l)}
           </span>
         </span>
       ),
@@ -366,16 +406,17 @@ export default function FinanceLedgersPage() {
       className: "text-right",
       cell: (l) => {
         const bal = Number(l.currentBalance ?? l.openingBalance ?? 0);
-        const isPos = bal >= 0;
+        const side = getLedgerCurrentSide(l);
+        const isDr = side === "Dr.";
         return (
           <span
             className={`tabular-nums font-bold text-sm ${
-              isPos ? "text-emerald-700" : "text-rose-600"
+              isDr ? "text-emerald-700" : "text-rose-600"
             }`}
           >
             ₹{Math.abs(bal).toLocaleString("en-IN", { minimumFractionDigits: 2 })}{" "}
             <span className="text-[10px] font-sans font-semibold">
-              {bal >= 0 ? "Dr" : "Cr"}
+              {side}
             </span>
           </span>
         );
@@ -393,13 +434,14 @@ export default function FinanceLedgersPage() {
       className: "text-right",
       cell: (l) => (
         <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
-          <Link
-            href={`/reports?tab=party-ledger&partyId=${l.id}`}
-            className="p-1.5 text-[13px] text-primary hover:bg-primary/10 rounded-lg font-medium transition-colors"
-            title="View Ledger Statement"
+          <button
+            type="button"
+            onClick={() => setSelectedLedgerForEntries(l)}
+            className="p-1.5 text-[13px] text-primary hover:bg-primary/10 rounded-lg font-medium transition-colors cursor-pointer"
+            title="View Voucher Entries"
           >
-            {lang === "gu" ? "ખાતાવહી" : "Statement"}
-          </Link>
+            {lang === "gu" ? "વાઉચર વિગત" : "View Entries"}
+          </button>
           <button
             onClick={() => {
               setEditingLedger(l);
@@ -486,21 +528,32 @@ export default function FinanceLedgersPage() {
     };
   }, [sortedReportLedgers, reportPage, reportPageSize, isPrintingReport]);
 
+  const buildExportRows = useCallback(() => {
+    return sortedReportLedgers.map((l) => {
+      const opAmt = Math.abs(Number(l.openingBalance || 0));
+      const opType = getLedgerOpeningSide(l);
+      const curAmt = Math.abs(Number(l.currentBalance ?? l.openingBalance ?? 0));
+      const curType = getLedgerCurrentSide(l);
+      return {
+        code: l.code || "Auto",
+        name: l.name,
+        groupName: l.group?.name || "Standard Group",
+        nature: l.group?.nature || "—",
+        openingBalance: `${opAmt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${opType}`,
+        openingType: opType,
+        currentBalance: `${curAmt.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${curType}`,
+        currentType: curType,
+        status: l.isActive ? "Active" : "Inactive",
+      };
+    });
+  }, [sortedReportLedgers]);
+
   const handleDownloadReportExcel = async () => {
     setIsExportingReportExcel(true);
     setError(null);
     try {
       const companyName = currentCompany?.tradeName || currentCompany?.legalName || "myownbillbook";
-      const rows = sortedReportLedgers.map((l) => ({
-        code: l.code,
-        name: l.name,
-        groupName: l.group?.name || "Standard Group",
-        nature: l.group?.nature || "—",
-        openingBalance: Number(l.openingBalance || 0),
-        openingType: l.openingBalanceType === "DEBIT" ? "Dr" : "Cr",
-        currentBalance: Number(l.currentBalance ?? l.openingBalance ?? 0),
-        status: l.isActive ? "Active" : "Inactive",
-      }));
+      const rows = buildExportRows();
       await executeExport(
         "xlsx",
         [
@@ -508,9 +561,10 @@ export default function FinanceLedgersPage() {
           { header: "Account Name", key: "name", type: "string", width: 28 },
           { header: "Ledger Group", key: "groupName", type: "string", width: 24 },
           { header: "Nature", key: "nature", type: "string", width: 14 },
-          { header: "Opening Balance", key: "openingBalance", type: "currency", width: 18, align: "right" },
-          { header: "Dr/Cr", key: "openingType", type: "string", width: 8, align: "center" },
-          { header: "Current Balance", key: "currentBalance", type: "currency", width: 18, align: "right" },
+          { header: "Opening Balance", key: "openingBalance", type: "string", width: 20, align: "right" },
+          { header: "Opening Dr./Cr.", key: "openingType", type: "string", width: 14, align: "center" },
+          { header: "Current Balance", key: "currentBalance", type: "string", width: 20, align: "right" },
+          { header: "Current Dr./Cr.", key: "currentType", type: "string", width: 14, align: "center" },
           { header: "Status", key: "status", type: "string", width: 12 },
         ],
         rows,
@@ -520,6 +574,7 @@ export default function FinanceLedgersPage() {
           companyGstin: currentCompany?.gstin,
           fileName: "general-ledger-accounts",
           sheetName: "General Ledger",
+          generatedAt: getTodayDate(),
         }
       );
     } catch (err: any) {
@@ -595,7 +650,7 @@ export default function FinanceLedgersPage() {
             {
               id: "gl-cash",
               label: lang === "gu" ? "કુલ રોકડ સિલક" : "Cash in Hand",
-              value: formatReportInr(kpis.cashTotal),
+              value: formatCashBankWithDrCr(kpis.cashTotal),
               subtext: lang === "gu" ? "રોકડ ખાતાઓની કુલ સિલક" : "Sum of cash registers",
               tone: "green",
               icon: <Banknote className="w-4 h-4" strokeWidth={1.8} />,
@@ -603,7 +658,7 @@ export default function FinanceLedgersPage() {
             {
               id: "gl-bank",
               label: lang === "gu" ? "કુલ બેંક સિલક" : "Total Bank Balances",
-              value: formatReportInr(kpis.bankTotal),
+              value: formatCashBankWithDrCr(kpis.bankTotal),
               subtext: lang === "gu" ? "તમામ બેંક ખાતાઓની સિલક" : "Sum across active banks",
               tone: "blue",
               icon: <Landmark className="w-4 h-4" strokeWidth={1.8} />,
@@ -719,22 +774,16 @@ export default function FinanceLedgersPage() {
                       ) : (
                         reportPagination.rows.map((l) => {
                           const bal = Number(l.currentBalance ?? l.openingBalance ?? 0);
-                          const isPos = bal >= 0;
+                          const openingSide = getLedgerOpeningSide(l);
+                          const currentSide = getLedgerCurrentSide(l);
+                          const isDr = currentSide === "Dr.";
                           return (
                             <tr
                               key={l.id}
-                              onClick={() => {
-                                setEditingLedger(l);
-                                setEditFormData({
-                                  name: l.name,
-                                  nameGujarati: l.nameGujarati || "",
-                                  isActive: l.isActive,
-                                });
-                                setEditError(null);
-                              }}
+                              onClick={() => setSelectedLedgerForEntries(l)}
                               className="cursor-pointer"
                             >
-                              <td className="tabular-nums font-medium text-[#397DBB]">{l.code}</td>
+                              <td className="tabular-nums font-medium text-[#397DBB]">{l.code || "Auto"}</td>
                               <td>
                                 <div className="font-medium text-[#243247]">{l.name}</div>
                                 {lang === "gu" && l.nameGujarati && (
@@ -748,12 +797,12 @@ export default function FinanceLedgersPage() {
                                 )}
                               </td>
                               <td className="text-right tabular-nums text-[#66758A]">
-                                {formatReportInr(l.openingBalance || 0)}{" "}
-                                <span className="text-[11px]">({l.openingBalanceType === "DEBIT" ? "Dr" : "Cr"})</span>
+                                {formatReportInr(Math.abs(Number(l.openingBalance || 0)))}{" "}
+                                <span className="text-[11px]">{openingSide}</span>
                               </td>
-                              <td className={`text-right tabular-nums font-medium ${isPos ? "text-[#27966A]" : "text-[#C75B5B]"}`}>
+                              <td className={`text-right tabular-nums font-medium ${isDr ? "text-[#27966A]" : "text-[#C75B5B]"}`}>
                                 {formatReportInr(Math.abs(bal))}{" "}
-                                <span className="text-[11px]">{bal >= 0 ? "Dr" : "Cr"}</span>
+                                <span className="text-[11px]">{currentSide}</span>
                               </td>
                               <td className="text-center">
                                 <ReportStatusBadge
@@ -763,12 +812,13 @@ export default function FinanceLedgersPage() {
                               </td>
                               <td className="text-right" onClick={(e) => e.stopPropagation()}>
                                 <div className="flex items-center justify-end gap-1.5">
-                                  <Link
-                                    href={`/reports?tab=party-ledger&partyId=${l.id}`}
-                                    className="px-2 py-1 text-[12px] text-[#397DBB] hover:bg-[#EAF2FA] rounded-[6px] font-medium transition-colors"
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedLedgerForEntries(l)}
+                                    className="px-2 py-1 text-[12px] text-[#397DBB] hover:bg-[#EAF2FA] rounded-[6px] font-medium transition-colors cursor-pointer"
                                   >
-                                    {lang === "gu" ? "ખાતાવહી" : "Statement"}
-                                  </Link>
+                                    {lang === "gu" ? "વાઉચર વિગત" : "View Entries"}
+                                  </button>
                                   <button
                                     onClick={() => {
                                       setEditingLedger(l);
@@ -885,7 +935,7 @@ export default function FinanceLedgersPage() {
             </span>
           </div>
           <div className="text-2xl font-bold text-slate-900 tabular-nums">
-            ₹{kpis.cashTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+            {formatCashBankWithDrCr(kpis.cashTotal)}
           </div>
           <p className="text-[11px] text-slate-400 mt-1 font-medium">
             {lang === "gu" ? "રોકડ ખાતાઓની કુલ સિલક" : "Sum of all cash registers"}
@@ -900,7 +950,7 @@ export default function FinanceLedgersPage() {
             </span>
           </div>
           <div className="text-2xl font-bold text-slate-900 tabular-nums">
-            ₹{kpis.bankTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+            {formatCashBankWithDrCr(kpis.bankTotal)}
           </div>
           <p className="text-[11px] text-slate-400 mt-1 font-medium">
             {lang === "gu" ? "તમામ બેંક ખાતાઓની સિલક" : "Sum across all active banks"}
@@ -1033,15 +1083,7 @@ export default function FinanceLedgersPage() {
           columns={columns}
           data={filteredLedgers}
           isLoading={isLoading}
-          onRowClick={(l) => {
-            setEditingLedger(l);
-            setEditFormData({
-              name: l.name,
-              nameGujarati: l.nameGujarati || "",
-              isActive: l.isActive,
-            });
-            setEditError(null);
-          }}
+          onRowClick={(l) => setSelectedLedgerForEntries(l)}
           searchPlaceholder={lang === "gu" ? "ખાતા કોડ અથવા નામ શોધો..." : "Search ledgers..."}
         />
       </div>
@@ -1277,7 +1319,7 @@ export default function FinanceLedgersPage() {
               intro: `${companyName} has shared the attached ledger report with ${caName || "your CA"}.`,
               details: [{ label: "Accounts", value: String(sortedReportLedgers.length) }],
               note: "The complete Excel ledger report is attached.", text: "Attached: General Ledger Excel report.",
-              attachments: [buildSpreadsheetAttachment({ filename: "General-Ledger-Chart-of-Accounts", sheetName: "General Ledger", rows: sortedReportLedgers })],
+              attachments: [buildSpreadsheetAttachment({ filename: "General-Ledger-Chart-of-Accounts", sheetName: "General Ledger", rows: buildExportRows() })],
             });
             if (!result.delivered) throw new Error(result.message || "Email delivery was not confirmed.");
           }}
@@ -1309,7 +1351,7 @@ export default function FinanceLedgersPage() {
               attachments: [buildSpreadsheetAttachment({
                 filename: "General-Ledger-Chart-of-Accounts",
                 sheetName: "General Ledger",
-                rows: sortedReportLedgers,
+                rows: buildExportRows(),
               })],
             });
             if (result && result.delivered === false) {
@@ -1318,6 +1360,12 @@ export default function FinanceLedgersPage() {
           }}
         />
       )}
+
+      <LedgerVoucherEntriesModal
+        isOpen={Boolean(selectedLedgerForEntries)}
+        onClose={() => setSelectedLedgerForEntries(null)}
+        account={selectedLedgerForEntries}
+      />
     </div>
   );
 }

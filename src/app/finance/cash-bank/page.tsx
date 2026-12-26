@@ -10,7 +10,7 @@ import { ExportDropdown } from "@/components/ui/export-dropdown";
 import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { Banknote, Check, ShieldAlert } from "lucide-react";
 import { CustomSelect, CustomCombobox } from "@/components/ui/dropdown-system";
-import { formatDate } from "@/lib/date-utils";
+import { formatDate, formatDateForInput, getTodayDate } from "@/lib/date-utils";
 import { CustomDatePicker } from "@/components/ui/custom-datepicker";
 import { formatNarrationWithBank, resolveBankName } from "@/lib/payment-modes";
 
@@ -53,8 +53,10 @@ interface TransactionItem {
   paid: number;
   received: number;
   balance: number;
+  balanceType?: "DR" | "CR";
   narration?: string;
   link?: string;
+  isOpening?: boolean;
 }
 
 // Bank Brand Identification & Authentic Logo SVGs
@@ -192,16 +194,26 @@ function formatDisplayDate(dateStr?: string): string {
   return formatDate(dateStr);
 }
 
-function formatINR(val?: number) {
+function getDrCrIndicator(val?: number, balanceType?: string | null, nature?: string | null): "Dr." | "Cr." {
+  if (balanceType) {
+    return String(balanceType).toUpperCase() === "CR" ? "Cr." : "Dr.";
+  }
+  const n = Number(val || 0);
+  const isLiability = String(nature || "").toUpperCase() === "LIABILITY";
+  if (isLiability) {
+    return n < 0 ? "Dr." : "Cr.";
+  }
+  return n < 0 ? "Cr." : "Dr.";
+}
+
+function formatINR(val?: number, balanceType?: string | null, nature?: string | null) {
   const n = Number(val || 0);
   const formatted = Math.abs(n).toLocaleString("en-IN", {
-    minimumFractionDigits: 1,
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  if (n < 0) {
-    return `- ₹ ${formatted}`;
-  }
-  return `₹ ${formatted}`;
+  const side = getDrCrIndicator(n, balanceType, nature);
+  return `₹ ${formatted} ${side}`;
 }
 
 const getBankMetaStorageKey = (companyId?: string) =>
@@ -284,6 +296,17 @@ export default function CashAndBankPage() {
 
   // Transactions list
   const [transactions, setTransactions] = useState<TransactionItem[]>([]);
+  const [openingBalanceInfo, setOpeningBalanceInfo] = useState<{
+    amount: number;
+    type: "DR" | "CR";
+    signed: number;
+    fromDate: string;
+  } | null>(null);
+  const [closingBalanceInfo, setClosingBalanceInfo] = useState<{
+    amount: number;
+    type: "DR" | "CR";
+    signed: number;
+  } | null>(null);
   const [isLoadingTxns, setIsLoadingTxns] = useState(false);
 
   // Pagination for transactions
@@ -448,17 +471,28 @@ export default function CashAndBankPage() {
     setIsLoading(true);
     setError(null);
     try {
-      const [ledgersRes, groupsRes, compRes]: any = await Promise.all([
-        apiClient.get("/accounting/ledgers"),
+      const fetchAllLedgers = async () => {
+        const all: LedgerAccount[] = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const res: any = await apiClient.get("/accounting/ledgers", { limit: 1000, page });
+          const batch = extractList<LedgerAccount>(res);
+          all.push(...batch);
+          totalPages = Number(res?.totalPages || 1);
+          page++;
+        } while (page <= totalPages && page <= 20);
+        return all;
+      };
+      const [lList, groupsRes, compRes]: [LedgerAccount[], any, any] = await Promise.all([
+        fetchAllLedgers(),
         apiClient.get("/accounting/groups").catch(() => []),
         apiClient.get("/tenants/company").catch(() => null),
       ]);
-
-      const lList = extractList<LedgerAccount>(ledgersRes);
       const gList = extractList<LedgerGroup>(groupsRes);
 
       const bankMeta = getStoredBankMeta(tenantContext?.companyId);
-      const mappedList = lList.map((a) => {
+      const mappedList = lList.map((a: LedgerAccount) => {
         const extra = bankMeta[a.id];
         if (extra) {
           return {
@@ -526,9 +560,11 @@ export default function CashAndBankPage() {
         l.name.toLowerCase().includes("bank") ||
         l.name.includes("બેંક");
 
-      const bal = Number(
+      const balRaw = Number(
         l.currentBalance !== undefined ? l.currentBalance : l.openingBalance || 0
       );
+      const isLiability = String(l.group?.nature || "").toUpperCase() === "LIABILITY";
+      const bal = isLiability ? -balRaw : balRaw;
 
       if (isCash) {
         cashList.push(l);
@@ -638,11 +674,20 @@ export default function CashAndBankPage() {
       } else if (dateFilter === "THIS_MONTH") {
         fromDate = fmtLocal(new Date(today.getFullYear(), today.getMonth(), 1));
       } else if (dateFilter === "THIS_YEAR") {
-        fromDate = fmtLocal(new Date(today.getFullYear(), 0, 1));
+        if (currentFY?.startDate) {
+          fromDate = formatDateForInput(currentFY.startDate);
+        } else {
+          const fyStartYear = today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
+          fromDate = fmtLocal(new Date(fyStartYear, 3, 1));
+        }
+      } else if (dateFilter === "ALL") {
+        fromDate = "2000-01-01";
       }
 
       if (selectedAccountId === "unlinked") {
         setTransactions([]);
+        setOpeningBalanceInfo(null);
+        setClosingBalanceInfo(null);
         setIsLoadingTxns(false);
         return;
       }
@@ -653,11 +698,13 @@ export default function CashAndBankPage() {
 
       if (!accId) {
         setTransactions([]);
+        setOpeningBalanceInfo(null);
+        setClosingBalanceInfo(null);
         setIsLoadingTxns(false);
         return;
       }
 
-      // Try fetching General Ledger statement from API
+      // Fetch authoritative General Ledger statement from API
       try {
         const glRes: any = await apiClient.get("/reports/general-ledger", {
           accountId: accId,
@@ -665,11 +712,39 @@ export default function CashAndBankPage() {
           toDate,
         });
 
-        if (glRes?.lines && Array.isArray(glRes.lines)) {
-          let runningBal = Number(glRes.openingBalance || 0);
-          const mapped: TransactionItem[] = glRes.lines.map((l: any, i: number) => {
-            const debit = Number(l.debitAmount || 0);
-            const credit = Number(l.creditAmount || 0);
+        const glEntries = Array.isArray(glRes?.entries)
+          ? glRes.entries
+          : Array.isArray(glRes?.lines)
+            ? glRes.lines
+            : null;
+
+        if (glEntries) {
+          const rawOpeningObj = glRes?.openingBalance;
+          const openingAmt =
+            typeof rawOpeningObj === "object" && rawOpeningObj !== null
+              ? Math.abs(Number(rawOpeningObj.amount || 0))
+              : Math.abs(Number(rawOpeningObj || 0));
+          const openingType: "DR" | "CR" =
+            typeof rawOpeningObj === "object" && rawOpeningObj !== null
+              ? String(rawOpeningObj.type || "DR").toUpperCase() === "CR"
+                ? "CR"
+                : "DR"
+              : Number(rawOpeningObj || 0) < 0
+                ? "CR"
+                : "DR";
+          const openingSigned = openingType === "CR" ? -openingAmt : openingAmt;
+          let runningBal = openingSigned;
+
+          setOpeningBalanceInfo({
+            amount: openingAmt,
+            type: openingType,
+            signed: openingSigned,
+            fromDate: glRes?.period?.fromDate || fromDate || toDate,
+          });
+
+          const mapped: TransactionItem[] = glEntries.map((l: any, i: number) => {
+            const debit = Number(l.debit ?? l.debitAmount ?? 0);
+            const credit = Number(l.credit ?? l.creditAmount ?? 0);
             runningBal += debit - credit;
 
             let typeStr = l.voucherType || "Voucher";
@@ -698,6 +773,8 @@ export default function CashAndBankPage() {
               typeStr = "Sales";
             } else if (l.voucherType === "PURCHASE") {
               typeStr = "Purchase";
+            } else if (l.voucherType === "JOURNAL") {
+              typeStr = "Journal";
             }
 
             let targetLink: string | undefined = undefined;
@@ -717,20 +794,64 @@ export default function CashAndBankPage() {
               targetLink = `/accounting/vouchers?search=${encodeURIComponent(l.voucherNumber)}`;
             }
 
+            const rawMode = String(l.paymentMode || "").trim();
+            const formattedMode = rawMode
+              ? rawMode
+                  .replace(/_/g, " ")
+                  .toLowerCase()
+                  .replace(/\b\w/g, (c) => c.toUpperCase())
+              : isSelectedAccountBank
+                ? "Bank Transfer"
+                : "Cash";
+
+            const rowBalType: "DR" | "CR" =
+              l.balanceType
+                ? String(l.balanceType).toUpperCase() === "CR" ? "CR" : "DR"
+                : runningBal < 0
+                  ? "CR"
+                  : "DR";
+            const rowBalAbs =
+              l.runningBalance !== undefined
+                ? Math.abs(Number(l.runningBalance))
+                : l.balance !== undefined
+                  ? Math.abs(Number(l.balance))
+                  : Math.abs(runningBal);
+
             return {
               id: l.id || `txn_${i}`,
-              date: l.voucherDate || l.date || toDate,
+              date: formatDateForInput(l.date || l.voucherDate || toDate),
               type: typeStr,
               txnNo: l.voucherNumber || "-",
-              partyName: l.partyName || l.contraAccountName || l.narration || "-",
-              mode: l.paymentMode || (isSelectedAccountBank ? "Bank Transfer" : "Cash"),
+              partyName: l.particulars || l.contraAccountName || l.partyName || l.narration || "-",
+              mode: formattedMode,
               paid: credit,
               received: debit,
-              balance: Number(l.balance !== undefined ? l.balance : runningBal),
-              narration: l.narration,
+              balance: rowBalType === "CR" ? -rowBalAbs : rowBalAbs,
+              balanceType: rowBalType,
+              narration: l.narration || undefined,
               link: targetLink,
             };
           });
+
+          const rawClosingObj = glRes?.closingBalance;
+          const closingAmt =
+            typeof rawClosingObj === "object" && rawClosingObj !== null
+              ? Math.abs(Number(rawClosingObj.amount || 0))
+              : Math.abs(runningBal);
+          const closingType: "DR" | "CR" =
+            typeof rawClosingObj === "object" && rawClosingObj !== null
+              ? String(rawClosingObj.type || "DR").toUpperCase() === "CR"
+                ? "CR"
+                : "DR"
+              : runningBal < 0
+                ? "CR"
+                : "DR";
+          setClosingBalanceInfo({
+            amount: closingAmt,
+            type: closingType,
+            signed: closingType === "CR" ? -closingAmt : closingAmt,
+          });
+
           setTransactions(mapped);
           return;
         }
@@ -744,9 +865,19 @@ export default function CashAndBankPage() {
         startDate: fromDate,
         endDate: toDate,
       });
-      const vList = extractList<any>(vRes);
+      const vList = extractList<any>(vRes).reverse();
 
-      let runningBal = Number(selectedAccount?.openingBalance || 0);
+      const fallbackOpAmt = Math.abs(Number(selectedAccount?.openingBalance || 0));
+      const fallbackOpType: "DR" | "CR" =
+        String(selectedAccount?.openingType || "DR").toUpperCase() === "CR" ? "CR" : "DR";
+      const fallbackOpSigned = fallbackOpType === "CR" ? -fallbackOpAmt : fallbackOpAmt;
+      let runningBal = fallbackOpSigned;
+      setOpeningBalanceInfo({
+        amount: fallbackOpAmt,
+        type: fallbackOpType,
+        signed: fallbackOpSigned,
+        fromDate: fromDate || toDate,
+      });
       const filtered: TransactionItem[] = [];
 
       for (const v of vList) {
@@ -843,20 +974,28 @@ export default function CashAndBankPage() {
             paid: credit,
             received: debit,
             balance: runningBal,
+            balanceType: runningBal < 0 ? "CR" : "DR",
             narration: descriptionText,
             link: targetLink,
           });
         }
       }
 
+      setClosingBalanceInfo({
+        amount: Math.abs(runningBal),
+        type: runningBal < 0 ? "CR" : "DR",
+        signed: runningBal,
+      });
       setTransactions(filtered);
     } catch (err: any) {
       console.warn("Could not fetch statement:", err);
       setTransactions([]);
+      setOpeningBalanceInfo(null);
+      setClosingBalanceInfo(null);
     } finally {
       setIsLoadingTxns(false);
     }
-  }, [selectedAccount, selectedAccountId, dateFilter, isSelectedAccountBank, cashAccounts]);
+  }, [selectedAccount, selectedAccountId, dateFilter, isSelectedAccountBank, cashAccounts, currentFY?.startDate]);
 
   useEffect(() => {
     fetchTransactions();
@@ -908,7 +1047,9 @@ export default function CashAndBankPage() {
   const getAccountBalance = (accId: string) => {
     if (accId === "cash_in_hand") return cashInHandBalance;
     const acc = ledgers.find((l) => l.id === accId);
-    return Number(acc?.currentBalance !== undefined ? acc.currentBalance : acc?.openingBalance || 0);
+    const raw = Number(acc?.currentBalance !== undefined ? acc.currentBalance : acc?.openingBalance || 0);
+    const isLiability = String(acc?.group?.nature || "").toUpperCase() === "LIABILITY";
+    return isLiability ? -raw : raw;
   };
 
   // Live calculated new balance for Adjust Balance Modal
@@ -1192,10 +1333,37 @@ export default function CashAndBankPage() {
     }
   };
 
-  // Export columns for Excel & PDF
+  // Export rows include Opening Balance so Excel & PDF reports show the opening balance clearly
+  const exportData = useMemo<TransactionItem[]>(() => {
+    if (!openingBalanceInfo) return filteredTransactions;
+    const opRow: TransactionItem = {
+      id: "opening-balance-row",
+      date: formatDateForInput(openingBalanceInfo.fromDate),
+      type: "Opening Balance",
+      txnNo: "-",
+      partyName: "Opening Balance",
+      mode: isSelectedAccountBank ? "Bank" : "Cash",
+      paid: openingBalanceInfo.type === "CR" ? openingBalanceInfo.amount : 0,
+      received: openingBalanceInfo.type === "DR" ? openingBalanceInfo.amount : 0,
+      balance: openingBalanceInfo.signed,
+      balanceType: openingBalanceInfo.type,
+      narration: "Opening Balance brought forward",
+      isOpening: true,
+    };
+    return [opRow, ...filteredTransactions];
+  }, [openingBalanceInfo, filteredTransactions, isSelectedAccountBank]);
+
+  // Export columns for Excel & PDF (YYYY-MM-DD date format, 0.00 instead of blank/"-", Dr./Cr. on balances)
   const exportColumns = useMemo(
     () => [
-      { header: "Date", key: "date", width: 14, align: "center" as const },
+      {
+        header: "Date",
+        key: "date",
+        width: 14,
+        align: "center" as const,
+        type: "date" as const,
+        format: (val: any) => formatDateForInput(val),
+      },
       { header: "Type", key: "type", width: 16, align: "left" as const },
       { header: "Txn No", key: "txnNo", width: 18, align: "left" as const },
       { header: "Party / Description", key: "partyName", width: 32, align: "left" as const },
@@ -1206,8 +1374,7 @@ export default function CashAndBankPage() {
         width: 16,
         align: "right" as const,
         type: "currency" as const,
-        format: (val: any) =>
-          val > 0 ? `₹${Number(val).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "-",
+        format: (val: any) => Number(val || 0).toFixed(2),
       },
       {
         header: "Received (₹)",
@@ -1215,17 +1382,19 @@ export default function CashAndBankPage() {
         width: 16,
         align: "right" as const,
         type: "currency" as const,
-        format: (val: any) =>
-          val > 0 ? `₹${Number(val).toLocaleString("en-IN", { minimumFractionDigits: 2 })}` : "-",
+        format: (val: any) => Number(val || 0).toFixed(2),
       },
       {
         header: "Balance (₹)",
         key: "balance",
-        width: 18,
+        width: 20,
         align: "right" as const,
-        type: "currency" as const,
-        format: (val: any) =>
-          `₹${Number(val).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`,
+        type: "string" as const,
+        format: (val: any, row: any) => {
+          const n = Number(val || 0);
+          const side = getDrCrIndicator(n, row?.balanceType);
+          return `${Math.abs(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${side}`;
+        },
       },
     ],
     []
@@ -1253,7 +1422,11 @@ export default function CashAndBankPage() {
       const branch =
         selectedAccount.bankBranch || companyDetails?.bankBranch || "-";
       const closingBal =
-        selectedAccount.currentBalance ?? selectedAccount.openingBalance ?? 0;
+        closingBalanceInfo?.signed ??
+        getAccountBalance(selectedAccount.id);
+      const closingSide = getDrCrIndicator(closingBal, closingBalanceInfo?.type);
+      const openingAmt = openingBalanceInfo?.amount ?? 0;
+      const openingSide = openingBalanceInfo?.type === "CR" ? "Cr." : "Dr.";
 
       const filterDesc = [
         `Account: ${bankName}`,
@@ -1267,7 +1440,7 @@ export default function CashAndBankPage() {
 
       await exportToPdf(
         exportColumns,
-        filteredTransactions,
+        exportData,
         {
           title: `${bankName} - Account Statement`,
           fileName: `Statement_${bankName.replace(/[^a-zA-Z0-9_-]/g, "_")}`,
@@ -1282,12 +1455,21 @@ export default function CashAndBankPage() {
             .filter(Boolean)
             .join(", "),
           filterDescription: filterDesc,
+          generatedAt: getTodayDate(),
           orientation: "landscape",
           summaryCards: [
+            {
+              label: "Opening Balance",
+              value: `₹${openingAmt.toLocaleString("en-IN", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              })} ${openingSide}`,
+            },
             {
               label: "Total Paid (Outflow)",
               value: `₹${totalPaid.toLocaleString("en-IN", {
                 minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
               })}`,
               color: "danger",
             },
@@ -1295,21 +1477,23 @@ export default function CashAndBankPage() {
               label: "Total Received (Inflow)",
               value: `₹${totalReceived.toLocaleString("en-IN", {
                 minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
               })}`,
               color: "success",
             },
             {
               label: "Closing Balance",
-              value: `₹${closingBal.toLocaleString("en-IN", {
+              value: `₹${Math.abs(closingBal).toLocaleString("en-IN", {
                 minimumFractionDigits: 2,
-              })}`,
+                maximumFractionDigits: 2,
+              })} ${closingSide}`,
               color: closingBal >= 0 ? "default" : "danger",
             },
           ],
           totals: {
-            "Paid (₹)": totalPaid,
-            "Received (₹)": totalReceived,
-            "Balance (₹)": closingBal,
+            "Paid (₹)": totalPaid.toFixed(2),
+            "Received (₹)": totalReceived.toFixed(2),
+            "Balance (₹)": `${Math.abs(closingBal).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${closingSide}`,
           },
         }
       );
@@ -1505,7 +1689,7 @@ export default function CashAndBankPage() {
                   <BankLogo bankNameOrIfsc={b.bankIfsc || b.name} className="w-5 h-5" />
                   <span className="truncate max-w-[120px]">{b.name}</span>
                   <span className="tabular-nums text-[11px] font-bold">
-                    {formatINR(bal)}
+                    {formatINR(bal, null, b.group?.nature)}
                   </span>
                 </button>
               );
@@ -1672,7 +1856,7 @@ export default function CashAndBankPage() {
                         </div>
                       </div>
                       <span className="text-xs tabular-nums font-medium pl-2 shrink-0">
-                        {formatINR(bal)}
+                        {formatINR(bal, null, b.group?.nature)}
                       </span>
                     </button>
                   );
@@ -1914,12 +2098,48 @@ export default function CashAndBankPage() {
               </div>
               <ExportDropdown
                 columns={exportColumns}
-                data={filteredTransactions}
+                data={exportData}
                 metadata={{
                   title: `${selectedAccount?.name || "Cash & Bank"} Statement`,
                   fileName: `statement_${selectedAccount?.name || "cash_and_bank"}`,
                   companyName: companyDetails?.tradeName || "myownbillbook",
                   companyGstin: companyDetails?.gstin || "24AAAAA0000A1Z5",
+                  generatedAt: getTodayDate(),
+                  summaryCards: openingBalanceInfo
+                    ? [
+                        {
+                          label: "Opening Balance",
+                          value: formatINR(openingBalanceInfo.signed, openingBalanceInfo.type),
+                        },
+                        {
+                          label: "Total Paid",
+                          value: `₹ ${totalPaid.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                          color: "danger",
+                        },
+                        {
+                          label: "Total Received",
+                          value: `₹ ${totalReceived.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+                          color: "success",
+                        },
+                        {
+                          label: "Closing Balance",
+                          value: formatINR(
+                            closingBalanceInfo?.signed ?? getAccountBalance(selectedAccount?.id || "cash_in_hand"),
+                            closingBalanceInfo?.type,
+                          ),
+                        },
+                      ]
+                    : undefined,
+                  totals: {
+                    "Paid (₹)": totalPaid.toFixed(2),
+                    "Received (₹)": totalReceived.toFixed(2),
+                    "Balance (₹)": `${Math.abs(
+                      closingBalanceInfo?.signed ?? getAccountBalance(selectedAccount?.id || "cash_in_hand"),
+                    ).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${getDrCrIndicator(
+                      closingBalanceInfo?.signed ?? getAccountBalance(selectedAccount?.id || "cash_in_hand"),
+                      closingBalanceInfo?.type,
+                    )}`,
+                  },
                 }}
                 lang={lang}
                 buttonVariant="outline"
@@ -1935,7 +2155,7 @@ export default function CashAndBankPage() {
                 <div className="inline-block animate-spin rounded-full h-6 w-6 border-2 border-slate-300 border-t-[#0F172A] mb-2" />
                 <p>{lang === "gu" ? "વ્યવહારો લોડ થઈ રહ્યા છે..." : "Loading transactions..."}</p>
               </div>
-            ) : filteredTransactions.length === 0 ? (
+            ) : filteredTransactions.length === 0 && !openingBalanceInfo ? (
               /* EMPTY STATE: Matches myownBillBookScreenshot Exactly */
               <div className="py-24 px-4 flex flex-col items-center justify-center text-center">
                 <svg className="w-20 h-20 text-slate-300" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -1957,6 +2177,23 @@ export default function CashAndBankPage() {
               <div>
                 {/* MOBILE VIEW (< md): Responsive Transaction Cards */}
                 <div className="block md:hidden divide-y divide-[#E2E8F0]">
+                  {openingBalanceInfo && currentPage === 1 && (
+                    <div className="p-3 bg-amber-50/60">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-amber-100 text-amber-800 mr-1.5">
+                            Opening Balance
+                          </span>
+                          <span className="text-[10px] text-slate-500">
+                            {formatDisplayDate(openingBalanceInfo.fromDate)}
+                          </span>
+                        </div>
+                        <span className="tabular-nums font-bold text-slate-900 text-xs">
+                          {formatINR(openingBalanceInfo.signed, openingBalanceInfo.type)}
+                        </span>
+                      </div>
+                    </div>
+                  )}
                   {paginatedTransactions.map((t) => {
                     const isTransfer = t.type.toLowerCase().includes("transfer");
                     const isPaymentIn =
@@ -2015,7 +2252,7 @@ export default function CashAndBankPage() {
                           <div className="text-right shrink-0">
                             <span className="text-[10px] text-slate-400 mr-1">Bal:</span>
                             <span className="tabular-nums font-semibold text-slate-800 text-[11px]">
-                              ₹{t.balance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                              {formatINR(t.balance, t.balanceType)}
                             </span>
                           </div>
                         </div>
@@ -2053,6 +2290,36 @@ export default function CashAndBankPage() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#E2E8F0]">
+                      {openingBalanceInfo && currentPage === 1 && (
+                        <tr className="bg-amber-50/60 font-medium">
+                          <td className="py-2.5 px-3 text-slate-700 whitespace-nowrap">
+                            {formatDisplayDate(openingBalanceInfo.fromDate)}
+                          </td>
+                          <td className="py-2.5 px-3 whitespace-nowrap">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-amber-100 text-amber-800">
+                              Opening Balance
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-2.5 text-slate-400">—</td>
+                          <td className="py-2.5 px-3 text-slate-800 font-semibold">
+                            {lang === "gu" ? "શરૂઆતની સિલક (Opening Balance)" : "Opening Balance (Brought Forward)"}
+                          </td>
+                          <td className="py-2.5 px-2.5 text-slate-500">—</td>
+                          <td className="py-2.5 px-3 text-right tabular-nums text-slate-700 whitespace-nowrap">
+                            {openingBalanceInfo.type === "CR"
+                              ? `₹${openingBalanceInfo.amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                              : "0.00"}
+                          </td>
+                          <td className="py-2.5 px-3 text-right tabular-nums text-slate-700 whitespace-nowrap">
+                            {openingBalanceInfo.type === "DR"
+                              ? `₹${openingBalanceInfo.amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                              : "0.00"}
+                          </td>
+                          <td className="py-2.5 px-3 text-right tabular-nums text-slate-900 whitespace-nowrap font-bold">
+                            {formatINR(openingBalanceInfo.signed, openingBalanceInfo.type)}
+                          </td>
+                        </tr>
+                      )}
                       {paginatedTransactions.map((t) => {
                         const isTransfer = t.type.toLowerCase().includes("transfer");
                         const isPaymentIn =
@@ -2109,7 +2376,7 @@ export default function CashAndBankPage() {
                                 : "-"}
                             </td>
                             <td className="py-2.5 px-3 text-right tabular-nums text-slate-900 whitespace-nowrap font-medium">
-                              ₹{t.balance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                              {formatINR(t.balance, t.balanceType)}
                             </td>
                           </tr>
                         );
@@ -2128,8 +2395,11 @@ export default function CashAndBankPage() {
                         <td className="py-2.5 px-3 text-right tabular-nums text-emerald-700 whitespace-nowrap">
                           ₹{totalReceived.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                         </td>
-                        <td className="py-2.5 px-3 text-right tabular-nums text-slate-500">
-                          -
+                        <td className="py-2.5 px-3 text-right tabular-nums text-slate-900 whitespace-nowrap">
+                          {formatINR(
+                            closingBalanceInfo?.signed ?? getAccountBalance(selectedAccount?.id || "cash_in_hand"),
+                            closingBalanceInfo?.type,
+                          )}
                         </td>
                       </tr>
                     </tfoot>
@@ -2975,7 +3245,11 @@ export default function CashAndBankPage() {
             <div className="text-xs text-slate-500 pt-1">
               {lang === "gu" ? "વર્તમાન બેલેન્સ:" : "Current Balance:"}{" "}
               <strong className="text-slate-900 font-semibold font-mono">
-                ₹{Number(selectedAccount?.currentBalance || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                {formatINR(
+                  Number(selectedAccount?.currentBalance || 0),
+                  null,
+                  selectedAccount?.group?.nature,
+                )}
               </strong>
             </div>
           </div>
